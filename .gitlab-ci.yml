@@ -75,7 +75,7 @@ deploy:
                 "header"  => "Authorization: Bearer " . getenv("GITLAB_DEPLOY_TOKEN") . "\r\n",
                 "timeout" => 15,
             ]]);
-            $j = @file_get_contents("https://git.unistra.fr/api/v4/projects/59220/deployments?per_page=50", false, $ctx);
+            $j = @file_get_contents("https://git.unistra.fr/api/v4/projects/59576/deployments?per_page=50", false, $ctx);
             $d = json_decode((string) $j, true);
             if (is_array($d)) {
                 foreach ($d as $x) {
@@ -104,11 +104,11 @@ deploy:
       fi
       exit 1
   rules:
-    # Sur la main du dépôt Main UNIQUEMENT (59220). Sans le contrôle de projet,
+    # Sur la main du dépôt Main UNIQUEMENT (59576). Sans le contrôle de projet,
     # le job s'exécuterait aussi sur la main d'un fork, où il attendrait en
     # vain 10 min un déploiement qui n'aura jamais lieu (le CD ne déclenche
     # que sur les push vers le dépôt Main) : ici le job n'existe pas du tout.
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PROJECT_ID == "59220"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PROJECT_ID == "59576"'
 
 # ---------------------------------------------------------------------------
 # Déploiement vers Plesk MMI — https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/
