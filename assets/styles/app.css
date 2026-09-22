@@ -115,7 +115,7 @@ button {
     display: flex;
     flex-direction: column;
     gap: 0;
-    transition: width 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
+    transition: width 0.35s ease, flex-basis 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
     transform: translateX(0);
     opacity: 1;
     background: #f5f5f5;

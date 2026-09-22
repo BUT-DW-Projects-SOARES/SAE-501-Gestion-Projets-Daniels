@@ -22,9 +22,11 @@
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>
+				{% if not (current_route starts with 'app_site_') %}
 				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="true">
 					<i class="bi bi-list"></i>
 				</button>
+				{% endif %}
 				<span class="site-title">{% block site_title %}Gestion de projet{% endblock %}</span>
 			</div>
 
