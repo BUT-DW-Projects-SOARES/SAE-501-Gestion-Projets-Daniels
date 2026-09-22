@@ -8,11 +8,11 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 ## Policy
 
 - Push direct sur main ; `git pull` avant de travailler.
-- RGPD (sujet §4c) : ne collecter que les données personnelles strictement nécessaires ; sécurité alignée sur le top 10 OWASP (§4d).
+- RGPD (sujet §4c) : ne collecter que les données personnelles strictement nécessaires ; suppression d'un utilisateur = anonymisation côté application (les FK vers `utilisateur` restent restreintes, pas de `ON DELETE SET NULL`) ; sécurité alignée sur le top 10 OWASP (§4d).
 
 ## Where things are
 
-- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/kanban` (`app_kanban`), `/admin` (`app_admin_index`) ; aucune entité, migration commitée ni test pour l'instant.
+- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/kanban` (`app_kanban`), `/admin` (`app_admin_index`) ; 15 tables en `migrations/` commitées (socle/collaboration/bonus) — aucune entité Doctrine ni test pour l'instant, les pages tournent sur des données d'écran.
 - Référence du modèle de données : dbdiagram.io (lien README) — caler entités et migrations dessus, ne pas inventer de schéma divergent.
 - Sécurité en place holder : provider `users_in_memory`, `access_control` commentée (`config/packages/security.yaml`) — à remplacer dès le premier vrai User.
 - Scripts de déploiement (webhook + cron Plesk, exécutés côté serveur) : `deploy/` — resynchronisés automatiquement à chaque déploiement.
@@ -23,7 +23,7 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 - Serveur de dev : `symfony server:start` (CLI Symfony, alias `serve`) ; avec le simple `php -S`, les assets Asset Mapper ne sont pas servis en dev (page sans CSS/JS).
 - CI GitLab : le job `test` (php 8.3 + MariaDB, `migrate` conditionnelle, puis `php bin/phpunit`) tourne sur les MR vers le Main du groupe et les push vers `main` ; le job `deploy` ne déploie **pas** — le runner est firewallé de Plesk, le serveur déploie via webhook + cron, le job ne fait que refléter le statut (détails dans les commentaires de `.gitlab-ci.yml`).
 - `phpunit.dist.xml` fait échouer toute dépréciation, notice ou warning dans `src/`.
-- Les tests fonctionnels frappent une base au suffixe `_test` (`when@test` de doctrine.yaml) ; cette base n'existe pas encore — la créer avant d'écrire des tests fonctionnels.
+- Bases locales : `app` (dev) + `app_test` (test, suffixe `_test` via `when@test`), compte `app` du `.env` — SQL de création dans le README (« Bases de données »). BDD prod sur le serveur Plesk (`.env` hors dépôt, `localhost:3306` côté serveur).
 
 ## Conventions that differ from defaults
 

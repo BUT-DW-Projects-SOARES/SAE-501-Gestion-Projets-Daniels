@@ -145,6 +145,30 @@ L'application est accessible sur <http://127.0.0.1:8000/home> (ou <https://127.0
 | `php bin/console messenger:consume` | Lancer le worker de messages |
 | `php bin/phpunit` | Lancer les tests |
 
+## Bases de données
+
+L'application s'attend à une MariaDB locale (cf. `DATABASE_URL` du `.env`) :
+
+- `app` : base de développement
+- `app_test` : base de test — le suffixe `_test` est appliqué automatiquement en environnement de test (`when@test` de `config/packages/doctrine.yaml`)
+
+À créer une fois par machine (MariaDB XAMPP), avec le compte du `.env` :
+
+```sql
+CREATE DATABASE app CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE app_test CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE USER 'app'@'localhost' IDENTIFIED BY '!ChangeMe!';
+CREATE USER 'app'@'127.0.0.1' IDENTIFIED BY '!ChangeMe!';
+GRANT ALL PRIVILEGES ON app.* TO 'app'@'localhost';
+GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'localhost';
+GRANT ALL PRIVILEGES ON app.* TO 'app'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'127.0.0.1';
+```
+
+Le schéma (15 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
+
+> En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (`deploy-cron.sh`) exécute `doctrine:migrations:migrate` dès qu'une migration est commitée.
+
 ## Tests
 
 Les tests PHPUnit sont dans `tests/` (configuration : `phpunit.dist.xml`) :
@@ -153,7 +177,7 @@ Les tests PHPUnit sont dans `tests/` (configuration : `phpunit.dist.xml`) :
 php bin/phpunit
 ```
 
-> L'usage de Symfony en environnement de test nécessite une base de test séparée ; elle sera documentée ici dès qu'elle sera mise en place.
+> Les tests fonctionnels frappent la base `app_test` (création : section « Bases de données » ci-dessus) ; le suffixe `_test` est automatique, rien à configurer.
 
 ## Liens utiles
 
