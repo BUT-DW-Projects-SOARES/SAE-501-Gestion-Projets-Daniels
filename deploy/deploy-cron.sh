@@ -225,25 +225,31 @@ DEPLOY_ANNOUNCED=1
         --exclude /deploy-cron.sh \
         "$SRC/" "$APP/"
 
-    # 3. Docroot : public/ + front controller + déclencheur web.
-    rsync -a --delete "$APP/public/" "$WEB/"
-    cp "$APP/deploy/index.php" "$WEB/index.php"
-    cp "$APP/deploy/deploy.php" "$WEB/deploy.php"
-
-    # 3bis. Mise à jour de la copie opérationne du script (à la racine de
-    #       APP, exclue du rsync) depuis la version du commit. mv = rename
-    #       atomique : le script en cours d'exécution garde son ancien inode.
+    # 3. Mise à jour de la copie opérationne du script (à la racine de
+    #    APP, exclue du rsync) depuis la version du commit. mv = rename
+    #    atomique : le script en cours d'exécution garde son ancien inode.
     cp "$APP/deploy/deploy-cron.sh" "$APP/deploy-cron.sh.new"
     mv "$APP/deploy-cron.sh.new" "$APP/deploy-cron.sh"
 
-    # 4. Dépendances + cache + migrations.
+    # 4. Dépendances + cache + assets + migrations.
+    #    Les assets (JS/CSS) sont servis compilés en prod : sans ce build, les
+    #    URLs hachées de l'asset-mapper renvoient 404 (l'asset-mapper ne sert
+    #    que virtuellement en dev). Les fichiers sortent dans public/assets/
+    #    et sont copiés dans le docroot par le rsync de l'étape 5.
     composer install --no-dev --no-interaction --quiet
     php bin/console cache:clear --env=prod
+    php bin/console asset-map:compile --env=prod --no-interaction
     if [ -n "$(ls migrations/*.php 2>/dev/null)" ]; then
         php bin/console doctrine:migrations:migrate --no-interaction --env=prod
     else
         echo "Aucune migration commitée : étape passée."
     fi
+
+    # 5. Docroot : public/ (assets compilés inclus) + front controller +
+    #    déclencheur web.
+    rsync -a --delete "$APP/public/" "$WEB/"
+    cp "$APP/deploy/index.php" "$WEB/index.php"
+    cp "$APP/deploy/deploy.php" "$WEB/deploy.php"
 
     echo "$SHA" > .deployed-sha
     report_deployment success
