@@ -36,6 +36,11 @@ header > div {
     gap: 14px;
 }
 
+.topbar-logo {
+    height: 40px;
+    width: auto;
+}
+
 .menu-icon {
     font-size: 1.7rem;
     background: transparent;
