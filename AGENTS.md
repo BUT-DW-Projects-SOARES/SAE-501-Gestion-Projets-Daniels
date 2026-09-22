@@ -3,7 +3,7 @@
 
 ## Gestion de projets collaboratifs (SAE 501)
 
-Application web de gestion de projets collaboratifs (sprints, kanban, tâches) — SAE 501 BUT MMI, Université de Strasbourg. Symfony 7.4, PHP ≥ 8.2, Twig, Doctrine 3, MariaDB, Turbo + Stimulus, Messenger. Sujet, modèle de données (dbdiagram), maquettes (Figma) et backlog (Trello) : section « Liens utiles » du README.
+Application web de gestion de projets collaboratifs (sprints, kanban, tâches) — SAE 501 BUT MMI, Université de Strasbourg. Symfony 7.4, PHP ≥ 8.2, Twig, Doctrine 3, MariaDB, Turbo + Stimulus, Messenger, Bootstrap 5 (CSS + JS via CDN, global dans le layout). Sujet, modèle de données (dbdiagram), maquettes (Figma) et backlog (Trello) : section « Liens utiles » du README.
 
 ## Policy
 
@@ -12,7 +12,7 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 
 ## Where things are
 
-- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/kanban` (`app_kanban`), `/admin` (`app_admin_index`) ; 15 tables en `migrations/` commitées (socle/collaboration/bonus) — aucune entité Doctrine ni test pour l'instant, les pages tournent sur des données d'écran.
+- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/kanban` (`app_kanban`), `/sprints` + `/roadmap` (pages vides), `/admin` (`app_admin_index`), `/sitemap` + `/mentions-legales` (`app_site_*`) ; 15 tables en `migrations/` commitées (socle/collaboration/bonus) — aucune entité Doctrine ni test pour l'instant, les pages tournent sur des données d'écran.
 - Référence du modèle de données : dbdiagram.io (lien README) — caler entités et migrations dessus, ne pas inventer de schéma divergent.
 - Sécurité en place holder : provider `users_in_memory`, `access_control` commentée (`config/packages/security.yaml`) — à remplacer dès le premier vrai User.
 - Scripts de déploiement (webhook + cron Plesk, exécutés côté serveur) : `deploy/` — resynchronisés automatiquement à chaque déploiement.
@@ -27,7 +27,7 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 
 ## Conventions that differ from defaults
 
-- Le CSS est chargé par le JS : importer les nouvelles feuilles de style dans `assets/app.js` (asset mapper, strict en dev) — pas de `<link>` de CSS d'appli dans `base.html.twig` (exception : la police CDN bootstrap-icons).
+- Le CSS est chargé par le JS : importer les nouvelles feuilles de style dans `assets/app.js` (asset mapper, strict en dev) — pas de `<link>` de CSS d'appli dans les templates, sauf les CDN dans le `head` de `layout.html.twig` : police bootstrap-icons + Bootstrap 5 (CSS avant `app.css`, JS bundle après l'importmap — les composants Bootstrap s'utilisent via les attributs `data-bs-*`, pas de toggle maison).
 - Formulaires et Turbo utilisent le CSRF stateless : conserver les token ids `submit`/`authenticate`/`logout` (`config/packages/csrf.yaml`) à la création des formulaires.
 
 <!-- /bmad:context -->

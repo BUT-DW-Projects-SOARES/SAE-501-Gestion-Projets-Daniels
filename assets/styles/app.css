@@ -183,22 +183,25 @@ button {
     cursor: pointer;
 }
 
+/* Dropdown Bootstrap (data-bs-display="static") : le menu est positionné
+   en CSS par Bootstrap (top: 100%, left: 0), on l'aligne simplement
+   sur la largeur du sélecteur de projet. */
 .project-dropdown {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px 12px 12px;
+    right: 0;
 }
 
-.project-dropdown a {
-    color: #1d1d1d;
-    text-decoration: none;
-    padding: 6px 8px;
-    border-radius: 6px;
+/* Le bouton a déjà sa propre icône chevron : on masque le caret
+   généré par .dropdown-toggle pour éviter le double chevron. */
+.project-switcher.dropdown-toggle::after {
+    display: none;
 }
 
-.project-dropdown a:hover {
-    background: #eaeaea;
+.project-switcher .bi-chevron-down {
+    transition: transform 0.2s ease;
+}
+
+.project-switcher[aria-expanded="true"] .bi-chevron-down {
+    transform: rotate(180deg);
 }
 
 .caret {
@@ -433,6 +436,7 @@ button {
 .site-page ul {
     margin: 0;
     padding-left: 22px;
+    list-style: disc;
     line-height: 1.9;
     font-size: 1.05rem;
     color: rgba(255, 255, 255, 0.82);

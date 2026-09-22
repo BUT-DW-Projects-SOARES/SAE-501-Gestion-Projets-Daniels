@@ -9,11 +9,11 @@
 		<i class="bi bi-kanban"></i>
 		<span>Kanban</span>
 	</a>
-	<a class="menu-item" href="#">
+	<a class="menu-item {{ current_route == 'app_sprints_index' ? 'active' : '' }}" href="{{ path('app_sprints_index') }}">
 		<i class="bi bi-check2-square"></i>
 		<span>Sprints</span>
 	</a>
-	<a class="menu-item" href="#">
+	<a class="menu-item {{ current_route == 'app_roadmap_index' ? 'active' : '' }}" href="{{ path('app_roadmap_index') }}">
 		<i class="bi bi-map"></i>
 		<span>Roadmap</span>
 	</a>
@@ -24,15 +24,15 @@
 {% endblock %}
 
 {% block sidebar_extra %}
-	<div class="project-selector">
-		<button type="button" class="project-switcher" aria-expanded="false">
+	<div class="dropdown project-selector">
+		<button type="button" class="project-switcher dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
 			<i class="bi bi-chevron-down"></i>
 			<span>Projet 1</span>
 		</button>
-		<div class="project-dropdown" hidden>
-			<a href="{{ path('app_home') }}">Projet 1</a>
-			<a href="{{ path('app_home') }}">Projet 2</a>
-			<a href="{{ path('app_home') }}">Projet 3</a>
-		</div>
+		<ul class="dropdown-menu project-dropdown">
+			<li><a class="dropdown-item" href="{{ path('app_home') }}">Projet 1</a></li>
+			<li><a class="dropdown-item" href="{{ path('app_home') }}">Projet 2</a></li>
+			<li><a class="dropdown-item" href="{{ path('app_home') }}">Projet 3</a></li>
+		</ul>
 	</div>
 {% endblock %}
