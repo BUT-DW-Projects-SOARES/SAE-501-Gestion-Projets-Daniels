@@ -17,6 +17,10 @@
 		<i class="bi bi-map"></i>
 		<span>Roadmap</span>
 	</a>
+	<a class="menu-item {{ current_route starts with 'app_admin_' ? 'active' : '' }}" href="{{ path('app_admin_index') }}">
+		<i class="bi bi-person-gear"></i>
+		<span>Admin</span>
+	</a>
 {% endblock %}
 
 {% block sidebar_extra %}
