@@ -27,13 +27,13 @@ header {
     align-items: center;
     justify-content: space-between;
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
-}
 
-header > div {
-    display: flex;
-    align-items: center;
-    font-weight: 600;
-    gap: 14px;
+    div {
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        gap: 14px;
+    }
 }
 
 .topbar-logo {
@@ -58,7 +58,7 @@ header > div {
     border-radius: 12px;
     background: #F5F5F5;
     color: #1B222E;
-    padding: 7px 15px;
+    padding: 7px 14px;
     font-weight: bold;
 }
 
@@ -71,6 +71,7 @@ header > div {
 
 .content-panel {
     padding: 30px 40px 50px 40px;
+    width: 100%;
 }
 
 /* ========== Menu latéral/Aside ========== */
@@ -83,8 +84,7 @@ header > div {
 
 .app-shell.sidebar-collapsed .sidebar {
     /* Le bloc glisse hors champ à largeur constante (260px) :
-       le menu ne se compresse jamais, le contenu principal
-       reprend sa place en douceur (overflow: hidden sur .main-layout). */
+       le menu ne se compresse jamais, le contenu principal */
     margin-left: -260px;
 }
 
@@ -105,12 +105,12 @@ header > div {
     color: #1B222E;
     font-size: 1.02rem;
     font-weight: 500;
-}
 
-.menu-item.active {
-    background: #1B222E;
-    color: #F5F5F5;
-    font-weight: 600;
+    &.active {
+        background: #1B222E;
+        color: #F5F5F5;
+        font-weight: 600;
+    }
 }
 
 /* ---- Selecteur de projet ---- */
@@ -165,16 +165,16 @@ footer {
     justify-content: space-between;
     padding: 20px 100px;
     font-size: 0.9rem;
-}
 
-.footer-menu {
-    display: flex;
-    gap: 28px;
-    align-items: center;
-}
+    div {
+        display: flex;
+        gap: 28px;
+        align-items: center;
+    }
 
-footer a {
-    color: #F5F5F5;
+    a {
+        color: #F5F5F5;
+    }
 }
 
 
@@ -182,12 +182,48 @@ footer a {
 .site-page {
     max-width: 760px;
     padding-top: 12px;
+
+    h1 {
+        margin: 0 0 18px;
+        font-size: clamp(2.2rem, 4vw, 4rem);
+        font-weight: 800;
+    }
+
+    ul {
+        margin: 0;
+        padding-left: 22px;
+        list-style: disc;
+        line-height: 1.9;
+        font-size: 1.05rem;
+    }
+
+    a {
+        color: #F5F5F5;
+        text-decoration: none;
+        font-weight: 600;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
 }
 
-.site-page h1 {
-    margin: 0 0 18px;
-    font-size: clamp(2.2rem, 4vw, 4rem);
-    font-weight: 800;
+.legal-page {
+    section {
+        margin-bottom: 26px;
+    }
+
+    h2 {
+        margin: 0 0 10px;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    p {
+        margin: 0 0 10px;
+        font-size: 1rem;
+        line-height: 1.6;
+    }
 }
 
 
@@ -199,248 +235,120 @@ footer a {
     margin-bottom: 18px;
     font-size: 0.95rem;
     border-bottom: #1B222E 2px solid;
-}
 
-.back-link:hover {
-    text-decoration: none;
-    border-color: #F5F5F5;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-.site-page ul {
-    margin: 0;
-    padding-left: 22px;
-    list-style: disc;
-    line-height: 1.9;
-    font-size: 1.05rem;
-    color: rgba(255, 255, 255, 0.82);
-}
-
-.site-page a {
-    color: #F5F5F5;
-    text-decoration: none;
-    font-weight: 600;
-}
-
-.site-page a:hover {
-    text-decoration: underline;
-}
-
-.legal-page section {
-    margin-bottom: 26px;
-}
-
-.legal-page h2 {
-    margin: 0 0 10px;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #F5F5F5;
-}
-
-.legal-page p {
-    margin: 0 0 10px;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.82);
+    &:hover {
+        text-decoration: none;
+    }
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ============================== */
-/* ========== A TRIER  ========== */
-/* ============================== */
-
-
-
-
-
-
-
-
-
-/* ===== Kanban ===== */
-.kanban-page {
-    max-width: 1200px;
-}
-
-.kanban-header {
-    margin-bottom: 26px;
-}
-
-.kanban-header h1 {
-    margin: 0 0 12px;
-    font-size: 2.4rem;
-    font-weight: 800;
-    color: #F5F5F5;
-}
-
-.kanban-header p {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.88);
-}
-
+/* ========== Kanban ========== */
 .kanban-board {
     display: flex;
-    gap: 22px;
     align-items: flex-start;
+    gap: 30px;
 }
 
 .kanban-column {
-    flex: 1 1 0;
+    flex: 1;
+    width: 100%;
     min-width: 260px;
-    max-width: 360px;
-    display: flex;
-    flex-direction: column;
-    background: #0d1117;
-    border-radius: 12px;
-    overflow: hidden;
-}
+    border-radius: 15px;
+    background: #100F0F;
 
-.kanban-column-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 13px 16px;
-    color: #F5F5F5;
-    font-weight: 700;
-}
+    header {
+        align-items: center;
+        gap: 20px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        margin-bottom: 26px;
 
-.kanban-column-header i {
-    font-size: 1.3rem;
-}
+        i {font-size: 1.3rem;}
 
-.kanban-column-header h2 {
-    margin: 0;
-    font-size: 1.3rem;
-    font-weight: 700;
-}
+        h2 {
+            width: 100%;
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
 
-.kanban-column-count {
-    margin-left: auto;
-    font-size: 1.3rem;
-    font-weight: 700;
-}
+        .kb-count {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
 
-.kanban-column-header--todo {
-    background: #155e76;
-}
-
-.kanban-column-header--doing {
-    background: #8f6c14;
-}
-
-.kanban-column-header--done {
-    background: #1c6b1e;
+        &.kb-tag--todo {background: #236579;}
+        &.kb-tag--doing {background: #89600E;}
+        &.kb-tag--done {background: #0A6505;}
+    }
 }
 
 .kanban-cards {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 14px;
-    min-height: 140px;
+    gap: 10px;
+    padding: 10px;
 }
 
 .kanban-card {
     background: #F5F5F5;
     border-radius: 10px;
-    padding: 14px 16px;
+    padding: 14px 20px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+
+    h3 {
+        margin: 0 0 14px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: black;
+    }
 }
 
-.kanban-card-title {
-    margin: 0 0 14px;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #1d1d1d;
-}
-
-.kanban-card-meta {
+.kb-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+
+    .kb-assignee {
+        font-size: 0.92rem;
+        color: #4a4a4a;
+    }
 }
 
-.kanban-card-assignee {
-    font-size: 0.92rem;
-    color: #4a4a4a;
-}
-
-.kanban-priority {
-    padding: 2px 10px;
-    border: 1.5px solid currentColor;
-    border-radius: 6px;
+.kb-tag {
+    padding: 5px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
     font-size: 0.78rem;
     font-weight: 700;
-    background: repeating-linear-gradient(
-        45deg,
-        transparent 0 4px,
-        rgba(0, 0, 0, 0.08) 4px 8px
-    );
-}
 
-.kanban-priority--basse {
-    color: #1e7d34;
-}
+    &.kb-tag--basse {
+        color: #0D5A0D;
+        background: repeating-linear-gradient(90deg, #75F275 0 6px, #49BE49 6px 10px);
+    }
 
-.kanban-priority--moyenne {
-    color: #b26a00;
-}
+    &.kb-tag--moyenne {
+    color: #8a490d;
+        background: repeating-linear-gradient(#F2B65C 0 6px, #C37C3A 6px 10px);
+    }
 
-.kanban-priority--urgente {
-    color: #c23b3b;
+    &.kb-tag--urgente {
+    color: #742020;
+        background: repeating-linear-gradient(135deg, #F48C8C 0 8px, #ED5E61 8px 12px);
+    }
 }
 
 .kanban-add {
-    width: 100%;
-    padding: 15px;
+    padding:14px;
     background: transparent;
     border: 2px solid #F5F5F5;
     border-radius: 10px;
     color: #F5F5F5;
     font-size: 1.5rem;
     line-height: 1;
-    cursor: pointer;
     transition: background 0.2s ease;
-}
 
-.kanban-add:hover {
-    background: rgba(255, 255, 255, 0.1);
+    &:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
 }
