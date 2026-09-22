@@ -115,20 +115,17 @@ button {
     display: flex;
     flex-direction: column;
     gap: 0;
-    transition: width 0.35s ease, flex-basis 0.35s ease, transform 0.35s ease, opacity 0.35s ease;
-    transform: translateX(0);
-    opacity: 1;
+    position: relative;
+    z-index: 1;
+    transition: margin-left 0.35s ease;
     background: #f5f5f5;
 }
 
 .app-shell.sidebar-collapsed .sidebar {
-    width: 0;
-    flex-basis: 0;
-    padding-top: 0;
-    border-right: none;
-    transform: translateX(-100%);
-    opacity: 0;
-    overflow: hidden;
+    /* Le bloc glisse hors champ à largeur constante (260px) :
+       le menu ne se compresse jamais, le contenu principal
+       reprend sa place en douceur (overflow: hidden sur .main-layout). */
+    margin-left: -260px;
 }
 
 .main-menu {
