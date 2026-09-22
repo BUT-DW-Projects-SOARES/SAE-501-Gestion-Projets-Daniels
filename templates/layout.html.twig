@@ -22,9 +22,11 @@
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>
+				{% if not (current_route starts with 'app_site_') %}
 				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="true">
 					<i class="bi bi-list"></i>
 				</button>
+				{% endif %}
 				<span class="site-title">{% block site_title %}Gestion de projet{% endblock %}</span>
 			</div>
 
@@ -40,12 +42,14 @@
 		</header>
 
 		<div class="main-layout">
+			{% if not (current_route starts with 'app_site_') %}
 			<aside class="sidebar">
 				<nav class="main-menu" aria-label="Navigation principale">
 					{% block menu %}{% endblock %}
 				</nav>
 				{% block sidebar_extra %}{% endblock %}
 			</aside>
+			{% endif %}
 
 			<main class="content-panel">
 				{% block body %}{% endblock %}
@@ -55,8 +59,8 @@
 		<footer class="footer-bar">
 			<div class="footer-left">© 2026 SAE501 - Gestion de projet</div>
 			<div class="footer-right">
-				<a href="#">Plan du site</a>
-				<a href="#">Mentions légales</a>
+				<a href="{{ path('app_site_sitemap') }}">Plan du site</a>
+				<a href="{{ path('app_site_mentions') }}">Mentions légales</a>
 			</div>
 		</footer>
 	</body>

@@ -4,7 +4,7 @@ Application web de **gestion de projets collaboratifs** (SAE 501 « Développer 
 
 Une plateforme permettant à une équipe de créer et suivre des projets sous forme de **tableau kanban** : sprints, tâches, priorités, membres, invitations, commentaires, pièces jointes, notifications et historique d'activité.
 
-> ⚠️ **État actuel** : le squelette Symfony est en place (route `app_home` sur `/home`). Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
+> ⚠️ **État actuel** : page d'accueil (`/home`), page kanban de démonstration (`/kanban`) et section d'administration (`/admin`) — sans entités ni migrations Doctrine pour l'instant. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
 
 ## Fonctionnalités
 
@@ -46,7 +46,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 │   ├── Controller/  # Contrôleurs
 │   ├── Entity/      # Entités Doctrine
 │   └── Repository/  # Repositories
-├── templates/       # Templates Twig (base.html.twig + une sous-dossier par domaine)
+├── templates/       # Templates Twig (layout.html.twig commun + base par section)
 ├── tests/           # Tests PHPUnit
 ├── translations/    # Fichiers de traduction
 └── var/             # Cache, logs, données (généré, ignoré par Git)
@@ -59,7 +59,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 - PHP >= 8.2 (extensions `ctype` et `iconv`)
 - [Composer](https://getcomposer.org/)
 - MySQL / MariaDB en local via XAMPP ou Plesk (serveur par défaut : `127.0.0.1:3306`)
-- [Symfony CLI](https://symfony.com/download) (recommandé, optionnel)
+- [Symfony CLI](https://symfony.com/download) (recommandé — seul serveur de dev qui sert les assets Asset Mapper à la volée, cf. plus bas)
 
 ### 1. Cloner le dépôt
 
@@ -115,10 +115,14 @@ php bin/console doctrine:migrations:migrate
 Avec Symfony CLI (recommandé) :
 
 ```bash
-symfony server:run
+symfony server:start
 ```
 
-Sinon, avec le serveur intégré de PHP :
+Le serveur écoute par défaut sur `https://127.0.0.1:8000` (certificat auto-signé ; `--no-tls` pour du http).
+
+> En dev, aucun build d'assets n'est nécessaire : le serveur du CLI sert les assets Asset Mapper **à la volée**. Pour la production, ils sont compilés par le pipeline de déploiement (`asset-map:compile`, voir `.gitlab-ci.yml`).
+
+Sinon, avec le serveur intégré de PHP (⚠️ les assets Asset Mapper ne sont **pas** servis en dev — l'appli s'affiche sans CSS/JS) :
 
 ```bash
 php -S 127.0.0.1:8000 -t public/
@@ -126,7 +130,7 @@ php -S 127.0.0.1:8000 -t public/
 
 Sous XAMPP, il suffit de pointer un virtual host / la racine du site vers le dossier `public/` de l'application (le reste du projet doit rester hors de la racine web pour des raisons de sécurité).
 
-L'application est accessible sur <http://127.0.0.1:8000/home>.
+L'application est accessible sur <http://127.0.0.1:8000/home> (ou <https://127.0.0.1:8000> avec le CLI).
 
 ## Commandes utiles
 
@@ -141,6 +145,30 @@ L'application est accessible sur <http://127.0.0.1:8000/home>.
 | `php bin/console messenger:consume` | Lancer le worker de messages |
 | `php bin/phpunit` | Lancer les tests |
 
+## Bases de données
+
+L'application s'attend à une MariaDB locale (cf. `DATABASE_URL` du `.env`) :
+
+- `app` : base de développement
+- `app_test` : base de test — le suffixe `_test` est appliqué automatiquement en environnement de test (`when@test` de `config/packages/doctrine.yaml`)
+
+À créer une fois par machine (MariaDB XAMPP), avec le compte du `.env` :
+
+```sql
+CREATE DATABASE app CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE app_test CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE USER 'app'@'localhost' IDENTIFIED BY '!ChangeMe!';
+CREATE USER 'app'@'127.0.0.1' IDENTIFIED BY '!ChangeMe!';
+GRANT ALL PRIVILEGES ON app.* TO 'app'@'localhost';
+GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'localhost';
+GRANT ALL PRIVILEGES ON app.* TO 'app'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'127.0.0.1';
+```
+
+Le schéma (15 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
+
+> En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (`deploy-cron.sh`) exécute `doctrine:migrations:migrate` dès qu'une migration est commitée.
+
 ## Tests
 
 Les tests PHPUnit sont dans `tests/` (configuration : `phpunit.dist.xml`) :
@@ -149,7 +177,7 @@ Les tests PHPUnit sont dans `tests/` (configuration : `phpunit.dist.xml`) :
 php bin/phpunit
 ```
 
-> L'usage de Symfony en environnement de test nécessite une base de test séparée ; elle sera documentée ici dès qu'elle sera mise en place.
+> Les tests fonctionnels frappent la base `app_test` (création : section « Bases de données » ci-dessus) ; le suffixe `_test` est automatique, rien à configurer.
 
 ## Liens utiles
 

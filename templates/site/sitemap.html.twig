@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Plan du site{% endblock %}
+
+{% block body %}
+    <div class="site-page">
+        <a class="back-link" href="{{ path('app_home') }}">
+            <i class="bi bi-arrow-left"></i>
+            <span>Retour à l'accueil</span>
+        </a>
+        <h1>Plan du site</h1>
+        <ul>
+            <li>
+                <a href="{{ path('app_home') }}">Tableau de bord</a>
+                — accueil de l'application
+            </li>
+            <li>
+                <a href="{{ path('app_kanban') }}">Kanban</a>
+                — tableau des tâches du projet
+            </li>
+            <li>
+                <a href="{{ path('app_admin_index') }}">Administration</a>
+                — gestion des utilisateurs et des projets
+            </li>
+            <li>
+                <a href="{{ path('app_site_mentions') }}">Mentions légales</a>
+                — éditeur, hébergement, données personnelles
+            </li>
+        </ul>
+    </div>
+{% endblock %}
