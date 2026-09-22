@@ -8,15 +8,52 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class KanbanController extends AbstractController
 {
-    #[Route('/', name: 'app_root')]
-    public function root(): Response
-    {
-        return $this->redirectToRoute('app_kanban');
-    }
-
+    /**
+     * Page Kanban du projet.
+     *
+     * Données de démonstration : elles seront remplacées par des requêtes
+     * Doctrine (entités Project / Task du modèle de données dbdiagram) dès
+     * que les entités et migrations seront en place.
+     */
     #[Route('/kanban', name: 'app_kanban')]
     public function index(): Response
     {
-        return $this->render('home/kanban.html.twig');
+        $project = [
+            'name' => 'NomProjet',
+            'description' => 'Lorem ipsum knack gajezaohfaf klf ao apcv,kpod,coa,dv',
+        ];
+
+        $columns = [
+            [
+                'key' => 'todo',
+                'name' => 'A faire',
+                'icon' => 'bi-arrow-right',
+                'tasks' => [
+                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
+                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
+                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
+                ],
+            ],
+            [
+                'key' => 'doing',
+                'name' => 'En cours',
+                'icon' => 'bi-clock',
+                'tasks' => [],
+            ],
+            [
+                'key' => 'done',
+                'name' => 'Terminés',
+                'icon' => 'bi-check-lg',
+                'tasks' => [
+                    ['title' => 'Rédiger la spec fonctionnelle', 'assignee' => 'Daniels SOARES', 'priority' => 'urgente'],
+                    ['title' => "Configurer l'environnement de staging", 'assignee' => 'Léa MARTIN', 'priority' => 'moyenne'],
+                ],
+            ],
+        ];
+
+        return $this->render('home/kanban.html.twig', [
+            'project' => $project,
+            'columns' => $columns,
+        ]);
     }
 }
