@@ -1,122 +1,34 @@
-<!DOCTYPE html>
-<html lang="fr">
-	<head>
-		<meta charset="UTF-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<title>
-			{% block title %}Gestion de projet{% endblock %} | SAE501
-		</title>
+{% extends 'layout.html.twig' %}
 
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+{% block menu %}
+	<a class="menu-item {{ current_route == 'app_home' ? 'active' : '' }}" href="{{ path('app_home') }}">
+		<i class="bi bi-grid-1x2-fill"></i>
+		<span>Tableau de bord</span>
+	</a>
+	<a class="menu-item {{ current_route == 'app_kanban' ? 'active' : '' }}" href="{{ path('app_kanban') }}">
+		<i class="bi bi-kanban"></i>
+		<span>Kanban</span>
+	</a>
+	<a class="menu-item" href="#">
+		<i class="bi bi-check2-square"></i>
+		<span>Sprints</span>
+	</a>
+	<a class="menu-item" href="#">
+		<i class="bi bi-map"></i>
+		<span>Roadmap</span>
+	</a>
+{% endblock %}
 
-		{% block stylesheets %}{% endblock %}
-
-		{% block javascripts %}
-			{% block importmap %}
-				{{ importmap('app') }}
-			{% endblock %}
-		{% endblock %}
-	</head>
-
-	<body class="app-shell">
-		{% set current_route = app.request.attributes.get('_route') %}
-		<header class="topbar">
-			<div>
-				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="true">
-					<i class="bi bi-list"></i>
-				</button>
-				<span class="site-title">Gestion de projet</span>
-			</div>
-
-			<div>
-				{% set connected = true %} <!-- temp -->
-				{% if connected %} <!-- verifie si l'utilisateur est connecté (version non fonctionnelle) -->
-					<span class="user-name">Florian SEITZ</span>
-					<button type="button" class="logout-btn">Se déconnecter</button>
-				{% else %}
-					<button type="button" class="login-btn">Se connecter</button>
-				{% endif %}
-			</div>
-		</header>
-
-		<div class="main-layout">
-			<aside class="sidebar">
-				<nav class="main-menu" aria-label="Navigation principale">
-					<a class="menu-item {{ current_route == 'app_home' ? 'active' : '' }}" href="{{ path('app_home') }}">
-						<i class="bi bi-grid-1x2-fill"></i>
-						<span>Tableau de bord</span>
-					</a>
-					<a class="menu-item {{ current_route == 'app_kanban' ? 'active' : '' }}" href="{{ path('app_kanban') }}">
-						<i class="bi bi-kanban"></i>
-						<span>Kanban</span>
-					</a>
-					<a class="menu-item" href="#">
-						<i class="bi bi-check2-square"></i>
-						<span>Sprints</span>
-					</a>
-					<a class="menu-item" href="#">
-						<i class="bi bi-map"></i>
-						<span>Roadmap</span>
-					</a>
-				</nav>
-				<div class="project-selector">
-					<button type="button" class="project-switcher" aria-expanded="false">
-						<i class="bi bi-chevron-down"></i>
-						<span>Projet 1</span>
-					</button>
-					<div class="project-dropdown" hidden>
-						<a href="{{ path('app_home') }}">Projet 1</a>
-						<a href="{{ path('app_home') }}">Projet 2</a>
-						<a href="{{ path('app_home') }}">Projet 3</a>
-					</div>
-				</div>
-			</aside>
-
-			<main class="content-panel">
-				{% block body %}{% endblock %}
-			</main>
+{% block sidebar_extra %}
+	<div class="project-selector">
+		<button type="button" class="project-switcher" aria-expanded="false">
+			<i class="bi bi-chevron-down"></i>
+			<span>Projet 1</span>
+		</button>
+		<div class="project-dropdown" hidden>
+			<a href="{{ path('app_home') }}">Projet 1</a>
+			<a href="{{ path('app_home') }}">Projet 2</a>
+			<a href="{{ path('app_home') }}">Projet 3</a>
 		</div>
-
-
-
-
-
-
-
-
-
-		<footer class="footer-bar">
-			<div class="footer-left">© 2026 SAE501 - Gestion de projet</div>
-			<div class="footer-right">
-				<a href="#">Plan du site</a>
-				<a href="#">Mentions légales</a>
-			</div>
-		</footer>
-
-		<script>
-			document.addEventListener('DOMContentLoaded', () => {
-				const appShell = document.body;
-				const menuButton = document.querySelector('.menu-icon');
-				const sidebar = document.querySelector('.sidebar');
-				const projectSwitcher = document.querySelector('.project-switcher');
-				const projectDropdown = document.querySelector('.project-dropdown');
-
-				if (menuButton && appShell && sidebar) {
-					menuButton.addEventListener('click', () => {
-						const isCollapsed = appShell.classList.toggle('sidebar-collapsed');
-						menuButton.setAttribute('aria-expanded', String(!isCollapsed));
-						sidebar.setAttribute('aria-hidden', String(isCollapsed));
-					});
-				}
-
-				if (projectSwitcher && projectDropdown) {
-					projectSwitcher.addEventListener('click', () => {
-						const isOpen = projectDropdown.hidden;
-						projectDropdown.hidden = !isOpen;
-						projectSwitcher.setAttribute('aria-expanded', String(isOpen));
-					});
-				}
-			});
-		</script>
-	</body>
-	</html>
+	</div>
+{% endblock %}

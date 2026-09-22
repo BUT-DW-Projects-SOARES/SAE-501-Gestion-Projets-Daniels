@@ -1,0 +1,20 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Administration{% endblock %}
+
+{% block site_title %}Administration{% endblock %}
+
+{% block menu %}
+	<a class="menu-item {{ current_route == 'app_admin_index' ? 'active' : '' }}" href="{{ path('app_admin_index') }}">
+		<i class="bi bi-grid-1x2-fill"></i>
+		<span>Tableau de bord</span>
+	</a>
+	<a class="menu-item {{ current_route == 'app_admin_users' ? 'active' : '' }}" href="{{ path('app_admin_users') }}">
+		<i class="bi bi-kanban"></i>
+		<span>Gestion des utilisateurs</span>
+	</a>
+	<a class="menu-item {{ current_route == 'app_admin_projects' ? 'active' : '' }}" href="{{ path('app_admin_projects') }}">
+		<i class="bi bi-check2-square"></i>
+		<span>Gestion des projets</span>
+	</a>
+{% endblock %}

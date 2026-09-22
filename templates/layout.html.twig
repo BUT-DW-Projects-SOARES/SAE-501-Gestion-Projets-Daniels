@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>
+			{% block title %}Gestion de projet{% endblock %} | SAE501
+		</title>
+
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+
+		{% block stylesheets %}{% endblock %}
+
+		{% block javascripts %}
+			{% block importmap %}
+				{{ importmap('app') }}
+			{% endblock %}
+		{% endblock %}
+	</head>
+
+	<body class="app-shell">
+		{% set current_route = app.request.attributes.get('_route') %}
+		<header class="topbar">
+			<div>
+				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="true">
+					<i class="bi bi-list"></i>
+				</button>
+				<span class="site-title">{% block site_title %}Gestion de projet{% endblock %}</span>
+			</div>
+
+			<div>
+				{% set connected = true %} <!-- temp -->
+				{% if connected %} <!-- verifie si l'utilisateur est connecté (version non fonctionnelle) -->
+					<span class="user-name">Florian SEITZ</span>
+					<button type="button" class="logout-btn">Se déconnecter</button>
+				{% else %}
+					<button type="button" class="login-btn">Se connecter</button>
+				{% endif %}
+			</div>
+		</header>
+
+		<div class="main-layout">
+			<aside class="sidebar">
+				<nav class="main-menu" aria-label="Navigation principale">
+					{% block menu %}{% endblock %}
+				</nav>
+				{% block sidebar_extra %}{% endblock %}
+			</aside>
+
+			<main class="content-panel">
+				{% block body %}{% endblock %}
+			</main>
+		</div>
+
+		<footer class="footer-bar">
+			<div class="footer-left">© 2026 SAE501 - Gestion de projet</div>
+			<div class="footer-right">
+				<a href="#">Plan du site</a>
+				<a href="#">Mentions légales</a>
+			</div>
+		</footer>
+	</body>
+	</html>
