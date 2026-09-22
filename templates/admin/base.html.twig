@@ -18,3 +18,11 @@
 		<span>Gestion des projets</span>
 	</a>
 {% endblock %}
+
+{% block body %}
+	<a class="back-link" href="{{ path('app_home') }}">
+		<i class="bi bi-arrow-left"></i>
+		<span>Retour à l'accueil</span>
+	</a>
+	{% block admin_body %}{% endblock %}
+{% endblock %}
