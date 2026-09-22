@@ -65,8 +65,8 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 ### 1. Cloner le dépôt
 
 ```bash
-git clone https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1/application-gestion-projets-collaboratifs-Daniels.git
-cd application-gestion-projets-collaboratifs-Daniels
+git clone https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1/application-de-gestion-de-projets-collaboratifs-daniels.git
+cd application-de-gestion-de-projets-collaboratifs-daniels
 ```
 
 ### 2. Installer les dépendances PHP
