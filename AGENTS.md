@@ -1,5 +1,5 @@
 <!-- bmad:context -->
-<!-- Verified 2026-09-21 against 701b055. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
+<!-- Verified 2026-09-22 against 26a5158. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
 ## Gestion de projets collaboratifs (SAE 501)
 
@@ -7,26 +7,27 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 
 ## Policy
 
-- Push direct sur main ; `git pull` avant de travailler — le clone local était en retard d'un commit sur origin/main à la vérification.
-- Pas de CI pour l'instant (le sujet l'exige, `.gitlab-ci.yml` à venir) — lancer `php bin/phpunit` avant de pousser.
+- Push direct sur main ; `git pull` avant de travailler.
 - RGPD (sujet §4c) : ne collecter que les données personnelles strictement nécessaires ; sécurité alignée sur le top 10 OWASP (§4d).
 
 ## Where things are
 
-- Squelette : unique route `app_home` sur `/home` (`src/Controller/HomeController.php`) ; aucune entité, migration ni test pour l'instant.
+- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/kanban` (`app_kanban`), `/admin` (`app_admin_index`) ; aucune entité, migration commitée ni test pour l'instant.
 - Référence du modèle de données : dbdiagram.io (lien README) — caler entités et migrations dessus, ne pas inventer de schéma divergent.
 - Sécurité en place holder : provider `users_in_memory`, `access_control` commentée (`config/packages/security.yaml`) — à remplacer dès le premier vrai User.
+- Scripts de déploiement (webhook + cron Plesk, exécutés côté serveur) : `deploy/` — resynchronisés automatiquement à chaque déploiement.
 
 ## Running and verifying
 
 - Windows : `php bin/phpunit` — `bin/phpunit` est un wrapper PHP sans `.bat` ; de même `php bin/console …`.
 - Serveur du groupe : `symfony server:run` (README liste aussi `php -S` et XAMPP).
+- CI GitLab : le job `test` (php 8.3 + MariaDB, `migrate` conditionnelle, puis `php bin/phpunit`) tourne sur les MR vers le Main du groupe et les push vers `main` ; le job `deploy` ne déploie **pas** — le runner est firewallé de Plesk, le serveur déploie via webhook + cron, le job ne fait que refléter le statut (détails dans les commentaires de `.gitlab-ci.yml`).
 - `phpunit.dist.xml` fait échouer toute dépréciation, notice ou warning dans `src/`.
 - Les tests fonctionnels frappent une base au suffixe `_test` (`when@test` de doctrine.yaml) ; cette base n'existe pas encore — la créer avant d'écrire des tests fonctionnels.
 
 ## Conventions that differ from defaults
 
-- Le CSS est chargé par le JS : importer les nouvelles feuilles de style dans `assets/app.js` — pas de balise stylesheet dans `base.html.twig`, et l'asset mapper est strict en dev.
+- Le CSS est chargé par le JS : importer les nouvelles feuilles de style dans `assets/app.js` (asset mapper, strict en dev) — pas de `<link>` de CSS d'appli dans `base.html.twig` (exception : la police CDN bootstrap-icons).
 - Formulaires et Turbo utilisent le CSRF stateless : conserver les token ids `submit`/`authenticate`/`logout` (`config/packages/csrf.yaml`) à la création des formulaires.
 
 <!-- /bmad:context -->
