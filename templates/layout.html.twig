@@ -35,10 +35,10 @@
 			<div>
 				{% set connected = true %} <!-- temp -->
 				{% if connected %} <!-- verifie si l'utilisateur est connecté (version non fonctionnelle) -->
-					<span class="user-name">Florian SEITZ</span>
-					<button type="button" class="logout-btn">Se déconnecter</button>
+					<span class="user-name">Prénom NOM</span>
+					<button type="button" class="log-btn">Se déconnecter</button>
 				{% else %}
-					<button type="button" class="login-btn">Se connecter</button>
+					<button type="button" class="log-btn">Se connecter</button>
 				{% endif %}
 			</div>
 		</header>
@@ -58,9 +58,9 @@
 			</main>
 		</div>
 
-		<footer class="footer-bar">
-			<div class="footer-left">© 2026 SAE501 - Gestion de projet</div>
-			<div class="footer-right">
+		<footer>
+			<span>© 2026 SAE501 - Gestion de projet</span>
+			<div class="footer-menu">
 				<a href="{{ path('app_site_sitemap') }}">Plan du site</a>
 				<a href="{{ path('app_site_mentions') }}">Mentions légales</a>
 			</div>
