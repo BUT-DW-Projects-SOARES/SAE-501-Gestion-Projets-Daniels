@@ -4,7 +4,7 @@ Application web de **gestion de projets collaboratifs** (SAE 501 « Développer 
 
 Une plateforme permettant à une équipe de créer et suivre des projets sous forme de **tableau kanban** : sprints, tâches, priorités, membres, invitations, commentaires, pièces jointes, notifications et historique d'activité.
 
-> ⚠️ **État actuel** : page d'accueil (`/home`), page kanban de démonstration (`/kanban`) et section d'administration (`/admin`) — sans entités ni migrations Doctrine pour l'instant. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
+> ⚠️ **État actuel** : page d'accueil (`/home`), kanban de démonstration (`/kanban`), pages vides Sprints / Roadmap, plan du site + mentions légales (footer) et section d'administration (`/admin`) — les 15 tables du schéma sont portées par les migrations de `migrations/`, les entités Doctrine viendront ensuite. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
 
 ## Fonctionnalités
 
@@ -29,6 +29,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 | ORM | Doctrine ORM 3 + migrations |
 | Base de données | MySQL / MariaDB (XAMPP ou Plesk) |
 | Front | Symfony UX (Turbo + Stimulus), Asset Mapper + Importmap |
+| UI / Composants | Bootstrap 5 (CSS + JS chargés en global via le CDN jsDelivr dans `layout.html.twig`) + police bootstrap-icons |
 | Asynchrone | Symfony Messenger |
 | E-mails | Symfony Mailer |
 | Tests | PHPUnit 11 |
