@@ -418,6 +418,21 @@ button {
     font-weight: 800;
 }
 
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.82);
+    text-decoration: none;
+}
+
+.back-link:hover {
+    color: #f5f5f5;
+    text-decoration: none;
+}
+
 .site-page ul {
     margin: 0;
     padding-left: 22px;

@@ -40,12 +40,14 @@
 		</header>
 
 		<div class="main-layout">
+			{% if not (current_route starts with 'app_site_') %}
 			<aside class="sidebar">
 				<nav class="main-menu" aria-label="Navigation principale">
 					{% block menu %}{% endblock %}
 				</nav>
 				{% block sidebar_extra %}{% endblock %}
 			</aside>
+			{% endif %}
 
 			<main class="content-panel">
 				{% block body %}{% endblock %}
