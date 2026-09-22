@@ -1,4 +1,5 @@
 import './stimulus_bootstrap.js';
+import './app-shell.js';
 /*
  * Welcome to your app's main JavaScript file!
  *
