@@ -1,8 +1,43 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Page Kanban
+{% block title %}Kanban
 {% endblock %}
 
 {% block body %}
-    <h1>Page Kanban</h1>
+    <div class="kanban-page">
+        <header class="kanban-header">
+            <h1>Kanban</h1>
+            <p>{{ project.description }}</p>
+        </header>
+
+        <div class="kanban-board">
+            {% for column in columns %}
+                <section class="kanban-column">
+                    <header class="kanban-column-header kanban-column-header--{{ column.key }}">
+                        <i class="bi {{ column.icon }}"></i>
+                        <h2>{{ column.name }}</h2>
+                        <span class="kanban-column-count">{{ column.tasks|length }}</span>
+                    </header>
+
+                    <div class="kanban-cards">
+                        {% for task in column.tasks %}
+                            <article class="kanban-card">
+                                <h3 class="kanban-card-title">{{ task.title }}</h3>
+                                <div class="kanban-card-meta">
+                                    <span class="kanban-card-assignee">{{ task.assignee }}</span>
+                                    <span class="kanban-priority kanban-priority--{{ task.priority }}">
+                                        {{ task.priority|capitalize }}
+                                    </span>
+                                </div>
+                            </article>
+                        {% endfor %}
+
+                        <button type="button" class="kanban-add" aria-label="Ajouter une tâche dans {{ column.name }}">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
+    </div>
 {% endblock %}
