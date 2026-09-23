@@ -4,13 +4,13 @@ Application web de **gestion de projets collaboratifs** (SAE 501 « Développer 
 
 Une plateforme permettant à une équipe de créer et suivre des projets sous forme de **tableau kanban** : sprints, tâches, priorités, membres, invitations, commentaires, pièces jointes, notifications et historique d'activité.
 
-> ⚠️ **État actuel** : page d'accueil (`/home`), kanban de démonstration (`/kanban`), pages vides Sprints / Roadmap, plan du site + mentions légales (footer) et section d'administration (`/admin`) — les 15 tables du schéma sont portées par les migrations de `migrations/`, les entités Doctrine viendront ensuite. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
+> ⚠️ **État actuel** : page d'accueil (`/home`), kanban de démonstration (`/kanban`), pages vides Sprints / Roadmap, plan du site + mentions légales (footer) et section d'administration (`/admin`) — la connexion / déconnexion est en place (`/connexion`, entité `Utilisateur`, comptes de démo) et les 15 tables du schéma sont portées par les migrations de `migrations/`. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
 
 ## Fonctionnalités
 
 ### Planifiées / en cours
 
-- **Utilisateurs** : inscription, authentification, rôles
+- **Utilisateurs** : authentification (connexion / déconnexion, entité `Utilisateur`, rôles `ROLE_ADMIN` / `ROLE_CHEF_PROJET` / `ROLE_MEMBRE`) — inscription prévue
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
 - **Membres** : ajout de membres à un projet, rôles `chef_projet` / `membre`
 - **Invitations** : invitations par e-mail avec jeton et date d'expiration
@@ -102,7 +102,13 @@ CREATE DATABASE app;
 
 ### 4. Initialiser la base de données
 
-Les entités n'étant pas encore créées, il n'y a pas encore de migration. Quand elles le seront :
+Le schéma (15 tables) est porté par les migrations commitées de `migrations/` :
+
+```bash
+php bin/console doctrine:migrations:migrate
+```
+
+Quand de nouvelles entités seront ajoutées :
 
 ```bash
 php bin/console make:migration
@@ -144,6 +150,7 @@ L'application est accessible sur <http://127.0.0.1:8000/home> (ou <https://127.0
 | `php bin/console debug:router` | Lister les routes |
 | `php bin/console cache:clear` | Purger le cache |
 | `php bin/console messenger:consume` | Lancer le worker de messages |
+| `php bin/console app:seed-users` | Créer / mettre à jour les comptes de démo |
 | `php bin/phpunit` | Lancer les tests |
 
 ## Bases de données
@@ -169,6 +176,18 @@ GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'127.0.0.1';
 Le schéma (15 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
 
 > En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (`deploy-cron.sh`) exécute `doctrine:migrations:migrate` dès qu'une migration est commitée.
+
+## Comptes de démonstration
+
+La commande `php bin/console app:seed-users` crée (ou met à jour, elle est idempotente) trois comptes pour tester l'application et la présentation :
+
+| E-mail | Rôle |
+|---|---|
+| `florian.seitz@sae501.fr` | `ROLE_CHEF_PROJET` |
+| `daniels.soares@sae501.fr` | `ROLE_MEMBRE` |
+| `admin@sae501.fr` | `ROLE_ADMIN` (seul rôle autorisé sur `/admin`) |
+
+Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer et mettre en place l'inscription.
 
 ## Tests
 

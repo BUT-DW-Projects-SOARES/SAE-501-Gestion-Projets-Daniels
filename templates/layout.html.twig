@@ -26,7 +26,7 @@
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>
-				{% if not (current_route starts with 'app_site_') %}
+				{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_') %}
 				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="true">
 					<i class="bi bi-list"></i>
 				</button>
@@ -36,18 +36,20 @@
 			</div>
 
 			<div>
-				{% set connected = true %} <!-- temp -->
-				{% if connected %} <!-- verifie si l'utilisateur est connecté (version non fonctionnelle) -->
-					<span class="user-name">Prénom NOM</span>
-					<button type="button" class="log-btn">Se déconnecter</button>
+				{% if app.user %}
+					<span class="user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
+					<form action="{{ path('app_security_logout') }}" method="post">
+						<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+						<button type="submit" class="log-btn">Se déconnecter</button>
+					</form>
 				{% else %}
-					<button type="button" class="log-btn">Se connecter</button>
+					<a href="{{ path('app_security_login') }}" class="log-btn">Se connecter</a>
 				{% endif %}
 			</div>
 		</header>
 
 		<div class="main-layout">
-			{% if not (current_route starts with 'app_site_') %}
+			{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_') %}
 			<aside class="sidebar">
 				<nav class="main-menu" aria-label="Navigation principale">
 					{% block menu %}{% endblock %}

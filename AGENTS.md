@@ -12,9 +12,9 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 
 ## Where things are
 
-- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/kanban` (`app_kanban`), `/sprints` + `/roadmap` (pages vides), `/admin` (`app_admin_index`), `/sitemap` + `/mentions-legales` (`app_site_*`) ; 15 tables en `migrations/` commitées (socle/collaboration/bonus) — aucune entité Doctrine ni test pour l'instant, les pages tournent sur des données d'écran.
+- Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/connexion` + `/deconnexion` (`app_security_*`, form_login), `/kanban` (`app_kanban`), `/sprints` + `/roadmap` (pages vides), `/admin` (`app_admin_index`, `ROLE_ADMIN`), `/sitemap` + `/mentions-legales` (`app_site_*`) ; 15 tables en `migrations/` commitées (socle/collaboration/bonus) — la connexion est réelle (entité `Utilisateur`, tests `tests/Functional/SecurityTest.php`), le reste des pages app tourne sur des données d'écran.
 - Référence du modèle de données : dbdiagram.io (lien README) — caler entités et migrations dessus, ne pas inventer de schéma divergent.
-- Sécurité en place holder : provider `users_in_memory`, `access_control` commentée (`config/packages/security.yaml`) — à remplacer dès le premier vrai User.
+- Sécurité : provider entité (`Utilisateur`, identifiant `email`), form_login `/connexion` (champ `email`, token CSRF `authenticate`), déconnexion `/deconnexion` (token `logout`) ; `access_control` : `/admin` → `ROLE_ADMIN`, app (`/home`, `/kanban`, `/sprints`, `/roadmap`) → `IS_AUTHENTICATED_FULLY`, le reste public. Comptes de démo : `php bin/console app:seed-users` (mot de passe documenté dans le README).
 - Scripts de déploiement (webhook + cron Plesk, exécutés côté serveur) : `deploy/` — resynchronisés automatiquement à chaque déploiement.
 
 ## Running and verifying
