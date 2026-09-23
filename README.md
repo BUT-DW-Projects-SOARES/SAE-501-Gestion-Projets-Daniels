@@ -4,13 +4,13 @@ Application web de **gestion de projets collaboratifs** (SAE 501 « Développer 
 
 Une plateforme permettant à une équipe de créer et suivre des projets sous forme de **tableau kanban** : sprints, tâches, priorités, membres, invitations, commentaires, pièces jointes, notifications et historique d'activité.
 
-> ⚠️ **État actuel** : page d'accueil (`/home`), kanban de démonstration (`/kanban`), pages vides Sprints / Roadmap, plan du site + mentions légales (footer) et section d'administration (`/admin`) — la connexion / déconnexion est en place (`/connexion`, entité `Utilisateur`, comptes de démo) et les 15 tables du schéma sont portées par les migrations de `migrations/`. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
+> ⚠️ **État actuel** : page d'accueil (`/home`), kanban de démonstration (`/kanban`), pages vides Sprints / Roadmap, plan du site + mentions légales (footer) et section d'administration (`/admin`) — la connexion / inscription / déconnexion sont en place (`/connexion`, `/inscription`, entité `Utilisateur`, comptes de démo) et les 15 tables du schéma sont portées par les migrations de `migrations/`. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
 
 ## Fonctionnalités
 
 ### Planifiées / en cours
 
-- **Utilisateurs** : authentification (connexion / déconnexion, entité `Utilisateur`, rôles `ROLE_ADMIN` / `ROLE_CHEF_PROJET` / `ROLE_MEMBRE`) — inscription prévue
+- **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, entité `Utilisateur`, rôles `ROLE_ADMIN` / `ROLE_CHEF_PROJET` / `ROLE_MEMBRE`)
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
 - **Membres** : ajout de membres à un projet, rôles `chef_projet` / `membre`
 - **Invitations** : invitations par e-mail avec jeton et date d'expiration
@@ -187,7 +187,7 @@ La commande `php bin/console app:seed-users` crée (ou met à jour, elle est ide
 | `daniels.soares@sae501.fr` | `ROLE_MEMBRE` |
 | `admin@sae501.fr` | `ROLE_ADMIN` (seul rôle autorisé sur `/admin`) |
 
-Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer et mettre en place l'inscription.
+Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer. L'inscription (`/inscription`) est en place : tout nouveau compte reçoit le rôle `ROLE_MEMBRE` (les rôles « chef de projet » et « admin » s'acquièrent ensuite dans l'application).
 
 ## Tests
 

@@ -1,0 +1,73 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block site_title %}Inscription{% endblock %}
+
+{% block body %}
+	<div class="login-page">
+		<div class="login-card">
+			<img class="login-logo" src="{{ asset('images/logo.png') }}" alt="Logo de l'application de gestion de projets">
+			<h1>Inscription</h1>
+			<p class="login-subtitle">Créez votre compte pour accéder à l'application.</p>
+
+			{% if form.vars.errors|length or form.plainPassword.vars.errors|length %}
+				<div class="alert alert-danger login-error" role="alert">
+					{% for error in form.vars.errors %}
+						{{ error.message }}
+					{% endfor %}
+					{% for error in form.plainPassword.vars.errors %}
+						{{ error.message }}
+					{% endfor %}
+				</div>
+			{% endif %}
+
+			<form action="{{ path('app_security_register') }}" method="post" novalidate>
+				<div class="mb-3">
+					<label for="registerEmail" class="form-label">Adresse e-mail</label>
+					<input type="email" class="form-control {{ form.email.vars.errors|length ? 'is-invalid' : '' }}" id="registerEmail"
+						name="email" value="{{ form.email.vars.value }}" required autofocus autocomplete="email">
+					{% for error in form.email.vars.errors %}
+						<div class="invalid-feedback d-block">{{ error.message }}</div>
+					{% endfor %}
+				</div>
+				<div class="mb-3">
+					<label for="registerPrenom" class="form-label">Prénom</label>
+					<input type="text" class="form-control {{ form.prenom.vars.errors|length ? 'is-invalid' : '' }}" id="registerPrenom"
+						name="prenom" value="{{ form.prenom.vars.value }}" required autocomplete="given-name">
+					{% for error in form.prenom.vars.errors %}
+						<div class="invalid-feedback d-block">{{ error.message }}</div>
+					{% endfor %}
+				</div>
+				<div class="mb-3">
+					<label for="registerNom" class="form-label">Nom</label>
+					<input type="text" class="form-control {{ form.nom.vars.errors|length ? 'is-invalid' : '' }}" id="registerNom"
+						name="nom" value="{{ form.nom.vars.value }}" required autocomplete="family-name">
+					{% for error in form.nom.vars.errors %}
+						<div class="invalid-feedback d-block">{{ error.message }}</div>
+					{% endfor %}
+				</div>
+				<div class="mb-3">
+					<label for="registerPassword" class="form-label">Mot de passe</label>
+					<input type="password" class="form-control {{ form.plainPassword.first.vars.errors|length ? 'is-invalid' : '' }}" id="registerPassword"
+						name="plainPassword[first]" required autocomplete="new-password">
+					{% for error in form.plainPassword.first.vars.errors %}
+						<div class="invalid-feedback d-block">{{ error.message }}</div>
+					{% endfor %}
+				</div>
+				<div class="mb-3">
+					<label for="registerPasswordConfirm" class="form-label">Répéter le mot de passe</label>
+					<input type="password" class="form-control {{ form.plainPassword.second.vars.errors|length ? 'is-invalid' : '' }}" id="registerPasswordConfirm"
+						name="plainPassword[second]" required autocomplete="new-password">
+					{% for error in form.plainPassword.second.vars.errors %}
+						<div class="invalid-feedback d-block">{{ error.message }}</div>
+					{% endfor %}
+				</div>
+				<input type="hidden" name="_csrf_token" value="{{ csrf_token('submit') }}">
+				<button type="submit" class="btn login-btn">Créer mon compte</button>
+			</form>
+
+			<p class="login-alt">Déjà un compte ? <a href="{{ path('app_security_login') }}">Se connecter</a></p>
+		</div>
+	</div>
+{% endblock %}

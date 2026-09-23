@@ -7,8 +7,9 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Parcours de connexion (CDC parcours n°1) : page publique, authentification
- * par le firewall form_login, protection des pages app, 403 admin, déconnexion.
+ * Parcours connexion / inscription (CDC parcours n°1) : pages publiques,
+ * authentification par le firewall form_login, création de compte avec
+ * connexion immédiate, protection des pages app, 403 admin, déconnexion.
  */
 final class SecurityTest extends WebTestCase
 {
@@ -183,6 +184,116 @@ final class SecurityTest extends WebTestCase
         $this->loginMember();
 
         $this->client->request('GET', '/connexion');
+        $this->assertResponseRedirects();
+        $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
+    }
+
+    public function testLoginPageHidesTheLoginButtonWhenAlreadyOnTheLoginPage(): void
+    {
+        $this->client->request('GET', '/connexion');
+
+        $this->assertResponseIsSuccessful();
+        // Le bouton du header est masqué sur la page de connexion
+        // (le formulaire est juste en dessous)…
+        $this->assertSelectorNotExists('header a.log-btn');
+
+        // …mais il reste affiché sur une autre page.
+        $this->client->request('GET', '/sitemap');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('header a.log-btn');
+    }
+
+    public function testRegistrationPageIsPublicAndRendersTheForm(): void
+    {
+        $crawler = $this->client->request('GET', '/inscription');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(1, $crawler->filter('form input[type="email"][name="email"]')->count());
+        $this->assertSame(1, $crawler->filter('form input[type="text"][name="prenom"]')->count());
+        $this->assertSame(1, $crawler->filter('form input[type="text"][name="nom"]')->count());
+        $this->assertSame(2, $crawler->filter('form input[type="password"]')->count());
+        $this->assertSame(1, $crawler->filter('form input[type="hidden"][name="_csrf_token"]')->count());
+
+        // Le bouton « Se connecter » du header sert de lien de retour…
+        $this->assertSelectorExists('header a.log-btn');
+        // …et la carte renvoie vers la page de connexion.
+        $this->assertSelectorExists('.login-alt a[href="/connexion"]');
+    }
+
+    public function testRegistrationCreatesAnAccountAndConnectsTheUser(): void
+    {
+        // Email unique par exécution : la base app_test persiste entre tests.
+        $email = 'nouveau.'.bin2hex(random_bytes(4)).'.test@example.com';
+        $crawler = $this->client->request('GET', '/inscription');
+
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
+            'email' => $email,
+            'prenom' => 'Nouveau',
+            'nom' => 'Membre',
+            'plainPassword[first]' => 'mot-de-passe-registre',
+            'plainPassword[second]' => 'mot-de-passe-registre',
+        ]);
+
+        // Le nouveau compte est redirigé vers l'accueil, déjà connecté.
+        $this->assertResponseRedirects();
+        $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
+
+        $crawler = $this->client->request('GET', '/home');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.user-name', 'Nouveau Membre');
+
+        // Le compte existe en base avec le rôle membre.
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $user = $em->getRepository(Utilisateur::class)->findOneByEmail($email);
+        $this->assertNotNull($user);
+        $this->assertContains(Utilisateur::ROLE_MEMBRE, $user->getRoles());
+    }
+
+    public function testRegistrationWithAnExistingEmailIsRejected(): void
+    {
+        $crawler = $this->client->request('GET', '/inscription');
+
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
+            'email' => self::MEMBER_EMAIL,
+            'prenom' => 'Autre',
+            'nom' => 'Utilisateur',
+            'plainPassword[first]' => 'mot-de-passe-registre',
+            'plainPassword[second]' => 'mot-de-passe-registre',
+        ]);
+
+        // Repli doux sur la page d'inscription avec le message d'erreur.
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.login-error', 'déjà utilisée');
+    }
+
+    public function testRegistrationWithMismatchedPasswordsIsRejected(): void
+    {
+        $email = 'mots-de-passe.'.bin2hex(random_bytes(4)).'.test@example.com';
+        $crawler = $this->client->request('GET', '/inscription');
+
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
+            'email' => $email,
+            'prenom' => 'Paul',
+            'nom' => 'Test',
+            'plainPassword[first]' => 'mot-de-passe-registre',
+            'plainPassword[second]' => 'autre-mot-de-passe',
+        ]);
+
+        // Repli doux avec le message d'erreur sur le champ mot de passe
+        // (le transformeur du RepeatedType mappe l'erreur sur le premier champ).
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.invalid-feedback', 'identiques');
+
+        // Aucun compte n'a été créé.
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail($email));
+    }
+
+    public function testRegistrationPageRedirectsWhenAlreadyConnected(): void
+    {
+        $this->loginMember();
+
+        $this->client->request('GET', '/inscription');
         $this->assertResponseRedirects();
         $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
     }

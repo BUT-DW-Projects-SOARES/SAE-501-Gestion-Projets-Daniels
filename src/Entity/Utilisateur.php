@@ -18,6 +18,16 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Table(name: 'utilisateur')]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    /**
+     * Rôles applicatifs (colonne JSON « roles ») :
+     * - ROLE_MEMBRE      : utilise l'application (comptes créés à l'inscription)
+     * - ROLE_CHEF_PROJET : gère son tableau de projet
+     * - ROLE_ADMIN       : gère l'ensemble de l'application (section /admin)
+     */
+    public const ROLE_MEMBRE = 'ROLE_MEMBRE';
+    public const ROLE_CHEF_PROJET = 'ROLE_CHEF_PROJET';
+    public const ROLE_ADMIN = 'ROLE_ADMIN';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

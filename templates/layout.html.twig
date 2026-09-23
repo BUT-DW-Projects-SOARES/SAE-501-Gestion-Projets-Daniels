@@ -42,7 +42,7 @@
 						<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
 						<button type="submit" class="log-btn">Se déconnecter</button>
 					</form>
-				{% else %}
+				{% elseif current_route != 'app_security_login' %}
 					<a href="{{ path('app_security_login') }}" class="log-btn">Se connecter</a>
 				{% endif %}
 			</div>
