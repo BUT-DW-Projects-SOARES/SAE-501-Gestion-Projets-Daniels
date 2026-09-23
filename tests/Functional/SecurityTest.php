@@ -14,6 +14,8 @@ final class SecurityTest extends WebTestCase
 {
     private const MEMBER_EMAIL = 'membre.test@example.com';
     private const MEMBER_PASSWORD = 'test-mot-de-passe-123';
+    private const ADMIN_EMAIL = 'admin.test@example.com';
+    private const ADMIN_PASSWORD = 'test-mot-de-passe-admin';
 
     private KernelBrowser $client;
 
@@ -26,25 +28,31 @@ final class SecurityTest extends WebTestCase
     }
 
     /**
-     * Utilisateur de test, créé une seule fois (la base app_test est dédiée
-     * aux tests) : un simple membre, pas de rôle admin.
+     * Utilisateurs de test, créés une seule fois (la base app_test est
+     * dédiée aux tests) : un simple membre et un admin.
      */
     private function ensureTestUser(): void
+    {
+        $this->createUserIfMissing(self::MEMBER_EMAIL, 'Test', 'Membre', ['ROLE_MEMBRE'], self::MEMBER_PASSWORD);
+        $this->createUserIfMissing(self::ADMIN_EMAIL, 'Groupe', 'Admin', ['ROLE_ADMIN'], self::ADMIN_PASSWORD);
+    }
+
+    private function createUserIfMissing(string $email, string $nom, string $prenom, array $roles, string $password): void
     {
         $container = self::getContainer();
         $em = $container->get('doctrine')->getManager();
         $repo = $em->getRepository(Utilisateur::class);
 
-        if (null !== $repo->findOneByEmail(self::MEMBER_EMAIL)) {
+        if (null !== $repo->findOneByEmail($email)) {
             return;
         }
 
         $user = new Utilisateur();
-        $user->setEmail(self::MEMBER_EMAIL);
-        $user->setMotDePasse($container->get('security.user_password_hasher')->hashPassword($user, self::MEMBER_PASSWORD));
-        $user->setNom('Test');
-        $user->setPrenom('Membre');
-        $user->setRoles(['ROLE_MEMBRE']);
+        $user->setEmail($email);
+        $user->setMotDePasse($container->get('security.user_password_hasher')->hashPassword($user, $password));
+        $user->setNom($nom);
+        $user->setPrenom($prenom);
+        $user->setRoles($roles);
         $user->setDateInscription(new \DateTimeImmutable());
 
         $em->persist($user);
@@ -52,19 +60,24 @@ final class SecurityTest extends WebTestCase
     }
 
     /**
-     * Connecte l'utilisateur membre avec le formulaire de /connexion.
+     * Connecte l'utilisateur donné avec le formulaire de /connexion.
      */
-    private function loginMember(): void
+    private function login(string $email, string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertSame(1, $crawler->filter('form')->count());
 
         $this->client->submit($crawler->selectButton('Se connecter')->form(), [
-            'email' => self::MEMBER_EMAIL,
-            'password' => self::MEMBER_PASSWORD,
+            'email' => $email,
+            'password' => $password,
         ]);
 
         $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
+    }
+
+    private function loginMember(): void
+    {
+        $this->login(self::MEMBER_EMAIL, self::MEMBER_PASSWORD);
     }
 
     public function testLoginPageIsPublicAndRendersTheForm(): void
@@ -121,6 +134,9 @@ final class SecurityTest extends WebTestCase
 
         // Le nom de l'utilisateur est affiché dans le header.
         $this->assertSelectorTextContains('.user-name', 'Membre Test');
+
+        // Le lien Admin du menu est masqué aux non-admins.
+        $this->assertSelectorNotExists('.menu-item[href="/admin"]');
     }
 
     public function testAdminSectionIsForbiddenForNonAdminUsers(): void
@@ -129,6 +145,20 @@ final class SecurityTest extends WebTestCase
 
         $this->client->request('GET', '/admin');
         $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function testAdminUserCanAccessTheAdminSection(): void
+    {
+        $this->login(self::ADMIN_EMAIL, self::ADMIN_PASSWORD);
+
+        // La section admin est accessible au rôle admin.
+        $this->client->request('GET', '/admin');
+        $this->assertResponseIsSuccessful();
+
+        // Le lien Admin est affiché dans le menu (page d'accueil).
+        $crawler = $this->client->request('GET', '/home');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('.menu-item[href="/admin"]');
     }
 
     public function testLogoutDestroysTheSession(): void
