@@ -4,5 +4,209 @@
 {% endblock %}
 
 {% block admin_body %}
-    <h1>Tableau de bord admin</h1>
+    <h1>Tableau de bord</h1>
+
+    <section class="mb-4" aria-label="Compteurs utilisateurs">
+        <h2 class="h4">Utilisateurs</h2>
+        <div class="row g-2">
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Administrateurs</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-role-admin">{{ dashboard.utilisateurs['ROLE_ADMIN'] }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Chefs de projet</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-role-chef-projet">{{ dashboard.utilisateurs['ROLE_CHEF_PROJET'] }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Membres</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-role-membre">{{ dashboard.utilisateurs['ROLE_MEMBRE'] }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-4" aria-label="Compteurs projets">
+        <h2 class="h4">Projets</h2>
+        <div class="row g-2">
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Actifs</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-projets-actifs">{{ dashboard.projetsActifs }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Archivés</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-projets-archives">{{ dashboard.projetsArchives }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-4" aria-label="Compteurs sprints">
+        <h2 class="h4">Sprints</h2>
+        <div class="row g-2">
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">En cours</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-sprints-en-cours">{{ dashboard.sprintsEnCours }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Planifiés</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-sprints-planifies">{{ dashboard.sprintsPlanifies }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% if dashboard.sprintsEnCours == 0 and dashboard.sprintsPlanifies == 0 %}
+            <p class="admin-empty">Aucune donnée.</p>
+        {% endif %}
+    </section>
+
+    <section class="mb-4" aria-label="Compteurs tâches">
+        <h2 class="h4">Tâches</h2>
+        <div class="row g-2">
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Total</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-taches-total">{{ dashboard.tachesTotal }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">Terminées</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-taches-terminees">{{ dashboard.tachesTerminees }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card h-100">
+                    <div class="card-body py-2">
+                        <div class="small text-muted">En retard</div>
+                        <div class="fs-4 fw-semibold" id="admin-count-taches-en-retard">{{ dashboard.tachesEnRetard }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% if dashboard.tachesTotal == 0 %}
+            <p class="admin-empty">Aucune donnée.</p>
+        {% endif %}
+    </section>
+
+    <section class="mb-4" aria-label="Tous les projets">
+        <h2 class="h4">Tous les projets</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="admin-projects">
+                <thead>
+                    <tr>
+                        <th scope="col">Projet</th>
+                        <th scope="col">Créateur</th>
+                        <th scope="col">Membres</th>
+                        <th scope="col">Progression</th>
+                        <th scope="col">Début</th>
+                        <th scope="col">Fin prévue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if dashboard.projets is empty %}
+                        <tr>
+                            <td colspan="6"><span class="admin-empty">Aucune donnée.</span></td>
+                        </tr>
+                    {% else %}
+                        {% for item in dashboard.projets %}
+                            <tr class="admin-project-row">
+                                <th scope="row">
+                                    {{ item.projet.nom }}
+                                    {% if item.projet.archive %}
+                                        <span class="badge text-bg-secondary">Archivé</span>
+                                    {% endif %}
+                                </th>
+                                <td>
+                                    {% if item.projet.idCreateur %}
+                                        {{ item.projet.idCreateur.prenom ~ ' ' ~ item.projet.idCreateur.nom }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.membres }}</td>
+                                <td>
+                                    {% if item.taches == 0 %}
+                                        —
+                                    {% else %}
+                                        <div class="progress" role="progressbar" aria-label="Progression des tâches" aria-valuenow="{{ item.progression }}" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar" style="width: {{ item.progression }}%;">
+                                                {{ item.terminees }}/{{ item.taches }}
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.projet.dateDebut ? item.projet.dateDebut|date('d/m/Y') : '—' }}</td>
+                                <td>{{ item.projet.dateFinPrevue ? item.projet.dateFinPrevue|date('d/m/Y') : '—' }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="mb-4" aria-label="Derniers inscrits">
+        <h2 class="h4">5 derniers inscrits</h2>
+        <ul class="list-group admin-recent-users">
+            {% for user in dashboard.derniersInscrits %}
+                <li class="list-group-item">
+                    <div>
+                        <span class="fw-semibold">{{ user.prenom }} {{ user.nom }}</span>
+                        <span class="text-muted">— {{ user.email }}</span>
+                    </div>
+                    <div class="small text-muted">Inscription : {{ user.dateInscription|date('d/m/Y H:i') }}</div>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="mb-4" aria-label="Tâches en retard">
+        <h2 class="h4">Tâches en retard</h2>
+        {% if dashboard.tachesEnRetardList is empty %}
+            <p class="admin-empty">Aucune donnée.</p>
+        {% else %}
+            <ul class="list-group admin-overdue-tasks">
+                {% for tache in dashboard.tachesEnRetardList %}
+                    <li class="list-group-item">
+                        <div>
+                            <span class="fw-semibold">{{ tache.titre }}</span>
+                            <span class="text-muted">— {{ tache.idColonne.idProjet.nom }}</span>
+                        </div>
+                        <div class="small text-muted">
+                            Responsable : {{ tache.idResponsable ? tache.idResponsable.prenom ~ ' ' ~ tache.idResponsable.nom : '—' }}
+                            · Échéance : {{ tache.dateEcheance|date('d/m/Y H:i') }}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
 {% endblock %}
