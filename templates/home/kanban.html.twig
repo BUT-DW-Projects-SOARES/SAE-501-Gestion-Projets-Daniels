@@ -7,11 +7,11 @@
     <h1>Kanban</h1>
     <div class="kanban-board">
         {% for column in columns %}
-            <section class="kanban-column">
+            <section class="column kb-column">
                 <header class="kb-tag--{{ column.key }}">
                     <i class="bi {{ column.icon }}"></i>
                     <h2>{{ column.name }}</h2>
-                    <span class="kb-count">{{ column.tasks|length }}</span>
+                    <span class="col-count">{{ column.tasks|length }}</span>
                 </header>
                 <div class="kanban-cards">
                     {% for task in column.tasks %}

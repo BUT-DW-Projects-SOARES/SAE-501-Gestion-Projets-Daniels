@@ -320,15 +320,7 @@ footer {
     }
 }
 
-
-/* ========== Kanban ========== */
-.kanban-board {
-    display: flex;
-    align-items: flex-start;
-    gap: 30px;
-}
-
-.kanban-column {
+.column {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -345,6 +337,7 @@ footer {
         padding: 10px 20px;
         border-radius: 10px;
         margin-bottom: 20px;
+        background: #3246A0;
 
         i {font-size: 1.3rem;}
 
@@ -355,16 +348,164 @@ footer {
             font-weight: 700;
         }
 
-        .kb-count {
+        .col-count {
             font-size: 1.3rem;
             font-weight: 700;
         }
-
-        &.kb-tag--todo {background: #236579;}
-        &.kb-tag--doing {background: #89600E;}
-        &.kb-tag--done {background: #0A6505;}
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ========== Kanban ========== */
+.kanban-board {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+}
+
+.kb-column header {
+    &.kb-tag--todo {background: #236579;}
+    &.kb-tag--doing {background: #89600E;}
+    &.kb-tag--done {background: #0A6505;}
+}
+
+.kanban-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
+
+    &::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: #3246A0;
+    }
+
+    &::-webkit-scrollbar-button {
+        height: 14px;
+        background-color: transparent;
+    }
+
+    &::-webkit-scrollbar-button:vertical:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M5 0l5 6H0Z' fill='%233246A0'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+
+    &::-webkit-scrollbar-button:vertical:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M5 6L0 0h10Z' fill='%233246A0'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+}
+
+.kanban-card {
+    background: #F5F5F5;
+    border-radius: 10px;
+    padding: 14px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+
+    h3 {
+        margin: 0 0 14px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: black;
+    }
+}
+
+.kb-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .kb-assignee {
+        font-size: 0.92rem;
+        color: #4a4a4a;
+    }
+}
+
+.kb-tag {
+    padding: 5px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 700;
+
+    &.kb-tag--basse {
+        color: #0D5A0D;
+        background: repeating-linear-gradient(90deg, #75F275 0 6px, #63D263 6px 10px);
+    }
+
+    &.kb-tag--moyenne {
+    color: #7C520E;
+        background: repeating-linear-gradient(#EEB862 0 6px, #BE924F 6px 10px);
+    }
+
+    &.kb-tag--urgente {
+    color: #742020;
+        background: repeating-linear-gradient(135deg, #EF6F71 0 8px, #ED5E61 8px 12px);
+    }
+}
+
+.kanban-add {
+    margin: 10px;
+    padding:14px;
+    background: #100F0F;
+    border: 2px solid #F5F5F5;
+    border-radius: 10px;
+    color: #F5F5F5;
+    font-size: 1.5rem;
+    line-height: 1;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+}
+
+
+/* ========== Sprints ========== */
+.sprint-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 30px;
+}
+
+
+
+
+
+
+
+
+
+
 
 .kanban-cards {
     display: flex;
