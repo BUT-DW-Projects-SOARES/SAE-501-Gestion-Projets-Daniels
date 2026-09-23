@@ -37,8 +37,9 @@ header {
 }
 
 .topbar-logo {
-    height: 40px;
+    height: 34px;
     width: auto;
+    margin-left: auto;
 }
 
 .menu-icon {
@@ -310,10 +311,12 @@ footer {
     gap: 8px;
     margin-bottom: 18px;
     font-size: 0.95rem;
-    border-bottom: #1B222E 2px solid;
+    border-bottom: #1B222E 1px solid;
+    color: #F5F5F5;
+    text-decoration: none;
 
     &:hover {
-        text-decoration: none;
+        border-bottom: 1px solid #F5F5F5;
     }
 }
 
@@ -326,9 +329,13 @@ footer {
 }
 
 .kanban-column {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     width: 100%;
     min-width: 260px;
+    height: 64vh;
+    min-height: 350px;
     border-radius: 15px;
     background: #100F0F;
 
@@ -337,7 +344,7 @@ footer {
         gap: 20px;
         padding: 10px 20px;
         border-radius: 10px;
-        margin-bottom: 26px;
+        margin-bottom: 20px;
 
         i {font-size: 1.3rem;}
 
@@ -364,6 +371,40 @@ footer {
     flex-direction: column;
     gap: 10px;
     padding: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
+
+    &::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: #3246A0;
+    }
+
+    &::-webkit-scrollbar-button {
+        height: 14px;
+        background-color: transparent;
+    }
+
+    &::-webkit-scrollbar-button:vertical:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M5 0l5 6H0Z' fill='%233246A0'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+
+    &::-webkit-scrollbar-button:vertical:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M5 6L0 0h10Z' fill='%233246A0'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+    }
 }
 
 .kanban-card {
@@ -400,23 +441,24 @@ footer {
 
     &.kb-tag--basse {
         color: #0D5A0D;
-        background: repeating-linear-gradient(90deg, #75F275 0 6px, #49BE49 6px 10px);
+        background: repeating-linear-gradient(90deg, #75F275 0 6px, #63D263 6px 10px);
     }
 
     &.kb-tag--moyenne {
-    color: #8a490d;
-        background: repeating-linear-gradient(#F2B65C 0 6px, #C37C3A 6px 10px);
+    color: #7C520E;
+        background: repeating-linear-gradient(#EEB862 0 6px, #BE924F 6px 10px);
     }
 
     &.kb-tag--urgente {
     color: #742020;
-        background: repeating-linear-gradient(135deg, #F48C8C 0 8px, #ED5E61 8px 12px);
+        background: repeating-linear-gradient(135deg, #EF6F71 0 8px, #ED5E61 8px 12px);
     }
 }
 
 .kanban-add {
+    margin: 10px;
     padding:14px;
-    background: transparent;
+    background: #100F0F;
     border: 2px solid #F5F5F5;
     border-radius: 10px;
     color: #F5F5F5;

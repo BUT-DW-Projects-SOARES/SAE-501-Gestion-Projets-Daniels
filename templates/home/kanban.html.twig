@@ -5,7 +5,6 @@
 
 {% block body %}
     <h1>Kanban</h1>
-    <p>{{ project.description }}</p>
     <div class="kanban-board">
         {% for column in columns %}
             <section class="kanban-column">
@@ -20,23 +19,18 @@
                             <h3>{{ task.title }}</h3>
                             <div class="kb-meta">
                                 <span class="kb-assignee">{{ task.assignee }}</span>
+                                <span class="kb-tag kb-tag--{{ task.priority }}">
+                                    {{ task.priority|capitalize }}
+                                </span>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
 
-
-
-
-
-                                    <span class="kb-tag kb-tag--{{ task.priority }}">
-                                        {{ task.priority|capitalize }}
-                                    </span>
-                                </div>
-                            </article>
-                        {% endfor %}
-
-                        <button type="button" class="kanban-add" aria-label="Ajouter une tâche dans {{ column.name }}">
-                            <i class="bi bi-plus-lg"></i>
-                        </button>
-                    </div>
-                </section>
-            {% endfor %}
-        </div>
+                    <button type="button" class="kanban-add" aria-label="Ajouter une tâche dans {{ column.name }}">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+            </section>
+        {% endfor %}
+    </div>
 {% endblock %}

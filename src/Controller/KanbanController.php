@@ -18,17 +18,26 @@ final class KanbanController extends AbstractController
     #[Route('/kanban', name: 'app_kanban')]
     public function index(): Response
     {
-        $project = [
-            'name' => 'NomProjet',
-            'description' => 'Lorem ipsum knack gajezaohfaf klf ao apcv,kpod,coa,dv',
-        ];
-
         $columns = [
             [
                 'key' => 'todo',
                 'name' => 'A faire',
                 'icon' => 'bi-arrow-right',
                 'tasks' => [
+                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
+                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
+                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
+
+
+                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
+                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
+                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
+                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
+                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
+                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
+                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
+                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
+                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
                     ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
                     ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
                     ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
@@ -52,7 +61,6 @@ final class KanbanController extends AbstractController
         ];
 
         return $this->render('home/kanban.html.twig', [
-            'project' => $project,
             'columns' => $columns,
         ]);
     }
