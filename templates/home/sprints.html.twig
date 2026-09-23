@@ -5,4 +5,31 @@
 
 {% block body %}
     <h1>Sprints</h1>
+    <div class="sprint-board">
+        {% for column in columns %}
+            <section class="column">
+                <header>
+                    <h2>{{ column.name }}</h2>
+                    <span class="col-count">{{ column.tasks|length }}</span>
+                </header>
+                <div class="col-cards">
+                    {% for task in column.tasks %}
+                        <article class="col-card">
+                            <h3>{{ task.title }}</h3>
+                            <div>
+                                <span class="assignee">{{ task.assignee }}</span>
+                                <span class="tag tag--{{ task.priority }}">
+                                    {{ task.priority|capitalize }}
+                                </span>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+
+                    <button type="button" class="col-add" aria-label="Ajouter une tâche dans {{ column.name }}">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+            </section>
+        {% endfor %}
+    </div>
 {% endblock %}
