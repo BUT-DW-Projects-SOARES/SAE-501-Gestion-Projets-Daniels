@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Service\AdminDashboardService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -9,9 +10,11 @@ use Symfony\Component\Routing\Attribute\Route;
 final class AdminController extends AbstractController
 {
     #[Route('/admin', name: 'app_admin_index')]
-    public function index(): Response
+    public function index(AdminDashboardService $dashboard): Response
     {
-        return $this->render('admin/index.html.twig');
+        return $this->render('admin/index.html.twig', [
+            'donnees' => $dashboard->getDashboardData(),
+        ]);
     }
 
     #[Route('/admin/users', name: 'app_admin_users')]

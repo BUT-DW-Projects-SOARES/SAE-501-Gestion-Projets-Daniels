@@ -23,4 +23,64 @@ class UtilisateurRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['email' => $email]);
     }
+
+    /**
+     * Nombre d'utilisateurs par rôle applicatif, agrégé sur la colonne JSON
+     * « roles » de la BDD — jamais via getRoles(), qui injecte le rôle
+     * virtuel ROLE_USER pour tous les utilisateurs. Les rôles inconnus (hors
+     * les trois rôles applicatifs) ne sont pas comptés ; un utilisateur
+     * multi-rôles compte sur chaque rôle correspondant.
+     *
+     * @return array<string, int> clés : les trois rôles applicatifs
+     */
+    public function countByRoles(): array
+    {
+        $compteurs = [
+            Utilisateur::ROLE_MEMBRE => 0,
+            Utilisateur::ROLE_CHEF_PROJET => 0,
+            Utilisateur::ROLE_ADMIN => 0,
+        ];
+
+        // getScalarResult() rend la colonne JSON en chaîne brute (sans
+        // conversion) : on la décode pour obtenir le tableau de rôles.
+        $lignes = $this->createQueryBuilder('u')
+            ->select('u.roles')
+            ->getQuery()
+            ->getScalarResult();
+
+        foreach ($lignes as $ligne) {
+            $rolesLigne = $ligne['roles'];
+            if (is_string($rolesLigne)) {
+                $rolesLigne = json_decode($rolesLigne, true);
+            }
+
+            if (!is_array($rolesLigne)) {
+                continue;
+            }
+
+            foreach ($rolesLigne as $role) {
+                if (isset($compteurs[$role])) {
+                    ++$compteurs[$role];
+                }
+            }
+        }
+
+        return $compteurs;
+    }
+
+    /**
+     * Les derniers inscrits, du plus récent au plus ancien (l'égalité est
+     * tranchée par l'identifiant).
+     *
+     * @return list<Utilisateur>
+     */
+    public function findRecent(int $limit): array
+    {
+        return $this->createQueryBuilder('u')
+            ->orderBy('u.dateInscription', 'DESC')
+            ->addOrderBy('u.id', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }
