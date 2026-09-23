@@ -12,19 +12,13 @@
                     <h2>{{ column.name }}</h2>
                     <span class="col-count">{{ column.tasks|length }}</span>
                 </header>
-
-
-
-
-
-
-                <div class="kanban-cards">
+                <div class="col-cards">
                     {% for task in column.tasks %}
-                        <article class="kanban-card">
+                        <article class="col-card">
                             <h3>{{ task.title }}</h3>
-                            <div class="kb-meta">
-                                <span class="kb-assignee">{{ task.assignee }}</span>
-                                <span class="kb-tag kb-tag--{{ task.priority }}">
+                            <div>
+                                <span class="assignee">{{ task.assignee }}</span>
+                                <span class="tag tag--{{ task.priority }}">
                                     {{ task.priority|capitalize }}
                                 </span>
                             </div>
@@ -32,7 +26,7 @@
                     {% endfor %}
                 </div>
 
-                    <button type="button" class="kanban-add" aria-label="Ajouter une tâche dans {{ column.name }}">
+                    <button type="button" class="col-add" aria-label="Ajouter une tâche dans {{ column.name }}">
                         <i class="bi bi-plus-lg"></i>
                     </button>
             </section>
