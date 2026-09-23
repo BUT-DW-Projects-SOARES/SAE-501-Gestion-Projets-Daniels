@@ -5,7 +5,10 @@ security:
 
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
-        users_in_memory: { memory: null }
+        app_users:
+            entity:
+                class: App\Entity\Utilisateur
+                property: email
 
     firewalls:
         dev:
@@ -14,18 +17,35 @@ security:
             security: false
         main:
             lazy: true
-            provider: users_in_memory
+            provider: app_users
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
+            # Connexion par formulaire (parcours n°1 du CDC). Le token CSRF
+            # est l'identifiant stateless « authenticate » (config/packages/csrf.yaml).
+            form_login:
+                login_path: app_security_login
+                check_path: app_security_login
+                default_target_path: app_home
+                enable_csrf: true
+                # Le formulaire utilise des noms de champs parlants
+                # (email / mot de passe) au lieu des défauts Symfony.
+                username_parameter: email
+                password_parameter: password
 
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+            # Déconnexion (token CSRF stateless « logout »).
+            logout:
+                path: app_security_logout
+                target: app_security_login
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        # L'administration exige le rôle admin (le reste des rôles app
+        # — chef de projet / membre — n'y a pas accès).
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        # L'application (accueil, kanban, sprints, roadmap) exige d'être
+        # connecté. Les pages publiques (plan du site, mentions légales,
+        # connexion) ne sont pas couvertes par une règle : elles restent
+        # accessibles sans compte.
+        - { path: ^/(home|kanban|sprints|roadmap), roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

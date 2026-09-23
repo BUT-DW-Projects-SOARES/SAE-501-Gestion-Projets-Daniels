@@ -1,0 +1,38 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block site_title %}Connexion{% endblock %}
+
+{% block body %}
+	<div class="login-page">
+		<div class="login-card">
+			<img class="login-logo" src="{{ asset('images/logo.png') }}" alt="Logo de l'application de gestion de projets">
+			<h1>Connexion</h1>
+			<p class="login-subtitle">Accédez à votre espace de gestion de projets.</p>
+
+			{% if error %}
+				<div class="alert alert-danger login-error" role="alert">
+					{{ error.messageKey|trans(error.messageData, 'Security') }}
+				</div>
+			{% endif %}
+
+			<form action="{{ path('app_security_login') }}" method="post" novalidate>
+				<div class="mb-3">
+					<label for="inputEmail" class="form-label">Adresse e-mail</label>
+					<input type="email" class="form-control" id="inputEmail" name="email"
+						value="{{ last_username }}" required autofocus autocomplete="email">
+				</div>
+				<div class="mb-3">
+					<label for="inputPassword" class="form-label">Mot de passe</label>
+					<input type="password" class="form-control" id="inputPassword" name="password"
+						required autocomplete="current-password">
+				</div>
+				<input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+				<button type="submit" class="btn login-btn">Se connecter</button>
+			</form>
+
+			<p class="login-alt">Pas encore de compte ? <a href="{{ path('app_security_register') }}">Créer un compte</a></p>
+		</div>
+	</div>
+{% endblock %}
