@@ -179,13 +179,15 @@ Le schéma (15 tables) est porté par les migrations de `migrations/` ; une copi
 
 ## Comptes de démonstration
 
-La commande `php bin/console app:seed-users` crée (ou met à jour, elle est idempotente) trois comptes pour tester l'application et la présentation :
+Trois comptes pour tester l'application et la présentation (parcours n°1 du CDC) :
 
 | E-mail | Rôle |
 |---|---|
 | `florian.seitz@sae501.fr` | `ROLE_CHEF_PROJET` |
 | `daniels.soares@sae501.fr` | `ROLE_MEMBRE` |
 | `admin@sae501.fr` | `ROLE_ADMIN` (seul rôle autorisé sur `/admin`) |
+
+Ils sont créés par la migration `migrations/Version20260923120000.php`, qui les insère uniquement si l'adresse e-mail est absente : tout environnement où le schéma est appliqué (base de développement, CI, serveur de production) dispose donc de ces comptes sans commande supplémentaire. La commande `php bin/console app:seed-users` (idempotente) recrée ou met à jour ces mêmes comptes sur une base existante (mot de passe + rôles) — pratique en développement.
 
 Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer. L'inscription (`/inscription`) est en place : tout nouveau compte reçoit le rôle `ROLE_MEMBRE` (les rôles « chef de projet » et « admin » s'acquièrent ensuite dans l'application).
 
