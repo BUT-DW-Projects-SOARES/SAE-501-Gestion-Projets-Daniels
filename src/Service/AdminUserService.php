@@ -34,9 +34,10 @@ final class AdminUserService
     private const TOKEN_DUREE = '+1 hour';
 
     /**
-     * Adresse de la boîte Plesk de l'application (paramètre
-     * « app.mail_from », services.yaml) : expéditeur des e-mails de
-     * réinitialisation (en-tête « From » + enveloppe SMTP).
+     * L'expéditeur des e-mails de réinitialisation (en-tête « From » +
+     * enveloppe SMTP) vient de la configuration de l'application
+     * (AdminConfigService::effectiveMailFrom — « mail_from » en base, sinon
+     * l'env APP_MAIL_FROM) : source unique de l'expéditeur (spec-admin-config).
      */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -44,7 +45,7 @@ final class AdminUserService
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly MailerInterface $mailer,
         private readonly UrlGeneratorInterface $urlGenerator,
-        private readonly string $mailFrom,
+        private readonly AdminConfigService $config,
     ) {
     }
 
@@ -244,9 +245,10 @@ final class AdminUserService
             $this->mailer->send(
                 (new TemplatedEmail())
                     ->subject('Réinitialisation de votre mot de passe — SAE501')
-                    ->from($this->mailFrom)
+                    ->from($this->config->effectiveMailFrom())
                     ->to($user->getEmail())
                     ->textTemplate('emails/reset_password.txt.twig')
+                    ->htmlTemplate('emails/reset_password.html.twig')
                     ->context([
                         'lien' => $this->urlGenerator->generate('app_security_reset_password', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
                     ]),

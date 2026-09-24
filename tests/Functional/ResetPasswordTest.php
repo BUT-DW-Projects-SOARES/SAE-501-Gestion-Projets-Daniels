@@ -145,6 +145,22 @@ final class ResetPasswordTest extends WebTestCase
         $this->assertNull($this->refind($bloque)->getTokenReinitialisation());
     }
 
+    public function testForgotPasswordWithAnInvalidEmailFormatIsRejected(): void
+    {
+        $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
+
+        $this->client->submit($crawler->selectButton("Recevoir l'e-mail de réinitialisation")->form(), [
+            'email' => 'pas-un-email',
+        ]);
+
+        // Le format est refusé avant toute consultation de la base : erreur
+        // de champ affichée (422 — Turbo jette les réponses 200 des
+        // soumissions non GET sans redirection), aucun e-mail envoyé.
+        $this->assertResponseIsUnprocessable();
+        $this->assertSelectorTextContains('.invalid-feedback', "L'adresse e-mail n'est pas valide.");
+        self::assertEmailCount(0);
+    }
+
     public function testValidTokenAllowsSettingANewPassword(): void
     {
         $token = $this->requestResetEmail();
@@ -202,7 +218,7 @@ final class ResetPasswordTest extends WebTestCase
         $valeurs['plainPassword'] = ['first' => 'attaquant-nouveau-1', 'second' => 'attaquant-nouveau-1'];
 
         $crawler = $this->client->request('POST', '/reset-mot-de-passe/'.$token, $valeurs);
-        $this->assertResponseIsSuccessful();
+        $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.login-error', 'invalide, expiré ou déjà utilisé');
         $this->assertSame(0, $crawler->filter('form input[type="password"]')->count());
 
@@ -223,8 +239,10 @@ final class ResetPasswordTest extends WebTestCase
         ]);
 
         // Repli doux sur la page du lien avec l'erreur de champ ; le
-        // compte n'a pas changé.
-        $this->assertResponseIsSuccessful();
+        // compte n'a pas changé. Code 422 : Turbo jette les réponses 200
+        // des soumissions non GET sans redirection, l'erreur serait
+        // invisible (cf. contrôleur).
+        $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', '8 caractères');
         $this->assertSame(self::PASSWORD, $this->comparePassword($this->refind($this->user)));
     }

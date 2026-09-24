@@ -4,12 +4,16 @@ namespace App\Controller;
 
 use App\Entity\Utilisateur;
 use App\Repository\UtilisateurRepository;
+use App\Service\AdminConfigException;
+use App\Service\AdminConfigService;
 use App\Service\AdminUserActionException;
 use App\Service\AdminDashboardService;
 use App\Service\AdminUserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -150,6 +154,179 @@ final class AdminController extends AbstractController
     }
 
     /**
+     * Configuration de l'application : 4 sections persistées dans la table
+     * clé/valeur « parametre » (spec-admin-config) — E-mails (expéditeur
+     * éditable, connexion SMTP : serveur/port/utilisateur/mot de passe, et
+     * e-mail de test ; transport affiché masqué en lecture seule),
+     * Sécurité (longueur minimale du mot de passe + rôle par défaut des
+     * inscriptions), Général (nom de la plateforme) et Apparence (couleur
+     * principale, logo, accueil et signature de l'e-mail).
+     *
+     * Même pattern que /admin/users : 6 formulaires POST nommés
+     * (config_mail, config_mail_connection, config_mail_test,
+     * config_security, config_general, config_appearance), token CSRF
+     * « submit » stateless, une seule soumission à la fois. L'action
+     * exécutée est déduite de l'identité du formulaire soumis, jamais d'un
+     * champ caché falsifiable : un champ supplémentaire forgé est ignoré
+     * sans invalider le formulaire. Succès : PRG + flash. Garde du service
+     * (adresse invalide, longueur hors bornes, rôle refusé, nom vide,
+     * serveur/port invalides, couleur non hexa, échec du mailer) : erreur
+     * de formulaire affichée sur la page, sans action.
+     *
+     * Les réglages n'affectent que les inscriptions/réinitialisations
+     * futures et la config e-mail : aucun compte existant n'est modifié, et
+     * l'e-mail de test part uniquement vers le compte de l'admin connecté
+     * (pas de destination libre — pas de vecteur open-relay). Le mot de
+     * passe SMTP est un secret write-only : jamais pré-rempli ni ré-affiché.
+     */
+    #[Route('/admin/config', name: 'app_admin_config')]
+    public function config(Request $request, AdminConfigService $config): Response
+    {
+        $factory = $this->container->get('form.factory');
+
+        // Les formulaires tolèrent les champs supplémentaires (option
+        // « allow_extra_fields ») : un champ inconnu ou falsifié est ignoré
+        // sans invalider le formulaire — l'action exécutée est déduite de
+        // l'identité du formulaire soumis, jamais de ses champs. Les champs
+        // sont pré-remplis avec la valeur effective du réglage (la
+        // validation des valeurs vit dans AdminConfigService).
+        $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
+
+        $forms = [
+            'config_mail' => $factory
+                ->createNamedBuilder('config_mail', FormType::class, null, $options)
+                ->add('mail_from', TextType::class, ['data' => $config->effectiveMailFrom()])
+                ->getForm(),
+
+            // Connexion SMTP : le mot de passe est un secret write-only —
+            // le champ est toujours vide (jamais pré-rempli), laissé vide à
+            // la ressaisie il conserve le secret enregistré.
+            'config_mail_connection' => $factory
+                ->createNamedBuilder('config_mail_connection', FormType::class, null, $options)
+                ->add('mail_host', TextType::class, ['data' => $config->effectiveMailHost()])
+                ->add('mail_port', TextType::class, ['data' => (string) $config->effectiveMailPort()])
+                ->add('mail_user', TextType::class, ['data' => $config->effectiveMailUser()])
+                ->add('mail_password', TextType::class, ['data' => ''])
+                ->getForm(),
+
+            'config_mail_test' => $factory
+                ->createNamedBuilder('config_mail_test', FormType::class, null, $options)
+                ->getForm(),
+
+            'config_security' => $factory
+                ->createNamedBuilder('config_security', FormType::class, null, $options)
+                ->add('password_min_length', TextType::class, ['data' => (string) $config->effectivePasswordMinLength()])
+                ->add('default_register_role', TextType::class, ['data' => $config->effectiveDefaultRegisterRole()])
+                ->add('validation_delai_jours', TextType::class, ['data' => (string) $config->effectiveValidationDelaiJours()])
+                ->add('validation_renvoi_cooldown', TextType::class, ['data' => (string) $config->effectiveValidationRenvoiCooldown()])
+                ->getForm(),
+
+            'config_general' => $factory
+                ->createNamedBuilder('config_general', FormType::class, null, $options)
+                ->add('platform_name', TextType::class, ['data' => $config->effectivePlatformName()])
+                ->getForm(),
+
+            'config_appearance' => $factory
+                ->createNamedBuilder('config_appearance', FormType::class, null, $options)
+                ->add('mail_couleur', TextType::class, ['data' => $config->effectiveCouleur()])
+                ->add('mail_logo', TextType::class, ['data' => $config->effectiveLogo()])
+                ->add('mail_accueil', TextType::class, ['data' => $config->effectiveAccueil()])
+                ->add('mail_signature', TextType::class, ['data' => $config->effectiveSignature()])
+                ->getForm(),
+        ];
+
+        foreach ($forms as $form) {
+            $form->handleRequest($request);
+        }
+
+        foreach ($forms as $nom => $form) {
+            if (!$form->isSubmitted() || !$form->isValid()) {
+                continue;
+            }
+
+            // L'action est déduite de l'identité du formulaire soumis
+            // (config_mail / config_mail_connection / config_mail_test /
+            // config_security / config_general / config_appearance), jamais
+            // d'un champ contrôlé par le client.
+            try {
+                match ($nom) {
+                    'config_mail' => $config->setValue(
+                        AdminConfigService::CLE_MAIL_FROM,
+                        (string) $form->get('mail_from')->getData(),
+                    ),
+                    'config_mail_connection' => $config->setValues($this->valeursConnexionSmtp($form)),
+                    'config_mail_test' => $config->sendTestEmail((string) $this->getUser()->getUserIdentifier()),
+                    'config_security' => $config->setValues([
+                        // Le bloc est validé avant la moindre écriture :
+                        // une valeur refusée ne laisse rien en base.
+                        AdminConfigService::CLE_LONGUEUR_MOT_DE_PASSE => (string) $form->get('password_min_length')->getData(),
+                        AdminConfigService::CLE_ROLE_DEFAUT => (string) $form->get('default_register_role')->getData(),
+                        AdminConfigService::CLE_VALIDATION_DELAI => (string) $form->get('validation_delai_jours')->getData(),
+                        AdminConfigService::CLE_VALIDATION_COOLDOWN => (string) $form->get('validation_renvoi_cooldown')->getData(),
+                    ]),
+                    'config_general' => $config->setValue(
+                        AdminConfigService::CLE_NOM_PLATEFORME,
+                        (string) $form->get('platform_name')->getData(),
+                    ),
+                    'config_appearance' => $config->setValues([
+                        AdminConfigService::CLE_COULEUR => (string) $form->get('mail_couleur')->getData(),
+                        AdminConfigService::CLE_LOGO => (string) $form->get('mail_logo')->getData(),
+                        AdminConfigService::CLE_ACCUEIL => (string) $form->get('mail_accueil')->getData(),
+                        AdminConfigService::CLE_SIGNATURE => (string) $form->get('mail_signature')->getData(),
+                    ]),
+                };
+            } catch (AdminConfigException $exception) {
+                // Garde du service (valeur refusée, échec du mailer) :
+                // l'erreur s'affiche sur le formulaire, sans action.
+                $form->addError(new FormError($exception->getMessage()));
+                break;
+            }
+
+            $this->addFlash('success', match ($nom) {
+                'config_mail' => "L'adresse d'expédition des e-mails a été enregistrée.",
+                'config_mail_connection' => 'La connexion SMTP a été enregistrée : les e-mails partent via ce serveur.',
+                'config_mail_test' => sprintf("L'e-mail de test a été envoyé à %s.", $this->getUser()->getUserIdentifier()),
+                'config_security' => 'Les réglages de sécurité ont été enregistrés : ils s\'appliquent aux prochaines inscriptions et réinitialisations.',
+                'config_general' => 'Le nom de la plateforme a été enregistré.',
+                'config_appearance' => "L'apparence de la plateforme a été enregistrée.",
+            });
+
+            return $this->redirectToRoute('app_admin_config');
+        }
+
+        return $this->render('admin/config.html.twig', [
+            'forms' => array_map(static fn ($form) => $form->createView(), $forms),
+            'transport' => $config->maskedMailerDsn(),
+            'mdpMasque' => $config->maskedMailPassword(),
+            'emailAdmin' => (string) $this->getUser()->getUserIdentifier(),
+        ]);
+    }
+
+    /**
+     * Les réglages de connexion SMTP à persister, déduits du formulaire —
+     * le mot de passe (secret write-only, champ jamais pré-rempli) n'est
+     * écrasé que s'il est ressaisi : une modification de
+     * serveur/port/utilisateur conserve le secret enregistré.
+     *
+     * @return array<string, string>
+     */
+    private function valeursConnexionSmtp(FormInterface $form): array
+    {
+        $valeurs = [
+            AdminConfigService::CLE_MAIL_HOST => (string) $form->get('mail_host')->getData(),
+            AdminConfigService::CLE_MAIL_PORT => (string) $form->get('mail_port')->getData(),
+            AdminConfigService::CLE_MAIL_USER => (string) $form->get('mail_user')->getData(),
+        ];
+
+        $motDePasse = (string) $form->get('mail_password')->getData();
+        if ('' !== $motDePasse) {
+            $valeurs[AdminConfigService::CLE_MAIL_MOT_DE_PASSE] = $motDePasse;
+        }
+
+        return $valeurs;
+    }
+
+    /**
      * Les vues des 3 formulaires de chaque ligne, pour le template.
      *
      * @param array<int, array<string, \Symfony\Component\Form\Form>> $forms
@@ -166,11 +343,5 @@ final class AdminController extends AbstractController
         }
 
         return $vues;
-    }
-
-    #[Route('/admin/config', name: 'app_admin_config')]
-    public function config(): Response
-    {
-        return $this->render('admin/config.html.twig');
     }
 }

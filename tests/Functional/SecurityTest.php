@@ -234,7 +234,22 @@ final class SecurityTest extends WebTestCase
             'plainPassword[second]' => 'mot-de-passe-registre',
         ]);
 
-        // Le nouveau compte est redirigé vers l'accueil, déjà connecté.
+        // Le compte est créé NON validé : redirection vers la page d'attente
+        // (confinement — l'application reste inaccessible avant validation).
+        $this->assertResponseRedirects();
+        $this->assertStringContainsString('attente-validation', $this->client->getResponse()->headers->get('Location'));
+
+        // Le compte existe en base : rôle membre, non validé, token présent.
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $user = $em->getRepository(Utilisateur::class)->findOneByEmail($email);
+        $this->assertNotNull($user);
+        $this->assertContains(Utilisateur::ROLE_MEMBRE, $user->getRoles());
+        $this->assertFalse($user->isValide());
+        $this->assertNotNull($user->getTokenValidation());
+
+        // Le lien de l'e-mail de validation (usage unique) valide le compte
+        // et ouvre l'accès à l'app.
+        $this->client->request('GET', '/valider/'.$user->getTokenValidation());
         $this->assertResponseRedirects();
         $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
 
@@ -242,11 +257,9 @@ final class SecurityTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.user-name', 'Nouveau Membre');
 
-        // Le compte existe en base avec le rôle membre.
-        $em = self::getContainer()->get('doctrine')->getManager();
         $user = $em->getRepository(Utilisateur::class)->findOneByEmail($email);
-        $this->assertNotNull($user);
-        $this->assertContains(Utilisateur::ROLE_MEMBRE, $user->getRoles());
+        $this->assertTrue($user->isValide());
+        $this->assertNull($user->getTokenValidation());
     }
 
     public function testRegistrationWithAnExistingEmailIsRejected(): void
@@ -262,7 +275,9 @@ final class SecurityTest extends WebTestCase
         ]);
 
         // Repli doux sur la page d'inscription avec le message d'erreur.
-        $this->assertResponseIsSuccessful();
+        // Code 422 : Turbo jette les réponses 200 des soumissions non GET
+        // sans redirection, l'erreur serait invisible (cf. contrôleur).
+        $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.login-error', 'déjà utilisée');
     }
 
@@ -280,13 +295,64 @@ final class SecurityTest extends WebTestCase
         ]);
 
         // Repli doux avec le message d'erreur sur le champ mot de passe
-        // (le transformeur du RepeatedType mappe l'erreur sur le premier champ).
-        $this->assertResponseIsSuccessful();
+        // (le transformeur du RepeatedType mappe l'erreur sur le premier
+        // champ). Code 422 : voir le test précédent — Turbo ne rend pas
+        // un 200 de soumission.
+        $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', 'identiques');
 
         // Aucun compte n'a été créé.
         $em = self::getContainer()->get('doctrine')->getManager();
         $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail($email));
+    }
+
+    public function testRegistrationWithEmptyPasswordIsRejected(): void
+    {
+        $email = 'vide.'.bin2hex(random_bytes(4)).'.test@example.com';
+        $crawler = $this->client->request('GET', '/inscription');
+
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
+            'email' => $email,
+            'prenom' => 'Vide',
+            'nom' => 'Test',
+            'plainPassword[first]' => '',
+            'plainPassword[second]' => '',
+        ]);
+
+        // Un mot de passe vide est refusé par la validation (NotBlank explicite
+        // — « required » seul n'ajoute pas de contrainte et Length tolère le
+        // vide) : repli doux avec l'erreur affichée, jamais une 500 du hacheur.
+        // Code 422 : Turbo jette les réponses 200 des soumissions non GET
+        // sans redirection, l'erreur serait invisible (cf. contrôleur).
+        $this->assertResponseIsUnprocessable();
+        $this->assertSelectorTextContains('.invalid-feedback', 'Saisissez votre mot de passe.');
+
+        // Aucun compte n'a été créé.
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail($email));
+    }
+
+    public function testRegistrationWithAnInvalidEmailFormatIsRejected(): void
+    {
+        // « EmailType » ne rend que l'input — sans la contrainte Email
+        // explicite (le formulaire est « novalidate »), une chaîne quelconque
+        // passerait la validation.
+        $crawler = $this->client->request('GET', '/inscription');
+
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
+            'email' => 'pas-un-email',
+            'prenom' => 'Paul',
+            'nom' => 'Test',
+            'plainPassword[first]' => 'mot-de-passe-registre',
+            'plainPassword[second]' => 'mot-de-passe-registre',
+        ]);
+
+        $this->assertResponseIsUnprocessable();
+        $this->assertSelectorTextContains('.invalid-feedback', "L'adresse e-mail n'est pas valide.");
+
+        // Aucun compte n'a été créé.
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail('pas-un-email'));
     }
 
     public function testRegistrationPageRedirectsWhenAlreadyConnected(): void

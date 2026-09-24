@@ -85,6 +85,57 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $dateReinitialisationExpiration = null;
 
+    /**
+     * Compte validé par e-mail (inscription → e-mail de validation → lien
+     * /valider/{token}). Un compte non validé est confiné sur la page
+     * d'attente (listener « App\Security\ConfinementListener ») et supprimé
+     * physiquement si son délai de validation expire (purge planifiée +
+     * contrôle à l'accès).
+     *
+     * Défaut « validé » : les comptes créés avant ce parcours (démo, seed,
+     * inscriptions de l'ancien flux) restent utilisables ; seules les
+     * nouvelles inscriptions sont créées non validées
+     * (SecurityController::register pose valide = false).
+     *
+     * Colonne TINYINT(1) de la BDD (idem bloque).
+     */
+    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
+    private bool $valide = true;
+
+    /**
+     * Date de validation du compte par le lien e-mail (usage unique).
+     */
+    // Colonne DATETIME de la BDD ; type explicite requis, idem dateInscription.
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $dateValidation = null;
+
+    /**
+     * Token de validation du compte : 32 octets aléatoires en hexadécimal,
+     * usage unique. La colonne est vidée à la validation ; chaque renvoi
+     * pose un nouveau token (l'ancien lien est alors invalide).
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $tokenValidation = null;
+
+    /**
+     * Fin du délai de validation : date_inscription + « validation_delai_jours »
+     * (table « parametre », 14 j par défaut). Fixée à l'inscription et
+     * JAMAIS prolongée par un renvoi — le compte vit au plus ce délai après
+     * l'inscription, renvois ou non.
+     */
+    // Colonne DATETIME de la BDD ; type explicite requis, idem dateInscription.
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $dateValidationExpiration = null;
+
+    /**
+     * Date du dernier renvoi de l'e-mail de validation (anti-spam) : le
+     * renvoi est refusé tant que « validation_renvoi_cooldown » (table
+     * « parametre », 60 s par défaut) ne s'est pas écoulé depuis.
+     */
+    // Colonne DATETIME de la BDD ; type explicite requis, idem dateInscription.
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $dateDernierRenvoi = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -217,6 +268,66 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDateReinitialisationExpiration(?\DateTimeImmutable $dateReinitialisationExpiration): static
     {
         $this->dateReinitialisationExpiration = $dateReinitialisationExpiration;
+
+        return $this;
+    }
+
+    public function isValide(): bool
+    {
+        return $this->valide;
+    }
+
+    public function setValide(bool $valide): static
+    {
+        $this->valide = $valide;
+
+        return $this;
+    }
+
+    public function getDateValidation(): ?\DateTimeImmutable
+    {
+        return $this->dateValidation;
+    }
+
+    public function setDateValidation(?\DateTimeImmutable $dateValidation): static
+    {
+        $this->dateValidation = $dateValidation;
+
+        return $this;
+    }
+
+    public function getTokenValidation(): ?string
+    {
+        return $this->tokenValidation;
+    }
+
+    public function setTokenValidation(?string $tokenValidation): static
+    {
+        $this->tokenValidation = $tokenValidation;
+
+        return $this;
+    }
+
+    public function getDateValidationExpiration(): ?\DateTimeImmutable
+    {
+        return $this->dateValidationExpiration;
+    }
+
+    public function setDateValidationExpiration(?\DateTimeImmutable $dateValidationExpiration): static
+    {
+        $this->dateValidationExpiration = $dateValidationExpiration;
+
+        return $this;
+    }
+
+    public function getDateDernierRenvoi(): ?\DateTimeImmutable
+    {
+        return $this->dateDernierRenvoi;
+    }
+
+    public function setDateDernierRenvoi(?\DateTimeImmutable $dateDernierRenvoi): static
+    {
+        $this->dateDernierRenvoi = $dateDernierRenvoi;
 
         return $this;
     }
