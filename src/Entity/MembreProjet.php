@@ -10,8 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Clé primaire composite (id_utilisateur, id_projet) : pas de génération
  * d'identifiant, les deux colonnes de clé sont des identifiants existants.
- * Aucune relation possédée : les clés restent des entiers bruts, le compte
- * et le projet ne sont pas navigables depuis cette entité.
+ * Le mapping porte les FK de la migration commitée (NOT NULL, ON DELETE
+ * CASCADE) en associations ManyToOne : c'est ce qui évite au diff de les
+ * supprimer, et l'utilisateur / le projet sont navigables depuis l'entité.
  */
 #[ORM\Entity(repositoryClass: MembreProjetRepository::class)]
 #[ORM\Table(name: 'membre_projet')]
@@ -19,13 +20,21 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_membre_projet_utilisateur', columns: ['id_utilisateur'])]
 class MembreProjet
 {
+    // FK « ON DELETE CASCADE » : le mapping est l'image de la migration
+    // commitée. Le cascade ne joue qu'en cas de suppression physique de la
+    // ligne référencée (ex. suppression du projet) ; la « suppression »
+    // d'un utilisateur est une anonymisation (RGPD) — la ligne utilisateur
+    // n'est jamais physiquement supprimée, donc la ligne membre_projet
+    // subsiste, pointant vers le compte anonymisé.
     #[ORM\Id]
-    #[ORM\Column]
-    private int $idUtilisateur;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    private Utilisateur $utilisateur;
 
     #[ORM\Id]
-    #[ORM\Column]
-    private int $idProjet;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'id_projet', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    private Projet $projet;
 
     // « chef_projet » ou « membre » — commentaire repris de la migration.
     #[ORM\Column(length: 20, options: ['default' => 'membre', 'comment' => 'chef_projet ou membre (US1.2)'])]
@@ -36,26 +45,26 @@ class MembreProjet
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateAjout;
 
-    public function getIdUtilisateur(): int
+    public function getUtilisateur(): Utilisateur
     {
-        return $this->idUtilisateur;
+        return $this->utilisateur;
     }
 
-    public function setIdUtilisateur(int $idUtilisateur): static
+    public function setUtilisateur(Utilisateur $utilisateur): static
     {
-        $this->idUtilisateur = $idUtilisateur;
+        $this->utilisateur = $utilisateur;
 
         return $this;
     }
 
-    public function getIdProjet(): int
+    public function getProjet(): Projet
     {
-        return $this->idProjet;
+        return $this->projet;
     }
 
-    public function setIdProjet(int $idProjet): static
+    public function setProjet(Projet $projet): static
     {
-        $this->idProjet = $idProjet;
+        $this->projet = $projet;
 
         return $this;
     }

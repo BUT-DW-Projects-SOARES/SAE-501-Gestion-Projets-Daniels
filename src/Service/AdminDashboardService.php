@@ -11,7 +11,7 @@ use App\Repository\UtilisateurRepository;
  * Agrégation des données du tableau de bord admin (/admin).
  *
  * Strictement en lecture seule : aucune mutation de compte, projet, sprint
- * ou tâche. Le controller reste mince, le service porte l'aggrégation et la
+ * ou tâche. Le controller reste mince, le service porte l'agrégation et la
  * constante unique de la colonne « Terminés » du kanban (convention du
  * kanban démo) : c'est le seul point à changer quand la story qui remplacera
  * le kanban par les vraies données introduira un autre libellé.
