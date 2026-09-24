@@ -3,12 +3,13 @@
     box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
     margin: 0;
     min-height: 100%;
     font-family: Arial, Helvetica, sans-serif;
-    background-color: #1B222E;
-    color: #F5F5F5;
+    background-color: #1b222e;
+    color: #f5f5f5;
 }
 
 body {
@@ -17,12 +18,11 @@ body {
     flex-direction: column;
 }
 
-
 /* ========== Header ========== */
 header {
-    background: #3246A0;
+    background: #3246a0;
     padding: 12px 20px;
-    color: #F5F5F5;
+    color: #f5f5f5;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -34,7 +34,6 @@ header {
         font-weight: 600;
         gap: 14px;
     }
-
 
     @media (max-width: 700px) {
         .user-links {
@@ -61,11 +60,12 @@ header {
     font-size: 1.7rem;
     background: transparent;
     border: none;
-    color: #F5F5F5;
+    color: #f5f5f5;
     padding: 0;
 }
 
-.site-title, .user-name {
+.site-title,
+.user-name {
     letter-spacing: 0.2px;
 }
 
@@ -73,8 +73,8 @@ header {
     display: inline-block;
     border: none;
     border-radius: 12px;
-    background: #F5F5F5;
-    color: #1B222E;
+    background: #f5f5f5;
+    color: #1b222e;
     padding: 7px 14px;
     font-weight: bold;
     text-decoration: none;
@@ -87,7 +87,7 @@ header {
 .user-menu-toggle {
     border: none;
     background: transparent;
-    color: #F5F5F5;
+    color: #f5f5f5;
     padding: 0;
     font-size: 1.5rem;
     line-height: 1;
@@ -118,14 +118,14 @@ header {
     height: 80vh;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #3246A0 transparent;
+    scrollbar-color: #3246a0 transparent;
 }
 
 /* ========== Menu latéral/Aside ========== */
 
 .sidebar {
     flex: 0 0 250px;
-    background: #F5F5F5;
+    background: #f5f5f5;
     transition: margin-left 0.35s ease;
 }
 
@@ -149,13 +149,13 @@ header {
     text-decoration: none;
     gap: 12px;
     padding: 10px 20px;
-    color: #1B222E;
+    color: #1b222e;
     font-size: 1.02rem;
     font-weight: 500;
 
     &.active {
-        background: #1B222E;
-        color: #F5F5F5;
+        background: #1b222e;
+        color: #f5f5f5;
         font-weight: 600;
     }
 }
@@ -164,7 +164,7 @@ header {
 
 .project-selector {
     position: relative;
-    border-top: 2px solid #1B222E;
+    border-top: 2px solid #1b222e;
     margin: 0 10px;
 }
 
@@ -174,7 +174,7 @@ header {
     align-items: center;
     gap: 12px;
     font-weight: 700;
-    color: #1B222E;
+    color: #1b222e;
     border: none;
 }
 
@@ -203,10 +203,9 @@ header {
     font-size: 1.2rem;
 }
 
-
 /* ========== Footer ========== */
 footer {
-    background: #3246A0;
+    background: #3246a0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -225,18 +224,21 @@ footer {
     }
 
     a {
-        color: #F5F5F5;
+        color: #f5f5f5;
     }
 
     @media (max-width: 700px) {
         flex-direction: column;
         gap: 18px;
 
-        span {order: 2;}
-        div {order: 1;}
+        span {
+            order: 2;
+        }
+        div {
+            order: 1;
+        }
     }
 }
-
 
 /* ========== Pages du site (plan du site, mentions légales) ========== */
 .site-page {
@@ -258,7 +260,7 @@ footer {
     }
 
     a:not(.back-link) {
-        color: #F5F5F5;
+        color: #f5f5f5;
         text-decoration: none;
         font-weight: 600;
 
@@ -286,7 +288,6 @@ footer {
     }
 }
 
-
 /* ========== Page de connexion ========== */
 .login-page {
     display: flex;
@@ -297,10 +298,10 @@ footer {
 .login-card {
     width: 100%;
     max-width: 420px;
-    background: #F5F5F5;
+    background: #f5f5f5;
     border-radius: 15px;
     padding: 36px 32px;
-    color: #1B222E;
+    color: #1b222e;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 
     h1 {
@@ -333,8 +334,8 @@ footer {
 .login-btn {
     display: block;
     width: 100%;
-    background: #3246A0;
-    color: #F5F5F5;
+    background: #3246a0;
+    color: #f5f5f5;
     border: none;
     border-radius: 12px;
     padding: 10px 16px;
@@ -343,7 +344,7 @@ footer {
     transition: background 0.2s ease;
 
     &:hover {
-        background: #26357D;
+        background: #26357d;
     }
 }
 
@@ -354,12 +355,11 @@ footer {
     color: #4a4a4a;
 
     a {
-        color: #3246A0;
+        color: #3246a0;
         font-weight: bold;
         text-decoration: none;
     }
 }
-
 
 /* ========== Classes communes ========== */
 /* Défilement par glissement (maintenir le clic puis glisser) sur les zones
@@ -386,15 +386,14 @@ footer {
     gap: 8px;
     margin-bottom: 18px;
     font-size: 0.95rem;
-    border-bottom: #1B222E 1px solid;
-    color: #F5F5F5;
+    border-bottom: #1b222e 1px solid;
+    color: #f5f5f5;
     text-decoration: none;
 
     &:hover {
-        border-bottom: 1px solid #F5F5F5;
+        border-bottom: 1px solid #f5f5f5;
     }
 }
-
 
 /* ========== Cards en colonne ========== */
 .column {
@@ -406,7 +405,7 @@ footer {
     height: 60vh;
     min-height: 350px;
     border-radius: 15px;
-    background: #100F0F;
+    background: #100f0f;
 
     header {
         align-items: center;
@@ -414,9 +413,11 @@ footer {
         padding: 10px 20px;
         border-radius: 10px;
         margin-bottom: 20px;
-        background: #3246A0;
+        background: #3246a0;
 
-        i {font-size: 1.3rem;}
+        i {
+            font-size: 1.3rem;
+        }
 
         h2 {
             width: 100%;
@@ -441,11 +442,11 @@ footer {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #3246A0 transparent;
+    scrollbar-color: #3246a0 transparent;
 }
 
 .col-card {
-    background: #F5F5F5;
+    background: #f5f5f5;
     border-radius: 10px;
     padding: 14px 20px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -477,28 +478,36 @@ footer {
     font-weight: 700;
 
     &.tag--basse {
-        color: #0D5A0D;
-        background: repeating-linear-gradient(90deg, #75F275 0 6px, #63D263 6px 10px);
+        color: #0d5a0d;
+        background: repeating-linear-gradient(
+            90deg,
+            #75f275 0 6px,
+            #63d263 6px 10px
+        );
     }
 
     &.tag--moyenne {
-        color: #7C520E;
-        background: repeating-linear-gradient(#EEB862 0 6px, #BE924F 6px 10px);
+        color: #7c520e;
+        background: repeating-linear-gradient(#eeb862 0 6px, #be924f 6px 10px);
     }
 
     &.tag--urgente {
         color: #742020;
-        background: repeating-linear-gradient(135deg, #EF6F71 0 8px, #ED5E61 8px 12px);
+        background: repeating-linear-gradient(
+            135deg,
+            #ef6f71 0 8px,
+            #ed5e61 8px 12px
+        );
     }
 }
 
 .col-add {
     margin: 10px;
-    padding:14px;
-    background: #100F0F;
-    border: 2px solid #F5F5F5;
+    padding: 14px;
+    background: #100f0f;
+    border: 2px solid #f5f5f5;
     border-radius: 10px;
-    color: #F5F5F5;
+    color: #f5f5f5;
     font-size: 1.5rem;
     line-height: 1;
     transition: background 0.2s ease;
@@ -507,7 +516,6 @@ footer {
         background: rgba(255, 255, 255, 0.1);
     }
 }
-
 
 /* ========== Kanban ========== */
 .kanban-board {
@@ -521,15 +529,20 @@ footer {
     overflow-x: auto;
     padding-bottom: 8px;
     scrollbar-width: thin;
-    scrollbar-color: #3246A0 transparent;
+    scrollbar-color: #3246a0 transparent;
 }
 
 .kb-column header {
-    &.kb-tag--todo {background: #236579;}
-    &.kb-tag--doing {background: #89600E;}
-    &.kb-tag--done {background: #0A6505;}
+    &.kb-tag--todo {
+        background: #236579;
+    }
+    &.kb-tag--doing {
+        background: #89600e;
+    }
+    &.kb-tag--done {
+        background: #0a6505;
+    }
 }
-
 
 /* ========== Sprints ========== */
 .sprint-board {
@@ -537,7 +550,6 @@ footer {
     grid-template-columns: 1fr 1fr 1fr;
     gap: 30px;
 }
-
 
 /* ========== Thème des formulaires (spec-admin-config) ==========
    La couleur principale est réglée dans /admin/config et injectée en
@@ -552,8 +564,16 @@ footer {
 .btn-primary:hover,
 .btn-primary:focus,
 .btn-primary:active {
-    background-color: color-mix(in srgb, var(--couleur-principale, #0d6efd) 85%, black);
-    border-color: color-mix(in srgb, var(--couleur-principale, #0d6efd) 85%, black);
+    background-color: color-mix(
+        in srgb,
+        var(--couleur-principale, #0d6efd) 85%,
+        black
+    );
+    border-color: color-mix(
+        in srgb,
+        var(--couleur-principale, #0d6efd) 85%,
+        black
+    );
 }
 
 .btn-outline-primary {
@@ -570,26 +590,33 @@ footer {
 .form-control:focus,
 .form-select:focus {
     border-color: var(--couleur-principale, #0d6efd);
-    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--couleur-principale, #0d6efd) 25%, transparent);
+    box-shadow: 0 0 0 0.25rem
+        color-mix(in srgb, var(--couleur-principale, #0d6efd) 25%, transparent);
 }
 
 .login-btn {
-    background: var(--couleur-principale, #3246A0);
+    background: var(--couleur-principale, #3246a0);
 
     &:hover {
-        background: color-mix(in srgb, var(--couleur-principale, #3246A0) 85%, black);
+        background: color-mix(
+            in srgb,
+            var(--couleur-principale, #3246a0) 85%,
+            black
+        );
     }
 }
 
 .login-alt a {
-    color: var(--couleur-principale, #3246A0);
+    color: var(--couleur-principale, #3246a0);
+}
+
 /* ========== Roadmap ========== */
 .roadmap-page {
     /* La roadmap est large (6 semaines) : sur petit écran, défilement
        horizontal plutôt qu'un écrasement de la grille. */
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: #3246A0 transparent;
+    scrollbar-color: #3246a0 transparent;
 
     h1 {
         margin: 0 0 4px;
@@ -616,7 +643,7 @@ footer {
 }
 
 .roadmap-head {
-    background: #F5F5F5;
+    background: #f5f5f5;
     border-radius: 15px;
     padding: var(--cell-gap);
 }
@@ -624,7 +651,7 @@ footer {
 .roadmap-head-band {
     /* Même décalage que la grille des tâches (pastille thème + gap). */
     margin-left: calc(var(--label-w) + var(--cell-gap));
-    background: #100F0F;
+    background: #100f0f;
     border-radius: 10px;
     padding: 12px 0;
 
@@ -639,7 +666,7 @@ footer {
     display: grid;
     grid-template-columns: var(--label-w) 1fr;
     gap: var(--cell-gap);
-    background: #F5F5F5;
+    background: #f5f5f5;
     border-radius: 15px;
     padding: var(--cell-gap);
 }
@@ -648,9 +675,9 @@ footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #100F0F;
+    background: #100f0f;
     border-radius: 10px;
-    color: #F5F5F5;
+    color: #f5f5f5;
     font-size: 1.4rem;
     font-weight: 700;
     padding: 16px 10px;
@@ -672,16 +699,15 @@ footer {
     .roadmap-task-title {
         font-size: 1.05rem;
         font-weight: 600;
-        color: #1B222E;
+        color: #1b222e;
     }
 
     .roadmap-task-bar {
         height: 26px;
         border-radius: 4px;
-        background: #3246A0;
+        background: #3246a0;
     }
 }
-
 
 /* ========== Tableau de bord ========== */
 .dashboard-page {
@@ -718,7 +744,7 @@ footer {
     overflow-x: auto;
     padding-bottom: 8px;
     scrollbar-width: thin;
-    scrollbar-color: #3246A0 transparent;
+    scrollbar-color: #3246a0 transparent;
 }
 
 .db-column {
@@ -735,13 +761,13 @@ footer {
 .dashboard-progressbar {
     margin-top: 24px;
     height: 8px;
-    background: #100F0F;
+    background: #100f0f;
     border-radius: 4px;
     overflow: hidden;
 
     &-fill {
         height: 100%;
-        background: #3246A0;
+        background: #3246a0;
         border-radius: 4px;
     }
 }
@@ -761,8 +787,8 @@ footer {
 
 .dashboard-delay-table {
     width: 100%;
-    background: #F5F5F5;
-    color: #1B222E;
+    background: #f5f5f5;
+    color: #1b222e;
     border-radius: 10px;
     padding: 8px 18px;
     border-collapse: collapse;
@@ -776,7 +802,7 @@ footer {
 
     th {
         font-weight: 700;
-        border-bottom: 2px solid #3246A0;
+        border-bottom: 2px solid #3246a0;
     }
 
     /* Deuxième et troisième colonnes décalées vers la droite, comme la
@@ -797,7 +823,7 @@ footer {
 
 .db-chart {
     margin: 0;
-    background: #F5F5F5;
+    background: #f5f5f5;
     border-radius: 10px;
     padding: 10px 14px 6px;
 
@@ -812,16 +838,16 @@ footer {
     margin-top: 6px;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #1B222E;
+    color: #1b222e;
 }
 
 .db-burndown-grid {
-    stroke: #DCDCDC;
+    stroke: #dcdcdc;
     stroke-width: 1;
 }
 
 .db-burndown-axis {
-    fill: #1B222E;
+    fill: #1b222e;
     font-size: 11px;
 }
 
@@ -844,8 +870,8 @@ footer {
 }
 
 .db-btn {
-    background: #3246A0;
-    color: #F5F5F5;
+    background: #3246a0;
+    color: #f5f5f5;
     border: none;
     border-radius: 8px;
     padding: 9px 26px;
@@ -854,7 +880,7 @@ footer {
     transition: background 0.2s ease;
 
     &:hover {
-        background: #26357D;
+        background: #26357d;
     }
 }
 
