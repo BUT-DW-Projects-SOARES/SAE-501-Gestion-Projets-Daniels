@@ -34,6 +34,21 @@ header {
         font-weight: 600;
         gap: 14px;
     }
+
+
+    @media (max-width: 700px) {
+        .user-links {
+            display: none;
+        }
+
+        .user-dropdown {
+            display: block;
+        }
+
+        .topbar-logo {
+            display: none;
+        }
+    }
 }
 
 .topbar-logo {
@@ -63,6 +78,31 @@ header {
     padding: 7px 14px;
     font-weight: bold;
     text-decoration: none;
+}
+
+.user-dropdown {
+    display: none;
+}
+
+.user-menu-toggle {
+    border: none;
+    background: transparent;
+    color: #F5F5F5;
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.user-dropdown .dropdown-menu {
+    display: none;
+    min-width: 190px;
+    align-items: initial;
+    gap: 0;
+    font-weight: normal;
+}
+
+.user-dropdown .dropdown-menu.show {
+    display: block;
 }
 
 /* ========== Section principale et contenu page  ========== */
@@ -177,10 +217,23 @@ footer {
         display: flex;
         gap: 28px;
         align-items: center;
+
+        @media (max-width: 420px) {
+            flex-direction: column;
+            gap: 8px;
+        }
     }
 
     a {
         color: #F5F5F5;
+    }
+
+    @media (max-width: 700px) {
+        flex-direction: column;
+        gap: 18px;
+
+        span {order: 2;}
+        div {order: 1;}
     }
 }
 
