@@ -167,10 +167,11 @@ final class SecurityTest extends WebTestCase
         $this->loginMember();
 
         // Le formulaire de déconnexion (header) porte le token CSRF « logout ».
+        // Il y a deux formulaires (desktop et mobile) dans le layout.
         $crawler = $this->client->request('GET', '/home');
-        $this->assertSame(1, $crawler->filter('form input[type="hidden"][name="_csrf_token"]')->count());
+        $this->assertSame(2, $crawler->filter('form input[type="hidden"][name="_csrf_token"]')->count());
 
-        $this->client->submit($crawler->selectButton('Se déconnecter')->form());
+        $this->client->submit($crawler->selectButton('Se déconnecter')->first()->form());
         $this->assertResponseRedirects();
 
         // La session est invalide : la page app n'est plus accessible.
