@@ -646,8 +646,8 @@ final class AdminDashboardTest extends WebTestCase
         $em = $this->entityManager();
 
         $membre = new MembreProjet();
-        $membre->setIdUtilisateur($utilisateur->getId());
-        $membre->setIdProjet($projet->getId());
+        $membre->setUtilisateur($utilisateur);
+        $membre->setProjet($projet);
         $membre->setRole($role);
         $membre->setDateAjout(new \DateTimeImmutable());
         $em->persist($membre);

@@ -12,6 +12,15 @@ doctrine:
         # use_savepoints retiré : obsolète avec DBAL 4 (toujours actif) —
         # sa présence déclenchait un User Deprecated au boot (log prod 21/09).
         profiling_collect_backtrace: '%kernel.debug%'
+
+        # Tables d'extension du schéma commité sans entité Doctrine : sans ce
+        # filtre, `doctrine:migrations:diff` proposerait leur suppression (et
+        # celle de leurs FK), car l'ORM ne les connaît pas. Sémantique du
+        # filtre : la regex doit matcher les tables À GARDER, non celles à
+        # exclure — d'où la négation des 9 noms. Retirer une table de la
+        # liste dès que son entité est créée, et relire chaque migration
+        # générée avant de l'exécuter.
+        schema_filter: '~^(?!invitation_projet$|notification$|etiquette$|tache_etiquette$|dependance_tache$|commentaire$|piece_jointe$|preference_notification$|historique_activite$)~'
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true

@@ -16,6 +16,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\Table(name: 'utilisateur')]
+// Nom d'index repris de la migration commitée : sans lui, le diff
+// proposerait le renommage vers un nom haché de Doctrine.
+#[ORM\UniqueConstraint(name: 'uniq_utilisateur_email', columns: ['email'])]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
     /**
@@ -33,7 +36,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 180, unique: true)]
+    #[ORM\Column(length: 180)]
     private string $email;
 
     // Colonne « mot_de_passe » : jamais exposé via un getter.
