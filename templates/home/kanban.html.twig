@@ -5,7 +5,7 @@
 
 {% block body %}
     <h1>Kanban</h1>
-    <div class="kanban-board">
+    <div class="kanban-board" data-scroll-drag>
         {% for column in columns %}
             <section class="column kb-column">
                 <header class="kb-tag--{{ column.key }}">

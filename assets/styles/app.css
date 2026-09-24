@@ -34,6 +34,21 @@ header {
         font-weight: 600;
         gap: 14px;
     }
+
+
+    @media (max-width: 700px) {
+        .user-links {
+            display: none;
+        }
+
+        .user-dropdown {
+            display: block;
+        }
+
+        .topbar-logo {
+            display: none;
+        }
+    }
 }
 
 .topbar-logo {
@@ -65,6 +80,31 @@ header {
     text-decoration: none;
 }
 
+.user-dropdown {
+    display: none;
+}
+
+.user-menu-toggle {
+    border: none;
+    background: transparent;
+    color: #F5F5F5;
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.user-dropdown .dropdown-menu {
+    display: none;
+    min-width: 190px;
+    align-items: initial;
+    gap: 0;
+    font-weight: normal;
+}
+
+.user-dropdown .dropdown-menu.show {
+    display: block;
+}
+
 /* ========== Section principale et contenu page  ========== */
 .main-layout {
     flex: 1;
@@ -75,6 +115,10 @@ header {
 .content-panel {
     padding: 30px 40px 50px 40px;
     width: 100%;
+    height: 80vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
 }
 
 /* ========== Menu latéral/Aside ========== */
@@ -173,10 +217,23 @@ footer {
         display: flex;
         gap: 28px;
         align-items: center;
+
+        @media (max-width: 420px) {
+            flex-direction: column;
+            gap: 8px;
+        }
     }
 
     a {
         color: #F5F5F5;
+    }
+
+    @media (max-width: 700px) {
+        flex-direction: column;
+        gap: 18px;
+
+        span {order: 2;}
+        div {order: 1;}
     }
 }
 
@@ -200,7 +257,7 @@ footer {
         font-size: 1.05rem;
     }
 
-    a {
+    a:not(.back-link) {
         color: #F5F5F5;
         text-decoration: none;
         font-weight: 600;
@@ -305,6 +362,24 @@ footer {
 
 
 /* ========== Classes communes ========== */
+/* Défilement par glissement (maintenir le clic puis glisser) sur les zones
+   à scroll horizontal [data-scroll-drag] — board Kanban, rangées du
+   tableau de bord, roadmap. Voir assets/drag-scroll.js. */
+[data-scroll-drag] {
+    cursor: grab;
+}
+
+[data-scroll-drag] button,
+[data-scroll-drag] a {
+    cursor: pointer;
+}
+
+[data-scroll-drag].is-dragging,
+[data-scroll-drag].is-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+
 .back-link {
     display: inline-flex;
     align-items: center;
@@ -328,7 +403,7 @@ footer {
     flex: 1;
     width: 100%;
     min-width: 260px;
-    height: 64vh;
+    height: 60vh;
     min-height: 350px;
     border-radius: 15px;
     background: #100F0F;
@@ -439,6 +514,14 @@ footer {
     display: flex;
     align-items: flex-start;
     gap: 30px;
+
+    /* Board plus large que l'écran sur fenêtres étroites : défilement
+       horizontal interne (glissable au clic, voir drag-scroll.js) plutôt
+       qu'une page qui déborde. */
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
 }
 
 .kb-column header {
@@ -500,4 +583,292 @@ footer {
 
 .login-alt a {
     color: var(--couleur-principale, #3246A0);
+/* ========== Roadmap ========== */
+.roadmap-page {
+    /* La roadmap est large (6 semaines) : sur petit écran, défilement
+       horizontal plutôt qu'un écrasement de la grille. */
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
+
+    h1 {
+        margin: 0 0 4px;
+        font-size: 2.4rem;
+        font-weight: 800;
+    }
+
+    .roadmap-subtitle {
+        margin: 0 0 26px;
+        font-size: 1rem;
+    }
+}
+
+.roadmap {
+    /* Largeur de la pastille "thème" et espacement interne : partagés
+       entre le bandeau des semaines et les lignes de thèmes pour que
+       le bandeau s'aligne exactement sur la grille des barres. */
+    --label-w: 150px;
+    --cell-gap: 14px;
+    min-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.roadmap-head {
+    background: #F5F5F5;
+    border-radius: 15px;
+    padding: var(--cell-gap);
+}
+
+.roadmap-head-band {
+    /* Même décalage que la grille des tâches (pastille thème + gap). */
+    margin-left: calc(var(--label-w) + var(--cell-gap));
+    background: #100F0F;
+    border-radius: 10px;
+    padding: 12px 0;
+
+    span {
+        text-align: center;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+}
+
+.roadmap-theme {
+    display: grid;
+    grid-template-columns: var(--label-w) 1fr;
+    gap: var(--cell-gap);
+    background: #F5F5F5;
+    border-radius: 15px;
+    padding: var(--cell-gap);
+}
+
+.roadmap-theme-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #100F0F;
+    border-radius: 10px;
+    color: #F5F5F5;
+    font-size: 1.4rem;
+    font-weight: 700;
+    padding: 16px 10px;
+    text-align: center;
+}
+
+.roadmap-tasks {
+    display: grid;
+    align-items: start;
+    row-gap: 30px;
+    padding: 18px 6px 18px 0;
+}
+
+.roadmap-task {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .roadmap-task-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #1B222E;
+    }
+
+    .roadmap-task-bar {
+        height: 26px;
+        border-radius: 4px;
+        background: #3246A0;
+    }
+}
+
+
+/* ========== Tableau de bord ========== */
+.dashboard-page {
+    h1 {
+        margin: 0 0 4px;
+        font-size: 2.4rem;
+        font-weight: 800;
+    }
+
+    .dashboard-subtitle {
+        margin: 0 0 26px;
+        font-size: 1rem;
+    }
+}
+
+.dashboard-section {
+    margin-bottom: 44px;
+
+    h2 {
+        margin: 0 0 20px;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+}
+
+/* Colonnes d'avancement et de répartition : mêmes structures que le Kanban
+   (`.column` / `.col-card`) mais hauteur automatique — le tableau de bord
+   empile plusieurs sections, les colonnes ne doivent pas faire 64vh. */
+.dashboard-progress,
+.dashboard-members {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
+}
+
+.db-column {
+    height: auto;
+    min-height: 0;
+}
+
+/* Les quatre colonnes de membres tiennent rarement à la largeur d'écran :
+   largeur fixe + défilement horizontal plutôt que des colonnes écrasées. */
+.dashboard-members .db-column {
+    flex: 0 0 280px;
+}
+
+.dashboard-progressbar {
+    margin-top: 24px;
+    height: 8px;
+    background: #100F0F;
+    border-radius: 4px;
+    overflow: hidden;
+
+    &-fill {
+        height: 100%;
+        background: #3246A0;
+        border-radius: 4px;
+    }
+}
+
+.dashboard-delay {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) 1fr;
+    gap: 40px;
+    align-items: start;
+}
+
+.dashboard-delay-total {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.dashboard-delay-table {
+    width: 100%;
+    background: #F5F5F5;
+    color: #1B222E;
+    border-radius: 10px;
+    padding: 8px 18px;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 12px 10px;
+        text-align: left;
+        font-size: 0.98rem;
+    }
+
+    th {
+        font-weight: 700;
+        border-bottom: 2px solid #3246A0;
+    }
+
+    /* Deuxième et troisième colonnes décalées vers la droite, comme la
+       maquette : seule la première occupe le reste de la largeur. */
+    th:nth-child(2),
+    td:nth-child(2) {
+        padding-left: 48px;
+    }
+}
+
+/* Bas de page : burndown à gauche, export à droite. */
+.dashboard-bottom {
+    display: grid;
+    grid-template-columns: 1fr minmax(240px, 320px);
+    gap: 40px;
+    align-items: start;
+}
+
+.db-chart {
+    margin: 0;
+    background: #F5F5F5;
+    border-radius: 10px;
+    padding: 10px 14px 6px;
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+.db-chart-title {
+    margin-top: 6px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1B222E;
+}
+
+.db-burndown-grid {
+    stroke: #DCDCDC;
+    stroke-width: 1;
+}
+
+.db-burndown-axis {
+    fill: #1B222E;
+    font-size: 11px;
+}
+
+.dashboard-export {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+
+    h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    div {
+        display: flex;
+        gap: 12px;
+    }
+}
+
+.db-btn {
+    background: #3246A0;
+    color: #F5F5F5;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 26px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: #26357D;
+    }
+}
+
+/* Écrans étroits : les blocs empilent au lieu de tenir côte à côte. */
+@media (max-width: 900px) {
+    .dashboard-delay {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-bottom {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-export {
+        align-items: flex-start;
+    }
 }

@@ -4,5 +4,35 @@
 {% endblock %}
 
 {% block body %}
-    <h1>Roadmap</h1>
+    <div class="roadmap-page" data-scroll-drag>
+        <h1>Roadmap</h1>
+        <p class="roadmap-subtitle">Feuille de route du projet : les thèmes et les tâches planifiés sur les semaines à venir.</p>
+
+        <div class="roadmap">
+            <div class="roadmap-head">
+                <div class="roadmap-head-band" style="grid-template-columns: repeat({{ weeks|length }}, 1fr);">
+                    {% for week in weeks %}
+                        <span>{{ week }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% for theme in themes %}
+                <section class="roadmap-theme">
+                    <div class="roadmap-theme-label">
+                        <span>{{ theme.name }}</span>
+                    </div>
+                    <div class="roadmap-tasks" style="grid-template-columns: repeat({{ weeks|length }}, 1fr);">
+                        {% for task in theme.tasks %}
+                            <article class="roadmap-task"
+                                     style="grid-row: {{ task.row }}; grid-column: {{ task.start }} / span {{ task.span }};">
+                                <span class="roadmap-task-title">{{ task.title }}</span>
+                                <span class="roadmap-task-bar"></span>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
+    </div>
 {% endblock %}

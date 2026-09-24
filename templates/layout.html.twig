@@ -56,13 +56,27 @@
 				<img class="topbar-logo" src="{{ logo starts with 'http' ? logo : asset(logo) }}" alt="Gestion de projets collaboratifs">
 			</div>
 
-			<div>
+			<div class="user-actions">
 				{% if app.user %}
-					<span class="user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
-					<form action="{{ path('app_security_logout') }}" method="post">
-						<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-						<button type="submit" class="log-btn">Se déconnecter</button>
-					</form>
+					<div class="user-links">
+						<span class="user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
+						<form action="{{ path('app_security_logout') }}" method="post">
+							<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+							<button type="submit" class="log-btn">Se déconnecter</button>
+						</form>
+					</div>
+					<div class="dropdown user-dropdown">
+						<button type="button" class="user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ouvrir le menu utilisateur">
+							<i class="bi bi-person-circle" aria-hidden="true"></i>
+						</button>
+						<div class="dropdown-menu dropdown-menu-end">
+							<span class="dropdown-item-text user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
+							<form action="{{ path('app_security_logout') }}" method="post">
+								<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+								<button type="submit" class="dropdown-item log-btn">Se déconnecter</button>
+							</form>
+						</div>
+					</div>
 				{% elseif current_route != 'app_security_login' %}
 					<a href="{{ path('app_security_login') }}" class="log-btn">Se connecter</a>
 				{% endif %}
