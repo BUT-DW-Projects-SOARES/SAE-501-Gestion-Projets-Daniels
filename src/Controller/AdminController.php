@@ -69,7 +69,7 @@ final class AdminController extends AbstractController
             // déduite de l'identité du formulaire soumis et de l'état du
             // compte, le bouton s'adapte au statut.
             $forms[$id]['toggle'] = $factory
-                ->createNamedBuilder('utilisateur_'.$id.'_toggle', FormType::class, null, $options)
+                ->createNamedBuilder('utilisateur_' . $id . '_toggle', FormType::class, null, $options)
                 ->getForm();
 
             // La suppression exige une confirmation explicite : le formulaire
@@ -78,11 +78,11 @@ final class AdminController extends AbstractController
             // irréversible côté application — la confirmation est le clic
             // dans la pop, décision groupe 24/09).
             $forms[$id]['supprimer'] = $factory
-                ->createNamedBuilder('utilisateur_'.$id.'_supprimer', FormType::class, null, $options)
+                ->createNamedBuilder('utilisateur_' . $id . '_supprimer', FormType::class, null, $options)
                 ->getForm();
 
             $forms[$id]['reinitialiser'] = $factory
-                ->createNamedBuilder('utilisateur_'.$id.'_reinitialiser', FormType::class, null, $options)
+                ->createNamedBuilder('utilisateur_' . $id . '_reinitialiser', FormType::class, null, $options)
                 ->getForm();
         }
 
@@ -166,5 +166,11 @@ final class AdminController extends AbstractController
         }
 
         return $vues;
+    }
+
+    #[Route('/admin/config', name: 'app_admin_config')]
+    public function config(): Response
+    {
+        return $this->render('admin/config.html.twig');
     }
 }
