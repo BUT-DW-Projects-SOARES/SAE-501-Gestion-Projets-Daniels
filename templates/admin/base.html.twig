@@ -17,6 +17,10 @@
 		<i class="bi bi-check2-square"></i>
 		<span>Gestion des projets</span>
 	</a>
+	<a class="menu-item {{ current_route == 'app_admin_config' ? 'active' : '' }}" href="{{ path('app_admin_config') }}">
+		<i class="bi bi-gear"></i>
+		<span>Configuration</span>
+	</a>
 {% endblock %}
 
 {% block body %}

@@ -69,6 +69,23 @@ class UtilisateurRepository extends ServiceEntityRepository
     }
 
     /**
+     * Tous les comptes, du plus récent au plus ancien (l'égalité est
+     * tranchée par l'identifiant) — listing /admin/users, sans pagination
+     * ni recherche (échelle SAE : dizaine de comptes). Les comptes
+     * anonymisés restent listés (traçabilité).
+     *
+     * @return list<Utilisateur>
+     */
+    public function findAllTriee(): array
+    {
+        return $this->createQueryBuilder('u')
+            ->orderBy('u.dateInscription', 'DESC')
+            ->addOrderBy('u.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Les derniers inscrits, du plus récent au plus ancien (l'égalité est
      * tranchée par l'identifiant).
      *

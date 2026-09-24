@@ -18,6 +18,8 @@ security:
         main:
             lazy: true
             provider: app_users
+            # Refus du login des comptes bloqués (blocage admin / anonymisation).
+            user_checker: App\Security\CompteChecker
 
             # Connexion par formulaire (parcours n°1 du CDC). Le token CSRF
             # est l'identifiant stateless « authenticate » (config/packages/csrf.yaml).

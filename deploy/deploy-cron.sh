@@ -223,13 +223,18 @@ DEPLOY_ANNOUNCED=1
         --exclude .deploy-id --exclude .gitlab-token --exclude deploy.log \
         --exclude .deploy-lock \
         --exclude /deploy-cron.sh \
+        --exclude /purge-cron.sh \
         "$SRC/" "$APP/"
 
     # 3. Mise à jour de la copie opérationne du script (à la racine de
     #    APP, exclue du rsync) depuis la version du commit. mv = rename
     #    atomique : le script en cours d'exécution garde son ancien inode.
+    #    Idem pour le script de purge des comptes non validés
+    #    (spec-validation-compte), exécuté par son propre cron quotidien.
     cp "$APP/deploy/deploy-cron.sh" "$APP/deploy-cron.sh.new"
     mv "$APP/deploy-cron.sh.new" "$APP/deploy-cron.sh"
+    cp "$APP/deploy/purge-cron.sh" "$APP/purge-cron.sh.new"
+    mv "$APP/purge-cron.sh.new" "$APP/purge-cron.sh"
 
     # 4. Dépendances + cache + assets + migrations.
     #    Les assets (JS/CSS) sont servis compilés en prod : sans ce build, les

@@ -1,0 +1,32 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Validez votre compte{% endblock %}
+
+{% block site_title %}Validez votre compte{% endblock %}
+
+{% block body %}
+	<div class="login-page">
+		<div class="login-card">
+			<img class="login-logo" src="{{ asset('images/logo.png') }}" alt="Logo de l'application de gestion de projets">
+			<h1>Validez votre compte</h1>
+
+			{% if user %}
+				<p class="login-subtitle">Un e-mail de validation a été envoyé à <strong>{{ user.email }}</strong>. Cliquez sur le lien qu'il contient pour activer votre compte.</p>
+
+				{% if user.dateValidationExpiration %}
+					<p class="validation-expiration">Validez votre compte avant le {{ user.dateValidationExpiration|date('d/m/Y à H:i') }} — passé ce délai, le compte sera supprimé et il faudra vous réinscrire.</p>
+				{% endif %}
+
+				<form action="{{ path('app_security_resend_validation') }}" method="post" novalidate>
+					<input type="hidden" name="_csrf_token" value="{{ csrf_token('submit') }}">
+					<button type="submit" class="btn login-btn">Renvoyer l'e-mail de validation</button>
+				</form>
+
+				<p class="login-alt">Une fois votre compte validé depuis l'e-mail, vous accédez directement à l'application.</p>
+			{% else %}
+				<p class="login-subtitle">Ce lien de validation n'est plus utilisable. Connectez-vous à votre compte pour renvoyer l'e-mail de validation.</p>
+				<p class="login-alt"><a href="{{ path('app_security_login') }}">Se connecter</a></p>
+			{% endif %}
+		</div>
+	</div>
+{% endblock %}

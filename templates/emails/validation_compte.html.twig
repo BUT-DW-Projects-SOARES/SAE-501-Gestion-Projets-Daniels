@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<meta charset="UTF-8" />
+		<title>Validation de votre compte</title>
+	</head>
+	<body>
+		{# Apparence (spec-admin-config) : en-tête avec le logo et la couleur
+		   principale de la config. #}
+		{% set logo = platform_logo() %}
+		<div style="background: {{ platform_color() }}; padding: 12px 20px;">
+			<img src="{{ absolute_url(logo starts with 'http' ? logo : asset(logo)) }}" alt="{{ platform_name() }}" height="34">
+			<span style="color: #ffffff; font-weight: bold; margin-left: 10px;">{{ platform_name() }}</span>
+		</div>
+
+		<p>{{ email_accueil() }}</p>
+
+		<p>Votre compte {{ platform_name() }} (gestion de projets collaboratifs) vient
+		d'être créé. Pour l'activer, validez votre adresse e-mail en cliquant sur le
+		lien ci-dessous :</p>
+
+		<p><a href="{{ lien }}" style="color: {{ platform_color() }}">{{ lien }}</a></p>
+
+		<p>Ce lien est valable {{ delai_jours }} jours à compter de votre inscription et
+		ne peut être utilisé qu'une seule fois. Passé ce délai, le compte non validé
+		sera supprimé et il faudra vous réinscrire.</p>
+
+		<p>Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet
+		e-mail : aucun compte actif ne sera créé.</p>
+
+		<p>{{ email_signature() }}<br>
+		Gestion de projets collaboratifs</p>
+	</body>
+</html>

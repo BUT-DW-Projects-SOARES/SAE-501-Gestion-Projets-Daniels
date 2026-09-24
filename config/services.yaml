@@ -7,6 +7,15 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Expéditeur des e-mails (spec-admin-users / spec-admin-config) : la
+    # boîte Plesk de l'application, posée en env (APP_MAIL_FROM, .env
+    # commité — non secret, surchargeable par environnement). Défaut de la
+    # valeur effective « mail_from » (AdminConfigService) : l'admin peut le
+    # surcharger depuis /admin/config, en base (table « parametre »).
+    app.mail_from: '%env(APP_MAIL_FROM)%'
+    # Transport e-mail (env MAILER_DSN) : affiché en lecture seule, mot de
+    # passe masqué, sur /admin/config (AdminConfigService::maskedMailerDsn).
+    app.mailer_dsn: '%env(MAILER_DSN)%'
 
 services:
     # default configuration for services in *this* file
@@ -21,3 +30,27 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # Configuration de l'application (/admin/config) : défauts d'env —
+    # l'expéditeur par défaut (app.mail_from) et le transport (app.mailer_dsn,
+    # affiché masqué). Les réglages en base (table « parametre ») les
+    # surchargent (valeurs effectives du service).
+    App\Service\AdminConfigService:
+        arguments:
+            $defaultMailFrom: '%app.mail_from%'
+            $mailerDsn: '%app.mailer_dsn%'
+
+    # Transport e-mail dynamique (spec-admin-config) : décorant de
+    # « mailer.transports » — la connexion SMTP est lue dans la config
+    # (AdminConfigService : base sinon env MAILER_DSN) à chaque envoi et
+    # construite par les usines du mailer (événements de la chaîne
+    # conservés — MailerAssertions fonctionne). Le service de config passe
+    # par un localisateur paresseux : AdminConfigService dépend lui-même du
+    # mailer, le localisateur coupe le cycle de services.
+    App\Service\ConfigurableMailerTransport:
+        decorates: 'mailer.transports'
+        arguments:
+            $transportParDefaut: '@App\Service\ConfigurableMailerTransport.inner'
+            $localisateur: !service_locator
+                config: '@App\Service\AdminConfigService'
+            $usines: '@mailer.transport_factory'
