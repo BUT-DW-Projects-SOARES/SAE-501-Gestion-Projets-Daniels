@@ -58,7 +58,7 @@ class ProjetRepository extends ServiceEntityRepository
             ->addSelect('p.dateFinPrevue')
             ->addSelect('u.prenom AS createurPrenom')
             ->addSelect('u.nom AS createurNom')
-            ->addSelect('(SELECT COUNT(mp.utilisateur) FROM App\Entity\MembreProjet mp WHERE mp.projet = p) AS DC_nbMembres')
+            ->addSelect('(SELECT COUNT(mp.utilisateur) FROM App\Entity\MembreProjet mp WHERE mp.projet = p.id) AS DC_nbMembres')
             ->addSelect('(SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.projet = p.id) AS DC_totalTaches')
             ->addSelect('(SELECT COUNT(tc.id) FROM App\Entity\Tache tc JOIN tc.colonne cc WHERE cc.projet = p.id AND cc.nom = :colonneTerminees) AS DC_tachesTerminees')
             ->orderBy('p.dateCreation', 'DESC')

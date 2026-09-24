@@ -20,9 +20,12 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_membre_projet_utilisateur', columns: ['id_utilisateur'])]
 class MembreProjet
 {
-    // FK « ON DELETE CASCADE » de la migration commitée : la ligne suit la
-    // suppression de l'utilisateur ou du projet (suppression = anonymisation,
-    // jamais d'orphelin dans cette table).
+    // FK « ON DELETE CASCADE » : le mapping est l'image de la migration
+    // commitée. Le cascade ne joue qu'en cas de suppression physique de la
+    // ligne référencée (ex. suppression du projet) ; la « suppression »
+    // d'un utilisateur est une anonymisation (RGPD) — la ligne utilisateur
+    // n'est jamais physiquement supprimée, donc la ligne membre_projet
+    // subsiste, pointant vers le compte anonymisé.
     #[ORM\Id]
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
