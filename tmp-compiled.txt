@@ -1,0 +1,2 @@
+166:\t\t\t\t<input type=\"hidden\" name=\"_csrf_token\" value=\"";
+245:\t\t\t\t<input type=\"hidden\" name=\"_csrf_token\" value=\"{{ csrf_token(\x27authenticate\x27) }}\">

@@ -10,7 +10,7 @@
 
         <section class="dashboard-section">
             <h2>Avancement global</h2>
-            <div class="dashboard-progress">
+            <div class="dashboard-progress" data-scroll-drag>
                 {% for column in progress %}
                     <section class="column db-column">
                         <header class="kb-tag--{{ column.key }}">
@@ -36,7 +36,7 @@
 
         <section class="dashboard-section">
             <h2>Répartition des tâches par membres</h2>
-            <div class="dashboard-members">
+            <div class="dashboard-members" data-scroll-drag>
                 {% for member in members %}
                     <section class="column db-column">
                         <header>
@@ -56,11 +56,6 @@
                         </div>
                     </section>
                 {% endfor %}
-            </div>
-            <div class="dashboard-progressbar" role="progressbar"
-                 aria-label="Avancement global des tâches"
-                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progressPercent }}">
-                <div class="dashboard-progressbar-fill" style="width: {{ progressPercent }}%;"></div>
             </div>
         </section>
 

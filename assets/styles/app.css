@@ -75,6 +75,10 @@ header {
 .content-panel {
     padding: 30px 40px 50px 40px;
     width: 100%;
+    height: 80vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
 }
 
 /* ========== Menu latéral/Aside ========== */
@@ -200,7 +204,7 @@ footer {
         font-size: 1.05rem;
     }
 
-    a {
+    a:not(.back-link) {
         color: #F5F5F5;
         text-decoration: none;
         font-weight: 600;
@@ -305,6 +309,24 @@ footer {
 
 
 /* ========== Classes communes ========== */
+/* Défilement par glissement (maintenir le clic puis glisser) sur les zones
+   à scroll horizontal [data-scroll-drag] — board Kanban, rangées du
+   tableau de bord, roadmap. Voir assets/drag-scroll.js. */
+[data-scroll-drag] {
+    cursor: grab;
+}
+
+[data-scroll-drag] button,
+[data-scroll-drag] a {
+    cursor: pointer;
+}
+
+[data-scroll-drag].is-dragging,
+[data-scroll-drag].is-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+
 .back-link {
     display: inline-flex;
     align-items: center;
@@ -328,7 +350,7 @@ footer {
     flex: 1;
     width: 100%;
     min-width: 260px;
-    height: 64vh;
+    height: 60vh;
     min-height: 350px;
     border-radius: 15px;
     background: #100F0F;
@@ -439,6 +461,14 @@ footer {
     display: flex;
     align-items: flex-start;
     gap: 30px;
+
+    /* Board plus large que l'écran sur fenêtres étroites : défilement
+       horizontal interne (glissable au clic, voir drag-scroll.js) plutôt
+       qu'une page qui déborde. */
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
 }
 
 .kb-column header {
@@ -461,6 +491,8 @@ footer {
     /* La roadmap est large (6 semaines) : sur petit écran, défilement
        horizontal plutôt qu'un écrasement de la grille. */
     overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
 
     h1 {
         margin: 0 0 4px;
