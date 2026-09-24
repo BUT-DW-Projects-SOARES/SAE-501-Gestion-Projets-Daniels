@@ -122,6 +122,7 @@ final class AdminDashboardTest extends WebTestCase
 
         // La demande a vidé l'EntityManager : on recharge l'admin.
         $this->admin = $this->refind($this->admin);
+        $em = $this->entityManager();
 
         // Projet de l'AC : 3 membres en membre_projet, 2 tâches dont 1 en « Terminés ».
         $membre1 = $this->createUser('Alice', 'Projet'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
@@ -129,6 +130,13 @@ final class AdminDashboardTest extends WebTestCase
         $chef = $this->createUser('Chloe', 'Projet'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
 
         $projet = $this->createProjet('Fixtures Dashboard '.$this->runId, $this->admin);
+        // Dates renseignées : les cellules « Début » / « Fin prévue » doivent
+        // les afficher au format d/m/Y (et non « — »).
+        $dateDebut = new \DateTimeImmutable('-5 days');
+        $dateFinPrevue = new \DateTimeImmutable('+10 days');
+        $projet->setDateDebut($dateDebut);
+        $projet->setDateFinPrevue($dateFinPrevue);
+        $em->flush();
         $this->createMembreProjet($membre1, $projet);
         $this->createMembreProjet($membre2, $projet);
         $this->createMembreProjet($chef, $projet, 'chef_projet');
@@ -141,6 +149,15 @@ final class AdminDashboardTest extends WebTestCase
         // Projet sans aucune tâche : listé à progression « — », sans erreur de division.
         $this->createProjet('Fixtures Sans Taches '.$this->runId, $this->admin);
 
+        // Arrondi de la progression : 1 tâche terminée sur 3 → 33 %
+        // (troncature par intdiv, pas 34 %).
+        $projetArrondi = $this->createProjet('Fixtures Arrondi '.$this->runId, $this->admin);
+        $arrondiAFaire = $this->createColonne($projetArrondi, 'A faire', 1);
+        $arrondiTerminees = $this->createColonne($projetArrondi, 'Terminés', 2);
+        $this->createTache($arrondiAFaire, 'Tache arrondi 1 '.$this->runId, $this->admin, $membre1);
+        $this->createTache($arrondiAFaire, 'Tache arrondi 2 '.$this->runId, $this->admin, $membre2);
+        $this->createTache($arrondiTerminees, 'Tache arrondi 3 '.$this->runId, $this->admin, $chef);
+
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
@@ -151,19 +168,49 @@ final class AdminDashboardTest extends WebTestCase
         $this->assertStringContainsString('Admin Dashboard', $ligne->filter('.admin-project-creator')->text());
         $this->assertSame('3', $ligne->filter('.admin-project-members')->text());
 
+        // …ses dates « Début » / « Fin prévue » au format d/m/Y…
+        $this->assertSame($dateDebut->format('d/m/Y'), $ligne->filter('.admin-project-debut')->text());
+        $this->assertSame($dateFinPrevue->format('d/m/Y'), $ligne->filter('.admin-project-fin')->text());
+
         // …et sa progression : 1 tâche terminée sur 2.
         $this->assertSame('1/2', $ligne->filter('.admin-project-progress-label')->text());
         $this->assertStringContainsString('width: 50%', $ligne->filter('.progress-bar')->attr('style'));
 
-        // Le compteur de tâches terminées l'inclut (comme le compteur total).
-        $this->assertSame($tachesTermineesAvant + 1, $this->counterValue($crawler, '#admin-count-taches-terminees'));
-        $this->assertSame($tachesTotalAvant + 2, $this->counterValue($crawler, '#admin-count-taches-total'));
+        // Le compteur de tâches terminées l'inclut (comme le compteur total) :
+        // 2 tâches terminées (la fixture principale + celle du projet arrondi)
+        // et 5 tâches au total (2 + 3).
+        $this->assertSame($tachesTermineesAvant + 2, $this->counterValue($crawler, '#admin-count-taches-terminees'));
+        $this->assertSame($tachesTotalAvant + 5, $this->counterValue($crawler, '#admin-count-taches-total'));
 
         // Le projet sans tâche est listé avec une progression « — ».
         $lignesVides = $this->projectRows($crawler, 'Fixtures Sans Taches '.$this->runId);
         $this->assertCount(1, $lignesVides);
         $this->assertSame('—', $lignesVides[0]->filter('.admin-project-progress')->text());
         $this->assertSame('0', $lignesVides[0]->filter('.admin-project-members')->text());
+
+        // L'ordre de la table est « du plus récent au plus ancien »
+        // (date_creation DESC, id DESC) : « Fixtures Sans Taches » (créé en
+        // seconde) précède « Fixtures Dashboard » (créé en première).
+        $indices = [];
+        $toutesLesLignes = $crawler->filter('tr.admin-project-row');
+        for ($i = 0; $i < $toutesLesLignes->count(); ++$i) {
+            $texteLigne = $toutesLesLignes->eq($i)->text();
+            if (str_contains($texteLigne, 'Fixtures Sans Taches '.$this->runId)) {
+                $indices['sansTaches'] = $i;
+            }
+            if (str_contains($texteLigne, 'Fixtures Dashboard '.$this->runId)) {
+                $indices['dashboard'] = $i;
+            }
+        }
+        $this->assertArrayHasKey('sansTaches', $indices);
+        $this->assertArrayHasKey('dashboard', $indices);
+        $this->assertLessThan($indices['dashboard'], $indices['sansTaches']);
+
+        // L'arrondi de la progression est une troncature : 1/3 → 33 % (pas 34 %).
+        $lignesArrondies = $this->projectRows($crawler, 'Fixtures Arrondi '.$this->runId);
+        $this->assertCount(1, $lignesArrondies);
+        $this->assertSame('1/3', $lignesArrondies[0]->filter('.admin-project-progress-label')->text());
+        $this->assertStringContainsString('width: 33%', $lignesArrondies[0]->filter('.progress-bar')->attr('style'));
     }
 
     public function testArchivedProjectIsMarkedAndNotCountedAsActive(): void
@@ -198,6 +245,12 @@ final class AdminDashboardTest extends WebTestCase
 
     public function testTopFiveOverdueTasksAreListedMostOverdueFirst(): void
     {
+        // Garde de pré-nettoyage : un reste de tâche en retard d'un run
+        // interrompu (échéance plus ancienne que les fixtures) décalerait la
+        // séquence attendue (même principe que le setup du test base vide).
+        $this->deleteDomainRows();
+        $this->admin = $this->refind($this->admin);
+
         $projet = $this->createProjet('Fixtures Top5 '.$this->runId, $this->admin);
         $aFaire = $this->createColonne($projet, 'A faire', 1);
 
@@ -232,6 +285,13 @@ final class AdminDashboardTest extends WebTestCase
 
     public function testOnlyOverdueTasksOutsideTheFinishedColumnAreListed(): void
     {
+        $crawler = $this->client->request('GET', '/admin');
+        $this->assertResponseIsSuccessful();
+        $retardAvant = $this->counterValue($crawler, '#admin-count-taches-retard');
+
+        // La demande a vidé l'EntityManager : on recharge l'admin.
+        $this->admin = $this->refind($this->admin);
+
         $chef = $this->createUser('Omar', 'Retard'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
         $supprime = $this->createUser('Selin', 'Retard'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
 
@@ -274,6 +334,11 @@ final class AdminDashboardTest extends WebTestCase
         // …celle de « Terminés » et celle sans échéance n'y figurent pas.
         $this->assertStringNotContainsString('Tache finie '.$this->runId, implode("\n", $textes));
         $this->assertStringNotContainsString('Tache sans echeance '.$this->runId, implode("\n", $textes));
+
+        // Le compteur « En retard » : seules les 2 tâches en retard d'« A
+        // faire » sont comptées (la tâche de « Terminés » et celle sans
+        // échéance non).
+        $this->assertSame($retardAvant + 2, $this->counterValue($crawler, '#admin-count-taches-retard'));
     }
 
     public function testRoleAndSprintCountersAreDrivenByTheDatabase(): void
@@ -285,16 +350,25 @@ final class AdminDashboardTest extends WebTestCase
             'planifies' => $this->counterValue($crawler, '#admin-count-sprints-planifies'),
             'finis' => $this->counterValue($crawler, '#admin-count-sprints-finis'),
         ];
+        $rolesAvant = [
+            'admin' => $this->counterValue($crawler, '#admin-count-role-admin'),
+            'chef' => $this->counterValue($crawler, '#admin-count-role-chef-projet'),
+            'membre' => $this->counterValue($crawler, '#admin-count-role-membre'),
+        ];
 
         // La demande a vidé l'EntityManager : on recharge l'admin.
         $this->admin = $this->refind($this->admin);
 
-        // Comptes aux rôles connus : planchers admin ≥ 1, chef ≥ 1, membre ≥ 3.
+        // Comptes aux rôles connus : 1 admin, 1 chef, 3 membres, plus un
+        // compte multi-rôles (compté une fois par rôle correspondant) et un
+        // compte à rôle inconnu (ignoré par tous les compteurs).
         $this->createUser('Adel', 'Role'.$this->runId, [Utilisateur::ROLE_ADMIN]);
         $this->createUser('Camille', 'Role'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
         foreach (['Un', 'Deux', 'Trois'] as $membre) {
             $this->createUser($membre, 'Role'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         }
+        $this->createUser('Multi', 'Role'.$this->runId, [Utilisateur::ROLE_ADMIN, Utilisateur::ROLE_CHEF_PROJET]);
+        $this->createUser('Inconnu', 'Role'.$this->runId, ['ROLE_INCONNU']);
 
         // 4 sprints sur un projet fixture :
         // - en cours, sa période couvre aujourd'hui et il finit aujourd'hui
@@ -312,10 +386,12 @@ final class AdminDashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
-        // Planchers de rôles fixés par les fixtures du test (jamais d'assertion absolue).
-        $this->assertGreaterThanOrEqual(1, $this->counterValue($crawler, '#admin-count-role-admin'));
-        $this->assertGreaterThanOrEqual(1, $this->counterValue($crawler, '#admin-count-role-chef-projet'));
-        $this->assertGreaterThanOrEqual(3, $this->counterValue($crawler, '#admin-count-role-membre'));
+        // Deltas de rôles (jamais d'assertion absolue) : le compte multi-rôles
+        // compte une fois par rôle correspondant, le rôle inconnu n'augmente
+        // aucun compteur.
+        $this->assertSame($rolesAvant['admin'] + 2, $this->counterValue($crawler, '#admin-count-role-admin'));
+        $this->assertSame($rolesAvant['chef'] + 2, $this->counterValue($crawler, '#admin-count-role-chef-projet'));
+        $this->assertSame($rolesAvant['membre'] + 3, $this->counterValue($crawler, '#admin-count-role-membre'));
 
         // Deltas sprints : +1 en cours (le sprint finissant aujourd'hui est
         // compté en cours), +1 planifié, +1 terminé ; le sprint invalide
@@ -323,10 +399,27 @@ final class AdminDashboardTest extends WebTestCase
         $this->assertSame($sprintsAvant['cours'] + 1, $this->counterValue($crawler, '#admin-count-sprints-cours'));
         $this->assertSame($sprintsAvant['planifies'] + 1, $this->counterValue($crawler, '#admin-count-sprints-planifies'));
         $this->assertSame($sprintsAvant['finis'] + 1, $this->counterValue($crawler, '#admin-count-sprints-finis'));
+
+        // La carte Sprints ne porte plus de message « Aucune donnée. » : le
+        // message ne se déclenche que si les trois compteurs sont à 0.
+        $carteSprints = $crawler->filter('.card')->reduce(
+            fn (Crawler $carte): bool => str_contains((string) $carte->html(), 'admin-count-sprints-cours')
+        );
+        $this->assertSame(1, $carteSprints->count());
+        $this->assertSame(0, $carteSprints->filter('.admin-empty')->count());
     }
 
     public function testFiveMostRecentUsersAreListedNewestFirst(): void
     {
+        // Garde de pré-nettoyage : un compte résidu à date d'inscription
+        // future (run interrompu) plus récent que la fixture la plus ancienne
+        // décalerait la séquence ; les fixtures ci-dessous sont les seuls
+        // comptes à date future d'app_test.
+        $em = $this->entityManager();
+        $em->createQuery('DELETE FROM App\Entity\Utilisateur u WHERE u.dateInscription > CURRENT_TIMESTAMP()')
+            ->execute();
+        $em->clear();
+
         // 6 comptes à dates d'inscription distinctes, toutes postérieures à
         // celles des comptes existants (base app_test persistante) : les 5
         // plus récents affichés sont forcément ceux-ci.
