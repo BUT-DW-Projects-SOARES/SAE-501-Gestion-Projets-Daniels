@@ -552,3 +552,194 @@ footer {
         background: #3246A0;
     }
 }
+
+
+/* ========== Tableau de bord ========== */
+.dashboard-page {
+    h1 {
+        margin: 0 0 4px;
+        font-size: 2.4rem;
+        font-weight: 800;
+    }
+
+    .dashboard-subtitle {
+        margin: 0 0 26px;
+        font-size: 1rem;
+    }
+}
+
+.dashboard-section {
+    margin-bottom: 44px;
+
+    h2 {
+        margin: 0 0 20px;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+}
+
+/* Colonnes d'avancement et de répartition : mêmes structures que le Kanban
+   (`.column` / `.col-card`) mais hauteur automatique — le tableau de bord
+   empile plusieurs sections, les colonnes ne doivent pas faire 64vh. */
+.dashboard-progress,
+.dashboard-members {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #3246A0 transparent;
+}
+
+.db-column {
+    height: auto;
+    min-height: 0;
+}
+
+/* Les quatre colonnes de membres tiennent rarement à la largeur d'écran :
+   largeur fixe + défilement horizontal plutôt que des colonnes écrasées. */
+.dashboard-members .db-column {
+    flex: 0 0 280px;
+}
+
+.dashboard-progressbar {
+    margin-top: 24px;
+    height: 8px;
+    background: #100F0F;
+    border-radius: 4px;
+    overflow: hidden;
+
+    &-fill {
+        height: 100%;
+        background: #3246A0;
+        border-radius: 4px;
+    }
+}
+
+.dashboard-delay {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) 1fr;
+    gap: 40px;
+    align-items: start;
+}
+
+.dashboard-delay-total {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.dashboard-delay-table {
+    width: 100%;
+    background: #F5F5F5;
+    color: #1B222E;
+    border-radius: 10px;
+    padding: 8px 18px;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 12px 10px;
+        text-align: left;
+        font-size: 0.98rem;
+    }
+
+    th {
+        font-weight: 700;
+        border-bottom: 2px solid #3246A0;
+    }
+
+    /* Deuxième et troisième colonnes décalées vers la droite, comme la
+       maquette : seule la première occupe le reste de la largeur. */
+    th:nth-child(2),
+    td:nth-child(2) {
+        padding-left: 48px;
+    }
+}
+
+/* Bas de page : burndown à gauche, export à droite. */
+.dashboard-bottom {
+    display: grid;
+    grid-template-columns: 1fr minmax(240px, 320px);
+    gap: 40px;
+    align-items: start;
+}
+
+.db-chart {
+    margin: 0;
+    background: #F5F5F5;
+    border-radius: 10px;
+    padding: 10px 14px 6px;
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+.db-chart-title {
+    margin-top: 6px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1B222E;
+}
+
+.db-burndown-grid {
+    stroke: #DCDCDC;
+    stroke-width: 1;
+}
+
+.db-burndown-axis {
+    fill: #1B222E;
+    font-size: 11px;
+}
+
+.dashboard-export {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 16px;
+
+    h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    div {
+        display: flex;
+        gap: 12px;
+    }
+}
+
+.db-btn {
+    background: #3246A0;
+    color: #F5F5F5;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 26px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: #26357D;
+    }
+}
+
+/* Écrans étroits : les blocs empilent au lieu de tenir côte à côte. */
+@media (max-width: 900px) {
+    .dashboard-delay {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-bottom {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-export {
+        align-items: flex-start;
+    }
+}
