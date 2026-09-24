@@ -1,4 +1,0 @@
-src\Controller\SecurityController.php:72:        // page d'inscription. Le champ CSRF reprend la convention de
-src\Controller\SecurityController.php:73:        // l'application (champ « _csrf_token », token id « submit » —
-src\Controller\SecurityController.php:74:        // cf. config/packages/csrf.yaml).
-src\Controller\SecurityController.php:76:            ->createNamedBuilder('', FormType::class, $user, ['csrf_field_name' => '_csrf_token'])
