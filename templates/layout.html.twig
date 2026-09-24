@@ -23,6 +23,13 @@
 	</head>
 
 	<body class="app-shell">
+		{% for label, messages in app.flashes %}
+			{% for message in messages %}
+				<div class="alert alert-{{ label }} flash-message" role="alert">
+					{{ message }}
+				</div>
+			{% endfor %}
+		{% endfor %}
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>

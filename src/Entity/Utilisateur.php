@@ -61,6 +61,30 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateInscription;
 
+    /**
+     * Compte bloqué par un admin (login refusé par le user_checker
+     * « App\Security\CompteChecker »). Un compte anonymisé
+     * (suppression RGPD) est aussi bloqué : double verrou au login.
+     *
+     * Colonne TINYINT(1) de la BDD (le type boolean de DBAL 4 rend
+     * « TINYINT » sans la largeur d'affichage, équivalent fonctionnel).
+     */
+    #[ORM\Column(type: 'boolean', options: ['default' => 0])]
+    private bool $bloque = false;
+
+    /**
+     * Token « mot de passe oublié » : 32 octets aléatoires en
+     * hexadécimal, expiration 1 h, usage unique — les deux colonnes
+     * sont vidées après l'usage du lien de réinitialisation.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $tokenReinitialisation = null;
+
+    // Expiration du token de réinitialisation (colonne DATETIME de la
+    // BDD ; type explicite requis, idem dateInscription).
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $dateReinitialisationExpiration = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -157,6 +181,42 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDateInscription(\DateTimeInterface $dateInscription): static
     {
         $this->dateInscription = $dateInscription;
+
+        return $this;
+    }
+
+    public function isBloque(): bool
+    {
+        return $this->bloque;
+    }
+
+    public function setBloque(bool $bloque): static
+    {
+        $this->bloque = $bloque;
+
+        return $this;
+    }
+
+    public function getTokenReinitialisation(): ?string
+    {
+        return $this->tokenReinitialisation;
+    }
+
+    public function setTokenReinitialisation(?string $tokenReinitialisation): static
+    {
+        $this->tokenReinitialisation = $tokenReinitialisation;
+
+        return $this;
+    }
+
+    public function getDateReinitialisationExpiration(): ?\DateTimeImmutable
+    {
+        return $this->dateReinitialisationExpiration;
+    }
+
+    public function setDateReinitialisationExpiration(?\DateTimeImmutable $dateReinitialisationExpiration): static
+    {
+        $this->dateReinitialisationExpiration = $dateReinitialisationExpiration;
 
         return $this;
     }

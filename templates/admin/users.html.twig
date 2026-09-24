@@ -5,4 +5,132 @@
 
 {% block admin_body %}
     <h1>Gestion des utilisateurs</h1>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="card admin-card h-100">
+                <div class="card-header fw-semibold">Tous les comptes</div>
+                <div class="card-body">
+                    {% if utilisateurs|length == 0 %}
+                        <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle admin-users-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Nom</th>
+                                        <th scope="col">E-mail</th>
+                                        <th scope="col">Rôles</th>
+                                        <th scope="col">Inscription</th>
+                                        <th scope="col">Statut</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for utilisateur in utilisateurs %}
+                                        {% set id = utilisateur.id %}
+                                        <tr class="admin-user-row" id="admin-user-{{ id }}">
+                                            <td class="admin-user-name">{{ utilisateur.prenom }} {{ utilisateur.nom }}</td>
+                                            <td class="admin-user-email">{{ utilisateur.email }}</td>
+                                            <td class="admin-user-roles">
+                                                {# Rôles de base (getRoles() injecte le rôle virtuel ROLE_USER,
+                                                   qui ne correspond à aucun badge) : un compte anonymisé, rôles
+                                                   vidés, n'affiche donc aucun badge. #}
+                                                {% for role in utilisateur.roles %}
+                                                    {% if role == 'ROLE_ADMIN' %}
+                                                        <span class="badge text-bg-primary admin-user-role-admin">Admin</span>
+                                                    {% elseif role == 'ROLE_CHEF_PROJET' %}
+                                                        <span class="badge text-bg-info admin-user-role-chef-projet">Chef de projet</span>
+                                                    {% elseif role == 'ROLE_MEMBRE' %}
+                                                        <span class="badge text-bg-secondary admin-user-role-membre">Membre</span>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </td>
+                                            <td class="admin-user-date">{{ utilisateur.dateInscription|date('d/m/Y') }}</td>
+                                            <td class="admin-user-status">
+                                                {% if utilisateur.bloque %}
+                                                    <span class="badge text-bg-danger admin-user-bloque">Bloqué</span>
+                                                {% else %}
+                                                    <span class="text-muted">—</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="admin-user-actions">
+                                                {# Compte anonymisé (supprimé) : aucun bouton — rien n'est
+                                                   possible dessus (ni récupérable, ni débloquable, ni
+                                                   ré-anonymisable) ; la ligne reste listée pour la
+                                                   traçabilité (décision groupe 24/09). #}
+                                                {# Marqueur d'anonymisation : le domaine « sae501.local » (le
+                                                   domaine .local est hors scope des inscriptions réelles). #}
+                                                {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
+                                                    {# Ordre : Bloquer/Débloquer → Réinitialiser → Supprimer
+                                                       (tout à droite, ouvre la modale de confirmation). #}
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-toggle-form m-0" id="admin-user-{{ id }}-toggle">
+                                                            {{ form_widget(forms[id].toggle._csrf_token) }}
+                                                            {% if utilisateur.bloque %}
+                                                                <button type="submit" class="btn btn-sm btn-outline-success admin-user-unblock-btn">Débloquer</button>
+                                                            {% else %}
+                                                                <button type="submit" class="btn btn-sm btn-outline-warning admin-user-block-btn">Bloquer</button>
+                                                            {% endif %}
+                                                        </form>
+
+                                                        <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-reset-form m-0" id="admin-user-{{ id }}-reset">
+                                                            {{ form_widget(forms[id].reinitialiser._csrf_token) }}
+                                                            <button type="submit" class="btn btn-sm btn-outline-primary admin-user-reset-btn">Réinitialiser le mot de passe</button>
+                                                        </form>
+
+                                                        <button type="button" class="btn btn-sm btn-outline-danger admin-user-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
+                                                    </div>
+                                                    {# Erreurs des 3 formulaires de la ligne : garde du service
+                                                       (action sur soi, dernier admin, compte bloqué, compte
+                                                       déjà anonymisé). #}
+                                                    {% for formLigne in [forms[id].toggle, forms[id].supprimer, forms[id].reinitialiser] %}
+                                                        {% for error in formLigne.vars.errors %}
+                                                            <div class="alert alert-danger py-1 admin-user-action-error" role="alert">{{ error.message }}</div>
+                                                        {% endfor %}
+                                                        {% for champ in formLigne.children %}
+                                                            {% for error in champ.vars.errors %}
+                                                                <div class="alert alert-danger py-1 admin-user-action-error" role="alert">{{ error.message }}</div>
+                                                            {% endfor %}
+                                                        {% endfor %}
+                                                    {% endfor %}
+
+                                                    {# Modale de confirmation de la suppression (Bootstrap 5
+                                                       natif, data-bs-* — pas de JS maison) : « Supprimer ? »
+                                                       + « Non » (ferme) / « Supprimer le compte » (soumet le
+                                                       POST). Le formulaire de suppression vit dedans. #}
+                                                    <div class="modal fade admin-user-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
+                                                        <div class="modal-dialog modal-dialog-centered">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header">
+                                                                    <h5 class="modal-title">Supprimer ?</h5>
+                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <p class="mb-0">Supprimer le compte <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong> ? Cette action est irréversible : le compte est anonymisé (RGPD) et ne pourra plus se connecter.</p>
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-sm btn-secondary admin-user-delete-cancel" data-bs-dismiss="modal">Non</button>
+                                                                    <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-delete-form m-0" id="admin-user-{{ id }}-delete">
+                                                                        {{ form_widget(forms[id].supprimer._csrf_token) }}
+                                                                        <button type="submit" class="btn btn-sm btn-outline-danger admin-user-delete-confirm">Supprimer le compte</button>
+                                                                    </form>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                {% else %}
+                                                    <span class="text-muted">—</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}
