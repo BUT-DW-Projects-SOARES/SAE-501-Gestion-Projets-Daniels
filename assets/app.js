@@ -1,5 +1,6 @@
 import './stimulus_bootstrap.js';
 import './app-shell.js';
+import './drag-scroll.js';
 /*
  * Welcome to your app's main JavaScript file!
  *
