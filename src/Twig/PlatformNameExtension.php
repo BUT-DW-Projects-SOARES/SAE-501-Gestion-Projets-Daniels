@@ -11,8 +11,9 @@ use Twig\TwigFunction;
  * (spec-admin-config) — fonctions Twig branchées sur les valeurs
  * effectives d'AdminConfigService (« … » en base, sinon défaut) :
  * « platform_name() » (titre + signature), « platform_logo() » (topbar +
- * e-mail), « platform_color() » (thème des formulaires + e-mail),
- * « email_accueil() » et « email_signature() » (corps de l'e-mail).
+ * e-mail), « platform_color() » (couleur principale + e-mail),
+ * « platform_theme() » (mode clair/sombre de l'app) et
+ * « email_accueil() » / « email_signature() » (corps de l'e-mail).
  */
 final class PlatformNameExtension extends AbstractExtension
 {
@@ -26,6 +27,7 @@ final class PlatformNameExtension extends AbstractExtension
             new TwigFunction('platform_name', [$this, 'nomPlateforme']),
             new TwigFunction('platform_logo', [$this, 'logoPlateforme']),
             new TwigFunction('platform_color', [$this, 'couleurPrincipale']),
+            new TwigFunction('platform_theme', [$this, 'themePlateforme']),
             new TwigFunction('email_accueil', [$this, 'accueilEmail']),
             new TwigFunction('email_signature', [$this, 'signatureEmail']),
         ];
@@ -44,6 +46,11 @@ final class PlatformNameExtension extends AbstractExtension
     public function couleurPrincipale(): string
     {
         return $this->config->effectiveCouleur();
+    }
+
+    public function themePlateforme(): string
+    {
+        return $this->config->effectiveTheme();
     }
 
     public function accueilEmail(): string

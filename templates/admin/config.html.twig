@@ -19,6 +19,13 @@
                     <p class="admin-config-transport">{{ transport }}</p>
                     <p class="form-text">Réglé par la connexion SMTP ci-dessous, à défaut par <code>MAILER_DSN</code> (fichiers d'environnement du serveur).</p>
 
+                    {# E-mail unifié : expéditeur + connexion SMTP + texte
+                       d'accueil et signature de l'e-mail, un seul formulaire,
+                       un seul enregistrement (les 6 réglages sont validés
+                       avant la moindre écriture). Le mot de passe est un
+                       secret write-only — le champ est toujours vide
+                       (« {{ mdpMasque }} » est la seule vue du secret),
+                       laissé vide il conserve le mot de passe enregistré. #}
                     <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-mail-form" id="admin-config-mail-form">
                         {{ form_widget(forms.config_mail._csrf_token) }}
                         <div class="mb-3">
@@ -26,44 +33,42 @@
                             <input type="email" class="form-control" id="admin-config-mail-from" name="config_mail[mail_from]" value="{{ forms.config_mail.mail_from.vars.value }}">
                             <div class="form-text">Expéditeur des e-mails de l'application (en-tête « From » + enveloppe SMTP).</div>
                         </div>
-                        {% for error in forms.config_mail.vars.errors %}
-                            <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
-                        {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-mail-save">Enregistrer</button>
-                    </form>
 
-                    <hr>
-
-                    {# Connexion SMTP : un seul serveur éditable. Le mot de
-                       passe est un secret write-only — le champ est toujours
-                       vide (« {{ mdpMasque }} » est la seule vue du secret),
-                       laissé vide il conserve le mot de passe enregistré. #}
-                    <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-connection-form" id="admin-config-connection-form">
-                        {{ form_widget(forms.config_mail_connection._csrf_token) }}
                         <p class="text-muted mb-1">Connexion SMTP</p>
                         <div class="mb-3">
                             <label for="admin-config-mail-host" class="form-label">Serveur</label>
-                            <input type="text" class="form-control" id="admin-config-mail-host" name="config_mail_connection[mail_host]" value="{{ forms.config_mail_connection.mail_host.vars.value }}">
+                            <input type="text" class="form-control" id="admin-config-mail-host" name="config_mail[mail_host]" value="{{ forms.config_mail.mail_host.vars.value }}">
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-mail-port" class="form-label">Port</label>
-                            <input type="number" min="1" max="65535" class="form-control" id="admin-config-mail-port" name="config_mail_connection[mail_port]" value="{{ forms.config_mail_connection.mail_port.vars.value }}">
+                            <input type="number" min="1" max="65535" class="form-control" id="admin-config-mail-port" name="config_mail[mail_port]" value="{{ forms.config_mail.mail_port.vars.value }}">
                             <div class="form-text">Entre 1 et 65535 — 465 pour le TLS implicite, 587 pour le STARTTLS.</div>
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-mail-user" class="form-label">Utilisateur</label>
-                            <input type="text" class="form-control" id="admin-config-mail-user" name="config_mail_connection[mail_user]" value="{{ forms.config_mail_connection.mail_user.vars.value }}">
+                            <input type="text" class="form-control" id="admin-config-mail-user" name="config_mail[mail_user]" value="{{ forms.config_mail.mail_user.vars.value }}">
                             <div class="form-text">Facultatif (relais sans authentification).</div>
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-mail-password" class="form-label">Mot de passe</label>
-                            <input type="password" class="form-control" id="admin-config-mail-password" name="config_mail_connection[mail_password]" value="" autocomplete="new-password" placeholder="{{ mdpMasque }}">
+                            <input type="password" class="form-control" id="admin-config-mail-password" name="config_mail[mail_password]" value="" autocomplete="new-password" placeholder="{{ mdpMasque }}">
                             <div class="form-text admin-config-mail-password-hint">Mot de passe enregistré : {{ mdpMasque }} — un secret jamais affiché ; laissez vide pour le conserver.</div>
                         </div>
-                        {% for error in forms.config_mail_connection.vars.errors %}
+
+                        <div class="mb-3">
+                            <label for="admin-config-accueil" class="form-label">Texte d'accueil de l'e-mail</label>
+                            <textarea class="form-control" id="admin-config-accueil" name="config_mail[mail_accueil]" rows="2">{{ forms.config_mail.mail_accueil.vars.value }}</textarea>
+                            <div class="form-text">Première ligne du corps de l'e-mail.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="admin-config-signature" class="form-label">Signature de l'e-mail</label>
+                            <textarea class="form-control" id="admin-config-signature" name="config_mail[mail_signature]" rows="2">{{ forms.config_mail.mail_signature.vars.value }}</textarea>
+                            <div class="form-text">Dernière ligne du corps de l'e-mail.</div>
+                        </div>
+                        {% for error in forms.config_mail.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-connection-save">Enregistrer la connexion</button>
+                        <button type="submit" class="btn btn-primary admin-config-mail-save">Enregistrer</button>
                     </form>
 
                     <hr>
@@ -140,11 +145,23 @@
         </div>
 
         <div class="col-12 col-lg-6">
-            <div class="card admin-card h-100 admin-config-appearance-section">
-                <div class="card-header fw-semibold">Apparence</div>
+            <div class="card admin-card h-100 admin-config-theme-section">
+                <div class="card-header fw-semibold">Thème</div>
                 <div class="card-body">
-                    <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-appearance-form" id="admin-config-appearance-form">
+                    {# Thème de l'application : mode clair/sombre (appliqué
+                       globalement à toute l'app, à tous les utilisateurs —
+                       réglage global, pas de thème par utilisateur) +
+                       couleur principale + logo. #}
+                    <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-theme-form" id="admin-config-theme-form">
                         {{ form_widget(forms.config_appearance._csrf_token) }}
+                        <div class="mb-3">
+                            <label for="admin-config-theme" class="form-label">Mode de l'application</label>
+                            <select class="form-select" id="admin-config-theme" name="config_appearance[theme]">
+                                <option value="clair" {{ forms.config_appearance.theme.vars.value == 'clair' ? 'selected' : '' }}>Clair</option>
+                                <option value="sombre" {{ forms.config_appearance.theme.vars.value == 'sombre' ? 'selected' : '' }}>Sombre</option>
+                            </select>
+                            <div class="form-text">Appliqué à toute l'application, pour tous les utilisateurs.</div>
+                        </div>
                         <div class="mb-3">
                             <label for="admin-config-couleur" class="form-label">Couleur principale</label>
                             <input type="color" class="form-control form-control-color" id="admin-config-couleur" name="config_appearance[mail_couleur]" value="{{ forms.config_appearance.mail_couleur.vars.value }}">
@@ -155,20 +172,10 @@
                             <input type="text" class="form-control" id="admin-config-logo" name="config_appearance[mail_logo]" value="{{ forms.config_appearance.mail_logo.vars.value }}">
                             <div class="form-text">URL ou chemin d'asset — barre du haut et en-tête de l'e-mail.</div>
                         </div>
-                        <div class="mb-3">
-                            <label for="admin-config-accueil" class="form-label">Texte d'accueil de l'e-mail</label>
-                            <textarea class="form-control" id="admin-config-accueil" name="config_appearance[mail_accueil]" rows="2">{{ forms.config_appearance.mail_accueil.vars.value }}</textarea>
-                            <div class="form-text">Première ligne du corps de l'e-mail.</div>
-                        </div>
-                        <div class="mb-3">
-                            <label for="admin-config-signature" class="form-label">Signature de l'e-mail</label>
-                            <textarea class="form-control" id="admin-config-signature" name="config_appearance[mail_signature]" rows="2">{{ forms.config_appearance.mail_signature.vars.value }}</textarea>
-                            <div class="form-text">Dernière ligne du corps de l'e-mail.</div>
-                        </div>
                         {% for error in forms.config_appearance.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-appearance-save">Enregistrer</button>
+                        <button type="submit" class="btn btn-primary admin-config-theme-save">Enregistrer</button>
                     </form>
                 </div>
             </div>

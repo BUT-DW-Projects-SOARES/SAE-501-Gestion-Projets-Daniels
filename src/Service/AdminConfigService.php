@@ -24,10 +24,11 @@ use Symfony\Component\Mailer\Transport\Dsn;
  * Les réglages n'affectent que les inscriptions/réinitialisations FUTURES
  * et la config e-mail : aucun compte existant n'est modifié.
  *
- * La connexion SMTP (serveur, port, utilisateur, mot de passe) et
- * l'apparence (couleur principale, logo, accueil et signature de
- * l'e-mail) sont également réglables ici ; le mot de passe SMTP est un
- * secret write-only (« maskedMailPassword() » est la seule vue autorisée).
+ * La connexion SMTP (serveur, port, utilisateur, mot de passe), le thème
+ * de l'application (mode clair/sombre) et l'apparence (couleur principale,
+ * logo, accueil et signature de l'e-mail) sont également réglables ici ;
+ * le mot de passe SMTP est un secret write-only (« maskedMailPassword() »
+ * est la seule vue autorisée).
  */
 final class AdminConfigService
 {
@@ -48,6 +49,7 @@ final class AdminConfigService
     public const CLE_SIGNATURE = 'mail_signature';
     public const CLE_VALIDATION_DELAI = 'validation_delai_jours';
     public const CLE_VALIDATION_COOLDOWN = 'validation_renvoi_cooldown';
+    public const CLE_THEME = 'theme';
 
     /**
      * Longueur minimale du mot de passe : défaut 8, bornes 4–16.
@@ -105,6 +107,18 @@ final class AdminConfigService
      * jamais rendu (« maskedMailPassword() »).
      */
     private const MOT_DE_PASSE_MASQUE = '••••';
+
+    /**
+     * Thème de l'application : les deux modes autorisés (« clair » et
+     * « sombre ») et le mode par défaut quand « theme » est absent de la
+     * base. Le mode « sombre » pose « data-bs-theme="dark" » sur <body>
+     * (attribut natif Bootstrap 5 ; posé sur le <body> — et non le
+     * <html> — pour suivre les remplacements de page Turbo) et les
+     * variables « page » / « surface » d'« app.css » ; les deux modes
+     * basculent le fond, le texte et les surfaces de l'app.
+     */
+    private const THEME_DEFAUT = 'clair';
+    private const THEMES = ['clair', 'sombre'];
 
     /**
      * Longueur maximale d'une valeur (colonne « valeur » VARCHAR(512)).
@@ -385,6 +399,19 @@ final class AdminConfigService
     }
 
     /**
+     * Thème de l'application effectif : « theme » en base, sinon « clair »
+     * (le mode actuel : coquille sombre + composants Bootstrap clairs).
+     * Jamais une valeur hors liste (repli sur « clair » si la base en
+     * contient une) : appliqué à toute l'app (layout) et à l'e-mail.
+     */
+    public function effectiveTheme(): string
+    {
+        $theme = $this->getValue(self::CLE_THEME, self::THEME_DEFAUT);
+
+        return in_array($theme, self::THEMES, true) ? (string) $theme : self::THEME_DEFAUT;
+    }
+
+    /**
      * Connexion e-mail (effective : réglages en base, sinon env
      * MAILER_DSN) en lecture seule pour l'écran /admin/config : mot de
      * passe masqué (« smtps://u:***@h:465 »), ou « envoi désactivé » pour
@@ -523,10 +550,10 @@ final class AdminConfigService
                 break;
 
             case self::CLE_MAIL_HOST:
-                if ('' === $valeur) {
-                    throw new AdminConfigException('Saisissez l\'adresse du serveur SMTP.');
-                }
-                if (1 !== preg_match('/^[a-z0-9.\-]+$/i', $valeur)) {
+                // Vide : pas de connexion SMTP enregistrée — les envois
+                // repassent sur le transport de l'env MAILER_DSN (repli du
+                // transport effectif). Non vide : adresse de serveur.
+                if ('' !== $valeur && 1 !== preg_match('/^[a-z0-9.\-]+$/i', $valeur)) {
                     throw new AdminConfigException(sprintf('« %s » n\'est pas une adresse de serveur SMTP valide.', $valeur));
                 }
                 break;
@@ -553,6 +580,15 @@ final class AdminConfigService
             // forme (jamais affiché, jamais journalisé).
             case self::CLE_MAIL_USER:
             case self::CLE_MAIL_MOT_DE_PASSE:
+                break;
+
+            case self::CLE_THEME:
+                if ('' === $valeur) {
+                    throw new AdminConfigException('Choisissez le thème de l\'application.');
+                }
+                if (!in_array($valeur, self::THEMES, true)) {
+                    throw new AdminConfigException('Le thème doit être « clair » ou « sombre ».');
+                }
                 break;
 
             case self::CLE_COULEUR:

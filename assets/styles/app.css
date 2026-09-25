@@ -1,3 +1,93 @@
+/* ========== Coquille : variables de couleurs (spec-admin-config-revamp) ==========
+   Toutes les couleurs de la coquille de l'application sont centralisées
+   dans ce bloc : les règles ci-dessous ne codent plus de valeurs
+   hexadécimales en dur, elles composent ces variables.
+   - « bandeau » : bandeaux de marque (topbar, footer, boutons de marque)
+     — identité de la plateforme, ne basculent pas avec le thème : fond
+     = couleur principale (injectée par le layout, repli indigo) +
+     texte blanc.
+   - « page » : fond et texte de page — basculent avec le thème.
+   - « surface » : les surfaces de l'app (sidebar, cartes kanban et
+     tableau de bord, roadmap, page de connexion) — basculent avec le
+     thème.
+   - « panneau » : les panneaux profonds, fixes dans les deux thèmes.
+   - « colonne » / « tag » : sémantique kanban et priorités, fixes.
+   Thème clair (défaut) : fond clair + texte sombre + surfaces claires.
+   Thème sombre : posé globalement par layout.html.twig (attribut
+   « data-bs-theme="dark" » de <body>, réglage « theme » de /admin/config,
+   attribut natif Bootstrap 5 — pas de toggle maison) : les variables
+   « page » et « surface » sont surchargées ci-dessous, et toutes les
+   surfaces qui les composent basculent d'un coup (body, topbar, sidebar,
+   kanban, roadmap, login, dashboard) ; les composants Bootstrap basculent
+   nativement. La couleur principale (--couleur-principale) est injectée
+   par le <style> inline du layout, jamais dupliquée ici : elle pilote
+   boutons/liens/accents et les bandeaux de marque, et les variables de
+   coquille composent avec elle, avec repli hors du layout. */
+:root {
+    /* Bandeaux de marque (ne basculent pas avec le thème — suivent la
+       couleur principale, repli indigo hors du layout ; même convention
+       que les hovers de boutons) */
+    --bandeau-fond: var(--couleur-principale, #3246a0);
+    --bandeau-fond-sombre: color-mix(
+        in srgb,
+        var(--couleur-principale, #3246a0) 85%,
+        black
+    );
+    --bandeau-texte: #f5f5f5;
+    --bandeau-texte-inverse: #1b222e;
+
+    /* Page (bascule avec le thème) */
+    --page-fond: #f8f9fa;
+    --page-texte: #1b222e;
+
+    /* Surfaces (basculent avec le thème) */
+    --surface-plateau: #ffffff;
+    --surface-elevee: #ffffff;
+    --surface-texte: #1b222e;
+    --surface-texte-attenue: #4a4a4a;
+    --surface-inverse-fond: #1b222e;
+    --surface-inverse-texte: #f5f5f5;
+    --surface-bordure: #1b222e;
+    --bordure-grille: #dcdcdc;
+
+    /* Panneaux profonds (fixes) */
+    --panneau-profond: #100f0f;
+    --panneau-texte: #f5f5f5;
+
+    /* Sémantique kanban (fixe) */
+    --colonne-todo: #236579;
+    --colonne-doing: #89600e;
+    --colonne-done: #0a6505;
+
+    /* Priorités (fixes) */
+    --tag-basse-texte: #0d5a0d;
+    --tag-basse-clair: #75f275;
+    --tag-basse-fonce: #63d263;
+    --tag-moyenne-texte: #7c520e;
+    --tag-moyenne-clair: #eeb862;
+    --tag-moyenne-fonce: #be924f;
+    --tag-urgente-texte: #742020;
+    --tag-urgente-clair: #ef6f71;
+    --tag-urgente-fonce: #ed5e61;
+}
+
+/* Thème sombre : mêmes variables, valeurs sombres — surcharge des
+   variables « page » et « surface » ; les bandeaux de marque (couleur
+   principale + blanc), les panneaux profonds et la sémantique kanban
+   sont fixes et restent inchangés. */
+[data-bs-theme="dark"] {
+    --page-fond: #1b222e;
+    --page-texte: #f5f5f5;
+    --surface-plateau: #100f0f;
+    --surface-elevee: #1b222e;
+    --surface-texte: #f5f5f5;
+    --surface-texte-attenue: #9aa3b2;
+    --surface-inverse-fond: #f5f5f5;
+    --surface-inverse-texte: #1b222e;
+    --surface-bordure: rgba(245, 245, 245, 0.35);
+    --bordure-grille: #3c4658;
+}
+
 /* ========== Général ========== */
 * {
     box-sizing: border-box;
@@ -8,8 +98,8 @@ body {
     margin: 0;
     min-height: 100%;
     font-family: Arial, Helvetica, sans-serif;
-    background-color: #1b222e;
-    color: #f5f5f5;
+    background-color: var(--page-fond);
+    color: var(--page-texte);
 }
 
 body {
@@ -20,9 +110,9 @@ body {
 
 /* ========== Header ========== */
 header {
-    background: #3246a0;
+    background: var(--bandeau-fond);
     padding: 12px 20px;
-    color: #f5f5f5;
+    color: var(--bandeau-texte);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -60,7 +150,7 @@ header {
     font-size: 1.7rem;
     background: transparent;
     border: none;
-    color: #f5f5f5;
+    color: var(--bandeau-texte);
     padding: 0;
 }
 
@@ -73,8 +163,8 @@ header {
     display: inline-block;
     border: none;
     border-radius: 12px;
-    background: #f5f5f5;
-    color: #1b222e;
+    background: var(--bandeau-texte);
+    color: var(--bandeau-texte-inverse);
     padding: 7px 14px;
     font-weight: bold;
     text-decoration: none;
@@ -87,7 +177,7 @@ header {
 .user-menu-toggle {
     border: none;
     background: transparent;
-    color: #f5f5f5;
+    color: var(--bandeau-texte);
     padding: 0;
     font-size: 1.5rem;
     line-height: 1;
@@ -118,14 +208,14 @@ header {
     height: 80vh;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #3246a0 transparent;
+    scrollbar-color: var(--bandeau-fond) transparent;
 }
 
 /* ========== Menu latéral/Aside ========== */
 
 .sidebar {
     flex: 0 0 250px;
-    background: #f5f5f5;
+    background: var(--surface-plateau);
     transition: margin-left 0.35s ease;
 }
 
@@ -149,13 +239,13 @@ header {
     text-decoration: none;
     gap: 12px;
     padding: 10px 20px;
-    color: #1b222e;
+    color: var(--surface-texte);
     font-size: 1.02rem;
     font-weight: 500;
 
     &.active {
-        background: #1b222e;
-        color: #f5f5f5;
+        background: var(--surface-inverse-fond);
+        color: var(--surface-inverse-texte);
         font-weight: 600;
     }
 }
@@ -164,7 +254,7 @@ header {
 
 .project-selector {
     position: relative;
-    border-top: 2px solid #1b222e;
+    border-top: 2px solid var(--surface-bordure);
     margin: 0 10px;
 }
 
@@ -174,7 +264,7 @@ header {
     align-items: center;
     gap: 12px;
     font-weight: 700;
-    color: #1b222e;
+    color: var(--surface-texte);
     border: none;
 }
 
@@ -205,7 +295,8 @@ header {
 
 /* ========== Footer ========== */
 footer {
-    background: #3246a0;
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -224,7 +315,7 @@ footer {
     }
 
     a {
-        color: #f5f5f5;
+        color: var(--bandeau-texte);
     }
 
     @media (max-width: 700px) {
@@ -260,7 +351,7 @@ footer {
     }
 
     a:not(.back-link) {
-        color: #f5f5f5;
+        color: var(--page-texte);
         text-decoration: none;
         font-weight: 600;
 
@@ -298,10 +389,10 @@ footer {
 .login-card {
     width: 100%;
     max-width: 420px;
-    background: #f5f5f5;
+    background: var(--surface-plateau);
     border-radius: 15px;
     padding: 36px 32px;
-    color: #1b222e;
+    color: var(--surface-texte);
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 
     h1 {
@@ -323,7 +414,7 @@ footer {
     margin: 0 0 22px;
     text-align: center;
     font-size: 0.98rem;
-    color: #4a4a4a;
+    color: var(--surface-texte-attenue);
 }
 
 .login-error {
@@ -334,8 +425,8 @@ footer {
 .login-btn {
     display: block;
     width: 100%;
-    background: #3246a0;
-    color: #f5f5f5;
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
     border: none;
     border-radius: 12px;
     padding: 10px 16px;
@@ -344,7 +435,7 @@ footer {
     transition: background 0.2s ease;
 
     &:hover {
-        background: #26357d;
+        background: var(--bandeau-fond-sombre);
     }
 }
 
@@ -352,10 +443,10 @@ footer {
     margin: 18px 0 0;
     text-align: center;
     font-size: 0.92rem;
-    color: #4a4a4a;
+    color: var(--surface-texte-attenue);
 
     a {
-        color: #3246a0;
+        color: var(--couleur-principale, var(--bandeau-fond));
         font-weight: bold;
         text-decoration: none;
     }
@@ -386,12 +477,12 @@ footer {
     gap: 8px;
     margin-bottom: 18px;
     font-size: 0.95rem;
-    border-bottom: #1b222e 1px solid;
-    color: #f5f5f5;
+    border-bottom: var(--surface-bordure) 1px solid;
+    color: var(--page-texte);
     text-decoration: none;
 
     &:hover {
-        border-bottom: 1px solid #f5f5f5;
+        border-bottom: 1px solid var(--page-texte);
     }
 }
 
@@ -405,7 +496,7 @@ footer {
     height: 60vh;
     min-height: 350px;
     border-radius: 15px;
-    background: #100f0f;
+    background: var(--panneau-profond);
 
     header {
         align-items: center;
@@ -413,7 +504,8 @@ footer {
         padding: 10px 20px;
         border-radius: 10px;
         margin-bottom: 20px;
-        background: #3246a0;
+        background: var(--bandeau-fond);
+        color: var(--bandeau-texte);
 
         i {
             font-size: 1.3rem;
@@ -442,11 +534,11 @@ footer {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #3246a0 transparent;
+    scrollbar-color: var(--bandeau-fond) transparent;
 }
 
 .col-card {
-    background: #f5f5f5;
+    background: var(--surface-elevee);
     border-radius: 10px;
     padding: 14px 20px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -455,7 +547,7 @@ footer {
         margin: 0 0 14px;
         font-size: 1rem;
         font-weight: 700;
-        color: black;
+        color: var(--surface-texte);
     }
 
     div {
@@ -465,7 +557,7 @@ footer {
 
         .assignee {
             font-size: 0.92rem;
-            color: #4a4a4a;
+            color: var(--surface-texte-attenue);
         }
     }
 }
@@ -478,25 +570,28 @@ footer {
     font-weight: 700;
 
     &.tag--basse {
-        color: #0d5a0d;
+        color: var(--tag-basse-texte);
         background: repeating-linear-gradient(
             90deg,
-            #75f275 0 6px,
-            #63d263 6px 10px
+            var(--tag-basse-clair) 0 6px,
+            var(--tag-basse-fonce) 6px 10px
         );
     }
 
     &.tag--moyenne {
-        color: #7c520e;
-        background: repeating-linear-gradient(#eeb862 0 6px, #be924f 6px 10px);
+        color: var(--tag-moyenne-texte);
+        background: repeating-linear-gradient(
+            var(--tag-moyenne-clair) 0 6px,
+            var(--tag-moyenne-fonce) 6px 10px
+        );
     }
 
     &.tag--urgente {
-        color: #742020;
+        color: var(--tag-urgente-texte);
         background: repeating-linear-gradient(
             135deg,
-            #ef6f71 0 8px,
-            #ed5e61 8px 12px
+            var(--tag-urgente-clair) 0 8px,
+            var(--tag-urgente-fonce) 8px 12px
         );
     }
 }
@@ -504,10 +599,10 @@ footer {
 .col-add {
     margin: 10px;
     padding: 14px;
-    background: #100f0f;
-    border: 2px solid #f5f5f5;
+    background: var(--panneau-profond);
+    border: 2px solid var(--panneau-texte);
     border-radius: 10px;
-    color: #f5f5f5;
+    color: var(--panneau-texte);
     font-size: 1.5rem;
     line-height: 1;
     transition: background 0.2s ease;
@@ -529,18 +624,18 @@ footer {
     overflow-x: auto;
     padding-bottom: 8px;
     scrollbar-width: thin;
-    scrollbar-color: #3246a0 transparent;
+    scrollbar-color: var(--bandeau-fond) transparent;
 }
 
 .kb-column header {
     &.kb-tag--todo {
-        background: #236579;
+        background: var(--colonne-todo);
     }
     &.kb-tag--doing {
-        background: #89600e;
+        background: var(--colonne-doing);
     }
     &.kb-tag--done {
-        background: #0a6505;
+        background: var(--colonne-done);
     }
 }
 
@@ -554,8 +649,8 @@ footer {
 /* ========== Thème des formulaires (spec-admin-config) ==========
    La couleur principale est réglée dans /admin/config et injectée en
    variable CSS « --couleur-principale » par layout.html.twig (repli
-   #0d6efd hors du layout). Elle pilote les boutons, les liens et les
-   accents des champs. */
+   #0d6efd hors du layout). Elle pilote les boutons, les liens, les
+   accents des champs et les bandeaux de marque. */
 .btn-primary {
     background-color: var(--couleur-principale, #0d6efd);
     border-color: var(--couleur-principale, #0d6efd);
@@ -595,19 +690,19 @@ footer {
 }
 
 .login-btn {
-    background: var(--couleur-principale, #3246a0);
+    background: var(--couleur-principale, var(--bandeau-fond));
 
     &:hover {
         background: color-mix(
             in srgb,
-            var(--couleur-principale, #3246a0) 85%,
+            var(--couleur-principale, var(--bandeau-fond)) 85%,
             black
         );
     }
 }
 
 .login-alt a {
-    color: var(--couleur-principale, #3246a0);
+    color: var(--couleur-principale, var(--bandeau-fond));
 }
 
 /* ========== Roadmap ========== */
@@ -616,7 +711,7 @@ footer {
        horizontal plutôt qu'un écrasement de la grille. */
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: #3246a0 transparent;
+    scrollbar-color: var(--bandeau-fond) transparent;
 
     h1 {
         margin: 0 0 4px;
@@ -643,7 +738,7 @@ footer {
 }
 
 .roadmap-head {
-    background: #f5f5f5;
+    background: var(--surface-elevee);
     border-radius: 15px;
     padding: var(--cell-gap);
 }
@@ -651,7 +746,8 @@ footer {
 .roadmap-head-band {
     /* Même décalage que la grille des tâches (pastille thème + gap). */
     margin-left: calc(var(--label-w) + var(--cell-gap));
-    background: #100f0f;
+    background: var(--panneau-profond);
+    color: var(--panneau-texte);
     border-radius: 10px;
     padding: 12px 0;
 
@@ -666,7 +762,7 @@ footer {
     display: grid;
     grid-template-columns: var(--label-w) 1fr;
     gap: var(--cell-gap);
-    background: #f5f5f5;
+    background: var(--surface-elevee);
     border-radius: 15px;
     padding: var(--cell-gap);
 }
@@ -675,9 +771,9 @@ footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #100f0f;
+    background: var(--panneau-profond);
     border-radius: 10px;
-    color: #f5f5f5;
+    color: var(--panneau-texte);
     font-size: 1.4rem;
     font-weight: 700;
     padding: 16px 10px;
@@ -699,13 +795,13 @@ footer {
     .roadmap-task-title {
         font-size: 1.05rem;
         font-weight: 600;
-        color: #1b222e;
+        color: var(--surface-texte);
     }
 
     .roadmap-task-bar {
         height: 26px;
         border-radius: 4px;
-        background: #3246a0;
+        background: var(--bandeau-fond);
     }
 }
 
@@ -744,7 +840,7 @@ footer {
     overflow-x: auto;
     padding-bottom: 8px;
     scrollbar-width: thin;
-    scrollbar-color: #3246a0 transparent;
+    scrollbar-color: var(--bandeau-fond) transparent;
 }
 
 .db-column {
@@ -761,13 +857,13 @@ footer {
 .dashboard-progressbar {
     margin-top: 24px;
     height: 8px;
-    background: #100f0f;
+    background: var(--panneau-profond);
     border-radius: 4px;
     overflow: hidden;
 
     &-fill {
         height: 100%;
-        background: #3246a0;
+        background: var(--bandeau-fond);
         border-radius: 4px;
     }
 }
@@ -787,8 +883,8 @@ footer {
 
 .dashboard-delay-table {
     width: 100%;
-    background: #f5f5f5;
-    color: #1b222e;
+    background: var(--surface-elevee);
+    color: var(--surface-texte);
     border-radius: 10px;
     padding: 8px 18px;
     border-collapse: collapse;
@@ -802,7 +898,7 @@ footer {
 
     th {
         font-weight: 700;
-        border-bottom: 2px solid #3246a0;
+        border-bottom: 2px solid var(--bandeau-fond);
     }
 
     /* Deuxième et troisième colonnes décalées vers la droite, comme la
@@ -823,7 +919,7 @@ footer {
 
 .db-chart {
     margin: 0;
-    background: #f5f5f5;
+    background: var(--surface-elevee);
     border-radius: 10px;
     padding: 10px 14px 6px;
 
@@ -838,16 +934,16 @@ footer {
     margin-top: 6px;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #1b222e;
+    color: var(--surface-texte);
 }
 
 .db-burndown-grid {
-    stroke: #dcdcdc;
+    stroke: var(--bordure-grille);
     stroke-width: 1;
 }
 
 .db-burndown-axis {
-    fill: #1b222e;
+    fill: var(--surface-texte);
     font-size: 11px;
 }
 
@@ -870,8 +966,8 @@ footer {
 }
 
 .db-btn {
-    background: #3246a0;
-    color: #f5f5f5;
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
     border: none;
     border-radius: 8px;
     padding: 9px 26px;
@@ -880,7 +976,7 @@ footer {
     transition: background 0.2s ease;
 
     &:hover {
-        background: #26357d;
+        background: var(--bandeau-fond-sombre);
     }
 }
 
