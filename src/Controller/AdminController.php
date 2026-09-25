@@ -3,11 +3,13 @@
 namespace App\Controller;
 
 use App\Entity\Utilisateur;
+use App\Repository\ProjetRepository;
 use App\Repository\UtilisateurRepository;
 use App\Service\AdminConfigException;
 use App\Service\AdminConfigService;
-use App\Service\AdminUserActionException;
 use App\Service\AdminDashboardService;
+use App\Service\AdminProjectService;
+use App\Service\AdminUserActionException;
 use App\Service\AdminUserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -147,10 +149,120 @@ final class AdminController extends AbstractController
         ]);
     }
 
+    /**
+     * Gestion des projets : table de tous les projets (archivés inclus) +
+     * 2 actions POST par ligne (archiver/déarchiver, supprimer = cascade
+     * complète du projet et de ses tâches, option B).
+     *
+     * La liste du dashboard (AdminDashboardService::buildProjets — source
+     * unique) alimente à la fois les lignes rendues et les 2 formulaires
+     * nommés par ligne — pas de second findAll.
+     *
+     * Chaque action est un formulaire POST distinct (token CSRF « submit »,
+     * stateless) ; une seule ligne du tableau peut être soumise à la fois.
+     * L'action exécutée est déduite de l'identité du formulaire soumis
+     * (toggle / supprimer), jamais d'un champ caché falsifiable : un champ
+     * « action » forgé par le client est ignoré.
+     * Succès : PRG + flash. Un POST périmé (ligne supprimée entre le rendu
+     * et la soumission) ne correspond à aucun formulaire de la page rendue
+     * : il est ignoré silencieusement — pas d'action, pas de redirection,
+     * pas d'erreur. La confirmation de la suppression est le clic
+     * « Supprimer » dans la modale du template (pas de champ de
+     * confirmation).
+     */
     #[Route('/admin/projects', name: 'app_admin_projects')]
-    public function projects(): Response
+    public function projects(Request $request, ProjetRepository $projetRepository, AdminDashboardService $dashboard, AdminProjectService $adminProjectService): Response
     {
-        return $this->render('admin/projects.html.twig');
+        $projets = $dashboard->buildProjets();
+
+        $factory = $this->container->get('form.factory');
+        $forms = [];
+
+        foreach ($projets as $projet) {
+            $id = $projet['id'];
+
+            // Les 2 formulaires tolèrent les champs supplémentaires (option
+            // « allow_extra_fields ») : un champ « action » falsifié ou tout
+            // autre champ inconnu est ignoré sans invalider le formulaire —
+            // l'action exécutée est déduite de l'identité du formulaire
+            // soumis, jamais de ses champs.
+            $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
+
+            // Un seul formulaire d'archivage par ligne : l'action
+            // (archiver pour un projet actif, déarchiver pour un projet
+            // archivé) est déduite de l'identité du formulaire soumis et de
+            // l'état du projet, le bouton s'adapte au statut.
+            $forms[$id]['toggle'] = $factory
+                ->createNamedBuilder('projet_' . $id . '_toggle', FormType::class, null, $options)
+                ->getForm();
+
+            // La suppression exige une confirmation explicite : le
+            // formulaire vit dans la modale Bootstrap « Supprimer ? » du
+            // template, dont le bouton « Supprimer » soumet le POST
+            // (cascade complète — option B, décision groupe 25/09).
+            $forms[$id]['supprimer'] = $factory
+                ->createNamedBuilder('projet_' . $id . '_supprimer', FormType::class, null, $options)
+                ->getForm();
+        }
+
+        foreach ($forms as $formsLigne) {
+            foreach ($formsLigne as $form) {
+                $form->handleRequest($request);
+            }
+        }
+
+        foreach ($forms as $id => $formsLigne) {
+            foreach ($formsLigne as $type => $form) {
+                if (!$form->isSubmitted() || !$form->isValid()) {
+                    continue;
+                }
+
+                // L'action est déduite de l'identité du formulaire soumis
+                // (clé de la ligne : toggle / supprimer), jamais d'un champ
+                // contrôlé par le client : un champ « action » forgé est
+                // ignoré et ne peut pas déclencher une autre action que
+                // celle du formulaire effectivement soumis. La cible est
+                // résolue à l'action par la clé $id du formulaire.
+                $cible = $projetRepository->find($id);
+
+                // POST périmé (projet supprimé entre le rendu et la
+                // soumission) : rien à exécuter — ignoré silencieusement
+                // (pas d'action, pas de redirection, pas d'erreur).
+                if (null === $cible) {
+                    continue;
+                }
+
+                $nomAvant = $cible->getNom();
+                $action = match ($type) {
+                    'toggle' => $cible->isArchive() ? 'dearchiver' : 'archiver',
+                    'supprimer' => 'supprimer',
+                };
+
+                $tachesSupprimees = 0;
+                match ($action) {
+                    'archiver' => $adminProjectService->archiver($cible),
+                    'dearchiver' => $adminProjectService->dearchiver($cible),
+                    'supprimer' => $tachesSupprimees = $adminProjectService->supprimer($cible),
+                };
+
+                $this->addFlash('success', match ($action) {
+                    'archiver' => sprintf('Le projet %s a été archivé.', $nomAvant),
+                    'dearchiver' => sprintf('Le projet %s a été déarchivé.', $nomAvant),
+                    'supprimer' => match ($tachesSupprimees) {
+                        0 => sprintf('Le projet %s a été supprimé.', $nomAvant),
+                        1 => sprintf('Le projet %s a été supprimé, ainsi que sa tâche.', $nomAvant),
+                        default => sprintf('Le projet %s a été supprimé, ainsi que ses %d tâches.', $nomAvant, $tachesSupprimees),
+                    },
+                });
+
+                return $this->redirectToRoute('app_admin_projects');
+            }
+        }
+
+        return $this->render('admin/projects.html.twig', [
+            'projets' => $projets,
+            'forms' => $this->formViews($forms),
+        ]);
     }
 
     /**
