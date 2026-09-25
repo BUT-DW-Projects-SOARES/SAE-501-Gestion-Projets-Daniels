@@ -365,7 +365,7 @@ final class AdminController extends AbstractController
             // contrôlé par le client.
             try {
                 match ($nom) {
-                    'config_mail' => $config->setValues($this->valeursConnexionSmtp($form)),
+                    'config_mail' => $config->setValues($this->valeursMail($form)),
                     'config_mail_test' => $config->sendTestEmail((string) $this->getUser()->getUserIdentifier()),
                     'config_security' => $config->setValues([
                         // Le bloc est validé avant la moindre écriture :
@@ -424,7 +424,7 @@ final class AdminController extends AbstractController
      *
      * @return array<string, string>
      */
-    private function valeursConnexionSmtp(FormInterface $form): array
+    private function valeursMail(FormInterface $form): array
     {
         $valeurs = [
             AdminConfigService::CLE_MAIL_FROM => (string) $form->get('mail_from')->getData(),

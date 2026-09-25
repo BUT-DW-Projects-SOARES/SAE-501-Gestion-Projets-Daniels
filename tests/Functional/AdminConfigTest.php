@@ -231,6 +231,23 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame(Utilisateur::ROLE_MEMBRE, $this->configService()->effectiveDefaultRegisterRole());
     }
 
+    public function testThemeIsNeverOutOfListEvenWithAForgedBaseRow(): void
+    {
+        // Ligne forgée directement en base : le thème effectif retombe sur
+        // « clair » (jamais une valeur hors liste clair/sombre), et le
+        // sélecteur de /admin/config porte bien ce mode.
+        $em = $this->entityManager();
+        $em->persist((new Parametre())->setCle(AdminConfigService::CLE_THEME)->setValeur('neon'));
+        $em->flush();
+
+        $this->assertSame('clair', $this->configService()->effectiveTheme());
+
+        $crawler = $this->client->request('GET', '/admin/config');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(1, $crawler->filter('#admin-config-theme option[selected]')->count());
+        $this->assertSame('clair', $crawler->filter('#admin-config-theme option[selected]')->attr('value'));
+    }
+
     public function testSaveMailFromPersistsAndInvalidValueIsRefused(): void
     {
         // Enregistrement valide : PRG + flash + ligne upsertée.
@@ -581,11 +598,12 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('envoi désactivé', $service('null://null')->maskedMailerDsn());
     }
 
-    // --- v2 : connexion SMTP + apparence --------------------------------
+    // --- v2 : connexion SMTP ----------------------------------------------
 
     /**
-     * Connexion SMTP (SAVE_SMTP) : les 4 réglages sont persistés d'un bloc
-     * par le formulaire e-mail unifié (un seul enregistrement), le mot de
+     * Connexion SMTP (SAVE_SMTP) : les 6 réglages du formulaire e-mail
+     * unifié (expéditeur, serveur, port, utilisateur, accueil, signature)
+     * sont persistés d'un bloc (un seul enregistrement), le mot de
      * passe reste un secret write-only (« •••• » est sa seule vue, jamais
      * pré-rempli ni ré-écrit dans le HTML) et la connexion est réellement
      * celle utilisée à l'envoi (le transport effectif est le SMTP
@@ -751,6 +769,8 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('2526', $this->valeurParametre('mail_port'));
         $this->assertSame('secret-smtp-789', $this->valeurParametre('mail_password'));
     }
+
+    // --- v3 : apparence (couleur + logo) + thème clair/sombre -----------
 
     /**
      * Apparence (SAVE_APPEARANCE, regroupée) : persistée puis appliquée —

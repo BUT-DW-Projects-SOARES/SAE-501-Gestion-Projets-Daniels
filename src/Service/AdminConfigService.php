@@ -399,10 +399,12 @@ final class AdminConfigService
     }
 
     /**
-     * Thème de l'application effectif : « theme » en base, sinon « clair »
-     * (le mode actuel : coquille sombre + composants Bootstrap clairs).
+     * Thème de l'application effectif : « theme » en base, sinon « clair ».
+     * Deux modes réels : « clair » = fond clair + texte sombre + composants
+     * Bootstrap clairs ; « sombre » = fond sombre + texte clair + composants
+     * sombres (le layout pose data-bs-theme sur <body>).
      * Jamais une valeur hors liste (repli sur « clair » si la base en
-     * contient une) : appliqué à toute l'app (layout) et à l'e-mail.
+     * contient une) : appliqué aux pages de l'app (layout).
      */
     public function effectiveTheme(): string
     {
