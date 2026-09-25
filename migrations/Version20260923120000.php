@@ -15,11 +15,12 @@ use Doctrine\Migrations\AbstractMigration;
  * son hash argon2id est statique (généré une seule fois, compatible avec le
  * hasher « auto » de `config/packages/security.yaml`).
  *
- * Chaque insertion est conditionnée par l'absence de l'adresse e-mail : la
- * commande `app:seed-users` peut avoir déjà créé ces comptes (base de
- * développement notamment), et l'index unique sur `email` bloquerait un
- * INSERT simple. La commande reste utile pour mettre à jour mot de passe et
- * rôles existants.
+ * INSERT IGNORE : si le compte existe déjà (index unique sur `email`, ex.
+ * créé par la commande `app:seed-users` en amont), l'insertion est
+ * silencieusement ignorée. Un addSql (et non un executeStatement ad hoc)
+ * est correctement simulé par `migrate --dry-run` et inclus par
+ * `--write-sql` (corrigé le 25/09/2026 : le dry-run insérait quand même
+ * les comptes, le write-sql les omettait).
  */
 final class Version20260923120000 extends AbstractMigration
 {
@@ -43,33 +44,16 @@ final class Version20260923120000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        $connection = $this->connection;
-
         foreach (self::ACCOUNTS as $account) {
-            // fetchOne() renvoie false (pas null) quand aucune ligne n'est trouvée :
-            // on n'insère que si le compte n'existe pas encore.
-            $exists = $connection->fetchOne(
-                'SELECT 1 FROM utilisateur WHERE email = ?',
-                [$account['email']],
-            );
-
-            // Compte déjà présent (commande `app:seed-users` exécutée en amont) :
-            // rien à faire, l'index unique sur email ne sera pas violé.
-            if (false !== $exists) {
-                continue;
-            }
-
-            $connection->executeStatement(
-                'INSERT INTO utilisateur (email, mot_de_passe, nom, prenom, roles, date_inscription)
-                 VALUES (?, ?, ?, ?, ?, NOW())',
-                [
-                    $account['email'],
-                    self::PASSWORD_HASH,
-                    $account['nom'],
-                    $account['prenom'],
-                    json_encode($account['roles'], JSON_THROW_ON_ERROR),
-                ],
-            );
+            $this->addSql(sprintf(
+                "INSERT IGNORE INTO utilisateur (email, mot_de_passe, nom, prenom, roles, date_inscription)
+                 VALUES ('%s', '%s', '%s', '%s', '%s', NOW())",
+                $account['email'],
+                self::PASSWORD_HASH,
+                $account['nom'],
+                $account['prenom'],
+                json_encode($account['roles'], JSON_THROW_ON_ERROR),
+            ));
         }
     }
 

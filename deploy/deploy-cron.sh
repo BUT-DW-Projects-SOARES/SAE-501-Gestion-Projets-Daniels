@@ -241,7 +241,11 @@ DEPLOY_ANNOUNCED=1
     #    URLs hachées de l'asset-mapper renvoient 404 (l'asset-mapper ne sert
     #    que virtuellement en dev). Les fichiers sortent dans public/assets/
     #    et sont copiés dans le docroot par le rsync de l'étape 5.
-    composer install --no-dev --no-interaction --quiet
+    #    Pas de --quiet : incident du 25/09 — un cache:clear qui échouait
+    #    (variable d'env MAILER_DSN manquante en prod) restait invisible dans
+    #    deploy.log à cause de ce flag, le déploiement a tourné en échec 15 h
+    #    sans qu'on voie l'erreur.
+    composer install --no-dev --no-interaction
     php bin/console cache:clear --env=prod
     php bin/console asset-map:compile --env=prod --no-interaction
     if [ -n "$(ls migrations/*.php 2>/dev/null)" ]; then

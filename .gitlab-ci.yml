@@ -35,6 +35,24 @@ test:
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-progress
   script:
+    - |
+      # Garde des variables d'env : chaque %env(VAR)% référencé dans config/
+      # doit être défini dans un des .env commités (.env, .env.test, .env.dev).
+      # Incident du 25/09 : MAILER_DSN ajouté au code (mailer.yaml) mais absent
+      # du .env de production → cache:clear cassé EN DÉPLOIEMENT, pipeline rouge
+      # détecté seulement après. Cette garde bloque le merge si un nouveau
+      # %env()% apparaît sans sa définition. NB : elle ne couvre PAS le .env de
+      # production (fichier serveur, hors repo) — toute NOUVELLE variable d'env
+      # doit aussi être ajoutée manuellement à app-sae501/.env sur le Plesk.
+      missing=""
+      for var in $(grep -rhoE 'env\([A-Z0-9_]+\)' config/ | sed -E 's/env\(([A-Z0-9_]+)\)/\1/' | sort -u); do
+        grep -hqsE "^[[:space:]]*${var}=" .env .env.test .env.dev || missing="$missing $var"
+      done
+      if [ -n "$missing" ]; then
+        echo "ERREUR : variable(s) d'env référencée(s) dans config/ mais non définie(s) dans .env/.env.test/.env.dev :$missing"
+        echo "Rappel : à ajouter dans les .env commités ET dans le .env de production (app-sae501/.env, serveur Plesk)."
+        exit 1
+      fi
     - php bin/console doctrine:database:create --if-not-exists
     - |
       # Le dossier migrations/ existe en CI grâce à son .gitignore, mais sans
@@ -139,6 +157,13 @@ deploy:
 #      tag de version deploy-<sha8> dans le dépôt ; le token d'API vit sur le
 #      serveur (app-sae501/.gitlab-token, hors repo) ; le .env de production
 #      (hors repo) est conservé ; l'historique est dans app-sae501/deploy.log.
+#
+#   ⚠ CHECKLIST : le .env de production (app-sae501/.env) n'est JAMAIS
+#      synchronisé (exclu du rsync — OWASP §4d) : toute NOUVELLE variable d'env
+#      référencée dans config/ (ex. MAILER_DSN, APP_MAIL_FROM) doit être ajoutée
+#      MANUELLEMENT dans ce .env serveur. La garde du job « test » bloque le
+#      merge si une variable manque des .env commités, mais ne voit pas le
+#      .env serveur — c'est l'étape manuelle qui manque.
 #
 # Le pipeline contient donc le job de test puis le job deploy, qui NE DÉPLOIE
 # PAS : il attend que le serveur ait confirmé le déploiement (enregistrement

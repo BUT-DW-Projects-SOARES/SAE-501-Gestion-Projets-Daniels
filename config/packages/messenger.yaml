@@ -1,7 +1,9 @@
 framework:
     messenger:
-        failure_transport: failed
-
+        # Pas de failure_transport / transport « failed » (cf 25/09/2026) :
+        # les e-mails partent en synchrone (sync://, cf .env) ; un transport
+        # d'échec doctrine:// ferait créer la table messenger_messages par la
+        # prochaine `make:migration` — inutile en prod comme en CI.
         transports:
             # https://symfony.com/doc/current/messenger.html#transport-configuration
             async:
@@ -9,7 +11,6 @@ framework:
                 retry_strategy:
                     max_retries: 3
                     multiplier: 2
-            failed: 'doctrine://default?queue_name=failed'
             # sync: 'sync://'
 
         default_bus: messenger.bus.default
