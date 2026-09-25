@@ -5,4 +5,124 @@
 
 {% block admin_body %}
     <h1>Gestion des projets</h1>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="card admin-card h-100">
+                <div class="card-header fw-semibold">Tous les projets</div>
+                <div class="card-body">
+                    {% if projets|length == 0 %}
+                        <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle admin-projects-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Projet</th>
+                                        <th scope="col">Créateur</th>
+                                        <th scope="col" class="text-center">Membres</th>
+                                        <th scope="col">Progression</th>
+                                        <th scope="col">Début</th>
+                                        <th scope="col">Fin prévue</th>
+                                        <th scope="col">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for projet in projets %}
+                                        {% set id = projet.id %}
+                                        <tr class="admin-project-row" id="admin-project-{{ id }}">
+                                            <td>
+                                                {{ projet.nom }}
+                                                {% if projet.archive %}
+                                                    <span class="badge text-bg-warning admin-project-archived">Archivé</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="admin-project-creator">{{ projet.createur }}</td>
+                                            <td class="text-center admin-project-members">{{ projet.nbMembres }}</td>
+                                            <td>
+                                                {% if projet.totalTaches == 0 %}
+                                                    <span class="admin-project-progress">—</span>
+                                                {% else %}
+                                                    <div class="progress admin-project-progress-bar" role="progressbar" aria-label="Progression des tâches du projet" aria-valuenow="{{ projet.progression }}" aria-valuemin="0" aria-valuemax="100" style="height: 1.5rem;">
+                                                        <div class="progress-bar bg-success" style="width: {{ projet.progression }}%;">
+                                                            <span class="admin-project-progress-label">{{ projet.tachesTerminees }}/{{ projet.totalTaches }}</span>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}
+                                            </td>
+                                            <td class="admin-project-debut">{{ projet.dateDebut ? projet.dateDebut|date('d/m/Y') : '—' }}</td>
+                                            <td class="admin-project-fin">{{ projet.dateFinPrevue ? projet.dateFinPrevue|date('d/m/Y') : '—' }}</td>
+                                            <td class="admin-project-actions">
+                                                {# Ordre : Archiver/Déarchiver → Supprimer (tout à droite, ouvre
+                                                   la modale de confirmation). #}
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <form action="{{ path('app_admin_projects') }}" method="post" class="admin-project-toggle-form m-0" id="admin-project-{{ id }}-toggle">
+                                                        {{ form_widget(forms[id].toggle._csrf_token) }}
+                                                        {% if projet.archive %}
+                                                            <button type="submit" class="btn btn-sm btn-outline-success admin-project-unarchive-btn">Déarchiver</button>
+                                                        {% else %}
+                                                            <button type="submit" class="btn btn-sm btn-outline-warning admin-project-archive-btn">Archiver</button>
+                                                        {% endif %}
+                                                    </form>
+
+                                                    <button type="button" class="btn btn-sm btn-outline-danger admin-project-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
+                                                </div>
+
+                                                {# Erreurs des 2 formulaires de la ligne (token CSRF
+                                                   invalide) — le seul type d'erreur possible ici : un
+                                                   POST périmé (ligne supprimée entre le rendu et la
+                                                   soumission) est ignoré silencieusement. #}
+                                                {% for formLigne in [forms[id].toggle, forms[id].supprimer] %}
+                                                    {% for error in formLigne.vars.errors %}
+                                                        <div class="alert alert-danger py-1 admin-project-action-error" role="alert">{{ error.message }}</div>
+                                                    {% endfor %}
+                                                    {% for champ in formLigne.children %}
+                                                        {% for error in champ.vars.errors %}
+                                                            <div class="alert alert-danger py-1 admin-project-action-error" role="alert">{{ error.message }}</div>
+                                                        {% endfor %}
+                                                    {% endfor %}
+                                                {% endfor %}
+
+                                                {# Modale de confirmation de la suppression (Bootstrap 5 natif,
+                                                   data-bs-* — pas de JS maison) : « Supprimer ? » + « Non »
+                                                   (ferme) / « Supprimer le projet » (soumet le POST). Le
+                                                   formulaire de suppression vit dedans. L'option B (décision
+                                                   groupe 25/09) est rappelée : le projet part avec ses tâches. #}
+                                                <div class="modal fade admin-project-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog modal-dialog-centered">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title">Supprimer ?</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                {% if projet.totalTaches == 0 %}
+                                                                    <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong> ? Cette action est irréversible.</p>
+                                                                {% elseif projet.totalTaches == 1 %}
+                                                                    <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que sa tâche ? Cette action est irréversible.</p>
+                                                                {% else %}
+                                                                    <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que ses {{ projet.totalTaches }} tâches ? Cette action est irréversible.</p>
+                                                                {% endif %}
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-sm btn-secondary admin-project-delete-cancel" data-bs-dismiss="modal">Non</button>
+                                                                <form action="{{ path('app_admin_projects') }}" method="post" class="admin-project-delete-form m-0" id="admin-project-{{ id }}-delete">
+                                                                    {{ form_widget(forms[id].supprimer._csrf_token) }}
+                                                                    <button type="submit" class="btn btn-sm btn-outline-danger admin-project-delete-confirm">Supprimer le projet</button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

@@ -56,9 +56,13 @@ final class AdminDashboardService
      * repository, normalisés (entiers, libellé du créateur, progression en
      * pourcentage — 0 % si le projet n'a aucune tâche, sans division).
      *
+     * Exposé (spec-admin-projects) : la page /admin/projects réutilise la
+     * même liste et le même calcul de progression — source unique, pas de
+     * deuxième implémentation.
+     *
      * @return list<array<string, mixed>>
      */
-    private function buildProjets(): array
+    public function buildProjets(): array
     {
         $lignes = $this->projets->findWithProgression(self::COLONNE_TERMINEES);
 
