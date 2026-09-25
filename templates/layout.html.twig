@@ -1,4 +1,14 @@
 <!DOCTYPE html>
+{# Thème de l'application (spec-admin-config) : réglage global « theme » de
+   /admin/config (platform_theme() — défaut « clair ») ; le mode « sombre »
+   pose data-bs-theme="dark" (attribut natif Bootstrap 5) sur <body> — et
+   non sur <html> : les mises à jour de page Turbo remplacent <body>,
+   l'attribut de la nouvelle réponse est donc conservé (sur <html> il
+   aurait été jeté, forçant un reload manuel après chaque navigation ou
+   enregistrement). Bootstrap applique le thème à l'élément porteur et à
+   ses descendants : les composants Bootstrap passent en sombre, et les
+   variables « page » / « surface » de app.css suivent (bloc
+   « [data-bs-theme="dark"] »). #}
 <html lang="fr">
 	<head>
 		<meta charset="UTF-8">
@@ -15,8 +25,9 @@
         {# Apparence (spec-admin-config) : la couleur principale vient de
            /admin/config (platform_color()) et pilote le thème des
            formulaires via la variable CSS « --couleur-principale » (et les
-           liens Bootstrap). Déclarée après les CSS CDN pour les
-           surcharger. #}
+           liens Bootstrap) ; elle compose avec le mode clair/sombre posé
+           par l'attribut data-bs-theme de <body> (platform_theme()).
+           Déclarée après les CSS CDN pour les surcharger. #}
         <style>
             :root {
                 --couleur-principale: {{ platform_color() }};
@@ -34,7 +45,7 @@
 		{% endblock %}
 	</head>
 
-	<body class="app-shell">
+	<body class="app-shell" data-bs-theme="{{ platform_theme() == 'sombre' ? 'dark' : 'light' }}">
 		{% for label, messages in app.flashes %}
 			{% for message in messages %}
 				<div class="alert alert-{{ label }} flash-message" role="alert">
