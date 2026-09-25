@@ -1,5 +1,5 @@
 -- ============================================================================
--- Schéma SAE 501 — Gestion de projets collaboratifs (15 tables)
+-- Schéma SAE 501 — Gestion de projets collaboratifs (16 tables)
 --
 -- Copie SQL des migrations de migrations/ :
 --   Version20260915120000 (socle)        : utilisateur, projet, membre_projet,
@@ -9,13 +9,23 @@
 --                                          dependance_tache, commentaire,
 --                                          piece_jointe, preference_notification,
 --                                          historique_activite
+--   Version20260923120000 (données)      : comptes de démo (INSERT, non repris ici)
+--   Version20260924090000 (bonus)        : CHECK anti-auto-dépendance
+--                                          (dependance_tache)
+--   Version20260924120000 (admin)        : utilisateur.bloque + token de
+--                                          réinitialisation du mot de passe
+--   Version20260924150000 (admin)        : parametre (clé/valeur)
+--   Version20260924154500 (inscription)  : utilisateur — validation du compte
+--                                          par e-mail
+--
+-- 16 tables, 26 clés étrangères, 1 contrainte CHECK (vérifié sur MariaDB 10.11).
 --
 -- Source de vérité = les migrations : en production, c'est
 -- `doctrine:migrations:migrate` (pipé dans deploy-cron.sh) qui crée le schéma.
 -- Ce fichier sert à la revue du groupe et à la vérification manuelle
 -- (phpMyAdmin). Ne pas l'exécuter « en plus » des migrations.
 --
--- Généré le 2026-09-22 — MariaDB (utf8mb4).
+-- Généré le 2026-09-22, mis à jour le 2026-09-25 — MariaDB (utf8mb4).
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -242,3 +252,51 @@ ALTER TABLE piece_jointe ADD CONSTRAINT fk_piece_jointe_auteur FOREIGN KEY (id_a
 ALTER TABLE preference_notification ADD CONSTRAINT fk_preference_notification_utilisateur FOREIGN KEY (id_utilisateur) REFERENCES utilisateur (id) ON DELETE CASCADE;
 ALTER TABLE historique_activite ADD CONSTRAINT fk_historique_projet FOREIGN KEY (id_projet) REFERENCES projet (id) ON DELETE CASCADE;
 ALTER TABLE historique_activite ADD CONSTRAINT fk_historique_utilisateur FOREIGN KEY (id_utilisateur) REFERENCES utilisateur (id);
+
+-- ----------------------------------------------------------------------------
+-- Version20260923120000 — Comptes de démonstration
+--
+-- Migration de données (INSERT des 3 comptes de démo si l'e-mail est absent) :
+-- pas de changement de structure, non reprise ici.
+-- ----------------------------------------------------------------------------
+
+-- ----------------------------------------------------------------------------
+-- Version20260924090000 — Bonus : une tâche ne peut pas dépendre d'elle-même
+-- ----------------------------------------------------------------------------
+
+ALTER TABLE dependance_tache ADD CONSTRAINT chk_dependance_tache CHECK (id_tache <> id_tache_dependance);
+
+-- ----------------------------------------------------------------------------
+-- Version20260924120000 — Admin : blocage + réinitialisation du mot de passe
+-- ----------------------------------------------------------------------------
+
+ALTER TABLE utilisateur
+    ADD COLUMN bloque TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN token_reinitialisation VARCHAR(64) DEFAULT NULL,
+    ADD COLUMN date_reinitialisation_expiration DATETIME DEFAULT NULL;
+
+-- ----------------------------------------------------------------------------
+-- Version20260924150000 — Admin : paramètres de l'application (clé/valeur)
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE parametre (
+    id INT AUTO_INCREMENT NOT NULL,
+    cle VARCHAR(64) NOT NULL,
+    valeur VARCHAR(512) NOT NULL,
+    UNIQUE INDEX uniq_parametre_cle (cle),
+    PRIMARY KEY(id)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
+
+-- ----------------------------------------------------------------------------
+-- Version20260924154500 — Inscription : validation du compte par e-mail
+--
+-- valide DEFAULT 1 : les comptes existants (démo, déjà inscrits) restent
+-- valides ; les nouvelles inscriptions sont créées avec valide = 0.
+-- ----------------------------------------------------------------------------
+
+ALTER TABLE utilisateur
+    ADD COLUMN valide TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN date_validation DATETIME DEFAULT NULL,
+    ADD COLUMN token_validation VARCHAR(64) DEFAULT NULL,
+    ADD COLUMN date_validation_expiration DATETIME DEFAULT NULL,
+    ADD COLUMN date_dernier_renvoi DATETIME DEFAULT NULL;
