@@ -17,6 +17,18 @@ stages:
 variables:
   APP_ENV: test
 
+# ---------------------------------------------------------------------------
+# Job temporaire de diagnostic — test de connexion runner -> serveurs.
+# Branch ci-connectivity-check uniquement. A supprimer apres le test.
+# ---------------------------------------------------------------------------
+runner-connectivity:
+  stage: test
+  image: python:3.11
+  script:
+    - python3 deploy/connectivity-test.py
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "ci-connectivity-check"'
+
 test:
   stage: test
   image: php:8.3-cli          # aligné sur le PHP local (8.3.33) ; composer.json exige >= 8.2
