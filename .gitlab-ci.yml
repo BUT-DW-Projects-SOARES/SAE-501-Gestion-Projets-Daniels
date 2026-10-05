@@ -2,10 +2,11 @@
 # Instance cible : GitLab Unistra (auto-hébergé).
 #
 # Runner : vérifié le 21/09 — le runner partagé Unistra (Kubernetes) tourne.
-# Déploiement Plesk : via webhook GitLab + cron serveur (voir la section
-# « Déploiement » plus bas) — le token du webhook vit sur le serveur
-# (app-sae501/.deploy-secret), jamais dans ce fichier. La seule variable de
-# projet est GITLAB_DEPLOY_TOKEN (usage : job deploy, cf. section ci-dessous).
+# Déploiement Plesk : CI/CD CLASSIQUE — le job « deploy » (stage deploy, après
+# le job test) rsync le code du commit vers le serveur, puis exécute le build
+# en SSH (composer / cache / assets / migrations / docroot) — cf section
+# « Déploiement » plus bas. La clé SSH est la variable de projet PLESK_SSH_KEY
+# (Protected, jamais dans ce fichier).
 #
 # Le fichier vit dans chaque dépôt d'application (Daniels, Florian, Main) et arrive
 # dans Main via les merge requests.
@@ -16,18 +17,6 @@ stages:
 
 variables:
   APP_ENV: test
-
-# ---------------------------------------------------------------------------
-# Job temporaire de diagnostic — test de connexion runner -> serveurs.
-# Branch ci-connectivity-check uniquement. A supprimer apres le test.
-# ---------------------------------------------------------------------------
-runner-connectivity:
-  stage: test
-  image: python:3.11
-  script:
-    - python3 deploy/connectivity-test.py
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "ci-connectivity-check"'
 
 test:
   stage: test
@@ -49,7 +38,7 @@ test:
   script:
     - |
       # Garde des variables d'env : chaque %env(VAR)% référencé dans config/
-      # doit être défini dans un des .env commités (.env, .env.test, .env.dev).
+      # doit être défini dans l'un des .env commités (.env, .env.test, .env.dev).
       # Incident du 25/09 : MAILER_DSN ajouté au code (mailer.yaml) mais absent
       # du .env de production → cache:clear cassé EN DÉPLOIEMENT, pipeline rouge
       # détecté seulement après. Cette garde bloque le merge si un nouveau
@@ -80,95 +69,69 @@ test:
     - if: '$CI_COMMIT_BRANCH == "main"'                    # et la branche main
 
 # ---------------------------------------------------------------------------
-# Job « deploy » — Miroir de l'état de production, pas un exécuteur.
+# Job « deploy » — DÉPLOIEMENT CLASSIQUE (runner → SSH).
 #
-# Le runner ne déploie PAS (pare-feu, cf plus bas) : le serveur fait le
-# déploiement (webhook → cron → deploy-cron.sh) et signale son statut à
-# GitLab (API Deployments, enregistrement par commit). Ce job attend donc
-# simplement que l'enregistrement du commit passe « success » (job vert) ou
-# « failed » (job rouge), avec un timeout de 10 minutes.
+# Exécuté APRÈS le job test (stage deploy) : GitLab n'enclenche ce job que si
+# « test » est vert → le job test est la porte CI (remplace l'ancien contrôle
+# API que faisait le script serveur). Le job ne tourne que sur la main du dépôt
+# Main (59576) : sur un fork il n'existe pas du tout.
 #
-# Pas de boucle vicieuse : la porte du script serveur (deploy-cron.sh) vérifie
-# le job « test » du pipeline, pas le pipeline entier — le pipeline ne peut en
-# effet pas être vert avant ce job, et ce job attend le déploiement.
+# Chaîne :
+#   1. le runner rsync le code du commit vers app-sae501/ (HORS du docroot —
+#      OWASP §4d : vendor/, .env, config/ jamais servables), en préservant les
+#      fichiers d'état du serveur (var/, .env, .deployed-sha, scripts cron) ;
+#   2. le runner exécute en SSH deploy.sh (copie opérationne, rafraîchie à
+#      chaque déploiement) : composer / cache:clear / asset-map:compile /
+#      migrations (conditionnelles) / rsync public→docroot / front controller ;
+#   3. traçabilité : le pipeline (job vert = déployé, rouge = non déployé) +
+#      .deployed-sha sur le serveur.
+# ---------------------------------------------------------------------------
 deploy:
   stage: deploy
-  image: php:8.3-cli
+  image: debian:bookworm
+  variables:
+    SSH_HOST: "87.98.128.228"
+    REMOTE_APP: "/var/www/vhosts/soares.etu.mmi-unistra.fr/app-sae501"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq openssh-client rsync ca-certificates
+    - printf '%s\n' "$PLESK_SSH_KEY" | tr -d '\r' > /tmp/deploy_key
+    - chmod 600 /tmp/deploy_key
+    - ssh-keyscan -H "$SSH_HOST" > /tmp/known_hosts
   script:
     - |
       set -e
-      sha="$CI_COMMIT_SHA"
-      seen="none"
-      for i in $(seq 1 60); do   # 60 x 10 s = timeout 10 min
-        st="$(DEPLOY_SHA="$sha" php -r '
-            $ctx = stream_context_create(["http" => [
-                "header"  => "Authorization: Bearer " . getenv("GITLAB_DEPLOY_TOKEN") . "\r\n",
-                "timeout" => 15,
-            ]]);
-            $j = @file_get_contents("https://git.unistra.fr/api/v4/projects/59576/deployments?per_page=50", false, $ctx);
-            $d = json_decode((string) $j, true);
-            if (is_array($d)) {
-                foreach ($d as $x) {
-                    if (($x["sha"] ?? null) === getenv("DEPLOY_SHA")) {
-                        echo $x["status"];
-                        exit(0);
-                    }
-                }
-            }
-            echo "none";
-        ')"
-        seen="$st"
-        case "$st" in
-            success) echo "Déploiement confirmé : enregistrement GitLab success pour ${sha:0:8}." ; exit 0 ;;
-            failed)  echo "Déploiement en échec : enregistrement GitLab failed pour ${sha:0:8}." ; exit 1 ;;
-        esac
-        if [ $((i % 6)) -eq 0 ]; then
-          echo "Déploiement toujours en attente (tentative $i/60, dernier état vu : $seen)"
-        fi
-        sleep 10
-      done
-      if [ "$seen" = "none" ]; then
-        echo "Timeout (10 min) : aucun enregistrement de déploiement pour ce commit — le cycle serveur (webhook + cron Plesk) ne l'a pas confirmé. Vérifier le cron et le webhook du projet Main, puis relire app-sae501/deploy.log sur le serveur."
-      else
-        echo "Timeout (10 min) : déploiement vu (dernier état : « $seen ») mais jamais passé success."
-      fi
-      exit 1
+      SSH_OPTS="-i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/tmp/known_hosts -o BatchMode=yes -o ConnectTimeout=20"
+      echo "=== deploiement $CI_COMMIT_SHA (runner -> SSH) ==="
+      # 1. rsync du code (préserve l'état du serveur, cf excludes)
+      rsync -az --partial -e "ssh $SSH_OPTS" --delete \
+        --exclude var/ --exclude .env --exclude .git \
+        --exclude .deploy-queue --exclude .deployed-sha --exclude .deploy-secret \
+        --exclude .deploy-id --exclude .gitlab-token --exclude deploy.log --exclude .deploy-lock \
+        --exclude /deploy.sh --exclude /purge-cron.sh --exclude /deploy-cron.sh \
+        ./ "soares@$SSH_HOST:$REMOTE_APP/"
+      # 2. rafraîchit les copies opérationne + exécute le build sur le serveur
+      ssh $SSH_OPTS "soares@$SSH_HOST" "cd $REMOTE_APP && cp deploy/deploy.sh deploy.sh.new && mv deploy.sh.new deploy.sh && cp deploy/purge-cron.sh purge-cron.sh.new && mv purge-cron.sh.new purge-cron.sh && ./deploy.sh $CI_COMMIT_SHA"
+      echo "=== deploiement termine ==="
   rules:
-    # Sur la main du dépôt Main UNIQUEMENT (59576). Sans le contrôle de projet,
-    # le job s'exécuterait aussi sur la main d'un fork, où il attendrait en
-    # vain 10 min un déploiement qui n'aura jamais lieu (le CD ne déclenche
-    # que sur les push vers le dépôt Main) : ici le job n'existe pas du tout.
+    # Sur la main du dépôt Main UNIQUEMENT (59576) : sans le contrôle de projet,
+    # le job s'exécuterait aussi sur la main d'un fork.
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PROJECT_ID == "59576"'
 
 # ---------------------------------------------------------------------------
 # Déploiement vers Plesk MMI — https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/
 #
-# Le déploiement est fait par le SERVEUR lui-même, et non par le runner GitLab :
-# le pare-feu bloque le réseau des runners (IP publique 185.155.92.207) vers
-# le serveur Plesk, ports 22 ET 443 inclus (diagnostics CI du 21/09), alors que
-# le serveur parvient à atteindre git.unistra.fr.
+# CI/CD CLASSIQUE : c'est le RUNNER GitLab qui fait le déploiement (pas le
+# serveur). Le pare-feu bloque le 443 des runners, mais PAS le 22 : vérifié le
+# 05/10 par un job de diagnostic (poignée de main SSH réelle depuis le runner —
+# le serveur accepte la clé, compte soares@87.98.128.228).
 #
 # Chaîne de déploiement (CD) :
-#   1. push vers main du dépôt Main  →  webhook GitLab (Push events, configuré
-#      dans Settings → Webhooks du projet Main) ;
-#   2. le webhook appelle deploy/deploy.php (dans le docroot) : token partagé
-#      vérifié en temps constant, SHA validé, mise en file dans
-#      app-sae501/.deploy-queue — réponse immédiate ;
-#   3. le cron Plesk (toutes les minutes) exécute la copie opérationne
-#      app-sae501/deploy-cron.sh (source : deploy/deploy-cron.sh, auto-mise à
-#      jour à chaque déploiement). Il ne s'enclenche que si le JOB CI « test »
-#      du commit est VERT (vérifié via l'API GitLab — le job deploy attend le
-#      déploiement, il ne peut pas servir de porte) : test rouge → abandon +
-#      statut « failed » signalé à GitLab. Puis : téléchargement de l'archive
-#      du commit via l'API GitLab (repo public), re-synchronisation de
-#      app-sae501 (HORS du docroot — OWASP §4d : vendor/, .env, config/ jamais
-#      servables) et du docroot (public/ + front controller), puis composer /
-#      cache:clear / migrate (conditionnel). Enfin, le statut de prod est
-#      signalé à GitLab (API Deployments) : visible dans l'UI (Operations →
-#      Deployments, environnement production), chaque déploiement portant un
-#      tag de version deploy-<sha8> dans le dépôt ; le token d'API vit sur le
-#      serveur (app-sae501/.gitlab-token, hors repo) ; le .env de production
-#      (hors repo) est conservé ; l'historique est dans app-sae501/deploy.log.
+#   1. push vers main du dépôt Main  →  pipeline GitLab :
+#        - job « test » (phpunit + migrations sur base éphémère) : porte CI ;
+#        - job « deploy » (si test vert) : rsync du code vers app-sae501/, puis
+#          SSH pour composer / cache / assets / migrations / docroot.
+#   2. Pas de file, pas de webhook, pas de polling : c'est le pipeline qui
+#      déploie. Job vert = déployé, rouge = non déployé.
 #
 #   ⚠ CHECKLIST : le .env de production (app-sae501/.env) n'est JAMAIS
 #      synchronisé (exclu du rsync — OWASP §4d) : toute NOUVELLE variable d'env
@@ -177,9 +140,6 @@ deploy:
 #      merge si une variable manque des .env commités, mais ne voit pas le
 #      .env serveur — c'est l'étape manuelle qui manque.
 #
-# Le pipeline contient donc le job de test puis le job deploy, qui NE DÉPLOIE
-# PAS : il attend que le serveur ait confirmé le déploiement (enregistrement
-# success via l'API Deployments, variable projet GITLAB_DEPLOY_TOKEN) et
-# reflète cet état dans le pipeline (vert/rouge). Le déclencheur du
-# déploiement reste le webhook.
+# Le cron Plesk ne sert plus qu'à la purge quotidienne des comptes non validés
+# (purge-cron.sh, 03:15) — indépendant du déploiement.
 # ---------------------------------------------------------------------------
