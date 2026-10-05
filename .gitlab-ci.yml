@@ -105,9 +105,8 @@ deploy:
       # 1. rsync du code (préserve l'état du serveur, cf excludes)
       rsync -az --partial -e "ssh $SSH_OPTS" --delete \
         --exclude var/ --exclude .env --exclude .git \
-        --exclude .deploy-queue --exclude .deployed-sha --exclude .deploy-secret \
-        --exclude .deploy-id --exclude .gitlab-token --exclude deploy.log --exclude .deploy-lock \
-        --exclude /deploy.sh --exclude /purge-cron.sh --exclude /deploy-cron.sh \
+        --exclude .deployed-sha --exclude deploy.log \
+        --exclude /deploy.sh --exclude /purge-cron.sh \
         ./ "soares@$SSH_HOST:$REMOTE_APP/"
       # 2. rafraîchit les copies opérationne + exécute le build sur le serveur
       ssh $SSH_OPTS "soares@$SSH_HOST" "cd $REMOTE_APP && cp deploy/deploy.sh deploy.sh.new && chmod +x deploy.sh.new && mv deploy.sh.new deploy.sh && cp deploy/purge-cron.sh purge-cron.sh.new && mv purge-cron.sh.new purge-cron.sh && bash deploy.sh $CI_COMMIT_SHA"

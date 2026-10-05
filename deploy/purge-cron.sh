@@ -15,7 +15,7 @@
 # la COPIE OPÉRATIONNELLE vit à la racine de app-sae501/ (purge-cron.sh),
 # hors du docroot ; la version sous git (deploy/purge-cron.sh) est la source
 # de vérité et la copie opérationnelle est installée à chaque déploiement
-# (deploy/deploy-cron.sh, étape 3bis) :
+# (job CI « deploy », étape 2) :
 #   15 3 * * * /var/www/vhosts/soares.etu.mmi-unistra.fr/app-sae501/purge-cron.sh
 #
 # La journalisation rejoint purge.log (à côté de deploy.log).

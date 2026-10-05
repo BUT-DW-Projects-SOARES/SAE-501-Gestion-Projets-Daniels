@@ -21,7 +21,8 @@
 -- 16 tables, 26 clés étrangères, 1 contrainte CHECK (vérifié sur MariaDB 10.11).
 --
 -- Source de vérité = les migrations : en production, c'est
--- `doctrine:migrations:migrate` (pipé dans deploy-cron.sh) qui crée le schéma.
+-- `doctrine:migrations:migrate` (exécuté par deploy.sh lors du déploiement
+-- CI/CD) qui crée le schéma.
 -- Ce fichier sert à la revue du groupe et à la vérification manuelle
 -- (phpMyAdmin). Ne pas l'exécuter « en plus » des migrations.
 --

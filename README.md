@@ -175,7 +175,7 @@ GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'127.0.0.1';
 
 Le schéma (15 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
 
-> En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (`deploy-cron.sh`) exécute `doctrine:migrations:migrate` dès qu'une migration est commitée. L'application est accessible sur <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/>.
+> En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (job CI « deploy » → `deploy.sh`) exécute `doctrine:migrations:migrate` à chaque déploiement. L'application est accessible sur <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/>.
 
 ## Comptes de démonstration
 
