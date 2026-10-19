@@ -1185,3 +1185,9 @@ footer {
         align-items: flex-start;
     }
 }
+
+/* Toasts flash : en bas de page centrés, juste au-dessus du footer (~60px de haut). */
+.toast-container {
+    bottom: 90px;
+    z-index: 1080;
+}

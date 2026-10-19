@@ -1,12 +1,6 @@
 <!DOCTYPE html>
-{# Thème de l'application : réglage global "theme" de /admin/config
-   (platform_theme(), défaut "clair"). Le mode sombre pose
-   data-bs-theme="dark" sur <body> (attribut natif Bootstrap 5) et non sur
-   <html> : Turbo remplace <body>, l'attribut de la nouvelle réponse est
-   donc conservé (sur <html> il aurait été jeté, forçant un reload manuel
-   après chaque navigation ou enregistrement). Les composants Bootstrap
-   passent en sombre et les variables "page" / "surface" de app.css
-   suivent (bloc [data-bs-theme="dark"]). #}
+{# Thème : le mode sombre pose data-bs-theme="dark" sur <body> et non sur <html>,
+   car Turbo remplace <body> (sur <html> l'attribut serait jeté et forcerait un reload). #}
 <html lang="fr">
 	<head>
 		<meta charset="UTF-8">
@@ -20,11 +14,8 @@
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css">
 
-        {# Apparence : la couleur principale vient de /admin/config
-           (platform_color()) et pilote le thème des formulaires via la
-           variable CSS "--couleur-principale" (et les liens Bootstrap), en
-           composition avec le mode clair/sombre de data-bs-theme. Déclarée
-           après les CSS CDN pour les surcharger. #}
+        {# Apparence : la couleur principale vient de /admin/config (platform_color()) et pilote
+           la variable CSS "--couleur-principale", déclarée après les CSS CDN pour les surcharger. #}
         <style>
             :root {
                 --couleur-principale: {{ platform_color() }};
@@ -43,13 +34,6 @@
 	</head>
 
 	<body class="app-shell" data-bs-theme="{{ platform_theme() == 'sombre' ? 'dark' : 'light' }}">
-		{% for label, messages in app.flashes %}
-			{% for message in messages %}
-				<div class="alert alert-{{ label }} flash-message" role="alert">
-					{{ message }}
-				</div>
-			{% endfor %}
-		{% endfor %}
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>
@@ -113,5 +97,28 @@
 				<a href="{{ path('app_site_mentions') }}">Mentions légales</a>
 			</div>
 		</footer>
+
+		{% set flash_messages = app.flashes %}
+		{% if flash_messages is not empty %}
+		{# Pas de bottom-0 ici : l'utility Bootstrap est en !important et empcherait le bottom de app.css. #}
+		<div class="toast-container position-fixed start-50 translate-middle-x p-3" aria-live="polite" aria-atomic="true">
+			{% for label, messages in flash_messages %}
+			{% for message in messages %}
+			<div class="toast flash-message text-bg-{{ label }}" role="status" data-bs-autohide="true" data-bs-delay="5000">
+				<div class="d-flex">
+					<div class="toast-body">{{ message }}</div>
+					<button type="button" class="btn-close me-1 m-auto{% if label != 'warning' %} btn-close-white{% endif %}" data-bs-dismiss="toast" aria-label="Fermer"></button>
+				</div>
+			</div>
+			{% endfor %}
+			{% endfor %}
+		</div>
+		<script>
+			// Le data API de Bootstrap ne montre pas les toasts tout seul : on les affiche a l'arrivee de la page.
+			document.querySelectorAll('.toast.flash-message').forEach(function (toast) {
+				new bootstrap.Toast(toast).show();
+			});
+		</script>
+		{% endif %}
 	</body>
 	</html>
