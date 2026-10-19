@@ -10,8 +10,10 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Relations possédées uniquement. La tâche est rattachée à un projet par sa
  * colonne (« id_colonne » NOT NULL, « colonne.id_projet » NOT NULL : une
- * tâche a toujours un projet) ; le sprint est optionnel et le responsable
- * peut avoir été supprimé (FK « ON DELETE SET NULL »).
+ * tâche a toujours un projet) ; le sprint et le responsable sont optionnels
+ * (la FK responsable est restrictive : un compte référencé n'est jamais
+ * supprimé physiquement — suppression = anonymisation RGPD ; seuls les
+ * comptes non validés expirés sont purgés).
  */
 #[ORM\Entity(repositoryClass: TacheRepository::class)]
 #[ORM\Table(name: 'tache')]
@@ -60,9 +62,11 @@ class Tache
     #[ORM\JoinColumn(name: 'id_colonne', referencedColumnName: 'id', nullable: false)]
     private Colonne $colonne;
 
-    // FK « ON DELETE SET NULL » : NULL si le responsable a été supprimé.
+    // FK restrictive : NULL = tâche jamais assignée (un compte référencé
+    // n'est jamais supprimé physiquement — la suppression est une
+    // anonymisation RGPD).
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'id_responsable', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'id_responsable', referencedColumnName: 'id', nullable: true)]
     private ?Utilisateur $responsable = null;
 
     #[ORM\ManyToOne]

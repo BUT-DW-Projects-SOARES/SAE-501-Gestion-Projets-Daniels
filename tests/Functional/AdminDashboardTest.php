@@ -293,7 +293,6 @@ final class AdminDashboardTest extends WebTestCase
         $this->admin = $this->refind($this->admin);
 
         $chef = $this->createUser('Omar', 'Retard'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
-        $supprime = $this->createUser('Selin', 'Retard'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
 
         $projet = $this->createProjet('Fixtures Retards '.$this->runId, $this->admin);
         $aFaire = $this->createColonne($projet, 'A faire', 1);
@@ -304,17 +303,13 @@ final class AdminDashboardTest extends WebTestCase
         $this->createTache($aFaire, 'Tache en retard '.$this->runId, $this->admin, $chef, $echeance);
         // Échéance passée mais dans « Terminés » : jamais « en retard ».
         $this->createTache($terminees, 'Tache finie '.$this->runId, $this->admin, $chef, new \DateTimeImmutable('-29 days'));
-        // En retard sans responsable : le compte est supprimé (FK ON DELETE SET NULL).
-        $this->createTache($aFaire, 'Tache orpheline '.$this->runId, $this->admin, $supprime, new \DateTimeImmutable('-31 days'));
+        // En retard sans responsable (jamais assignée — « Responsable : — ») :
+        // plus de suppression physique d'un compte dans le test — impossible
+        // de toute façon (les FK vers « utilisateur » sont restrictives, la
+        // suppression d'un compte est une anonymisation RGPD).
+        $this->createTache($aFaire, 'Tache orpheline '.$this->runId, $this->admin, null, new \DateTimeImmutable('-31 days'));
         // Sans échéance (NULL) : jamais « en retard ».
         $this->createTache($aFaire, 'Tache sans echeance '.$this->runId, $this->admin, $chef, null);
-
-        $em = $this->entityManager();
-        $em->createQuery('DELETE FROM App\Entity\Utilisateur u WHERE u.id = :id')
-            ->setParameter('id', $supprime->getId())
-            ->execute();
-        $em->clear();
-        $this->fixtureIds['utilisateurs'] = array_values(array_diff($this->fixtureIds['utilisateurs'], [$supprime->getId()]));
 
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();

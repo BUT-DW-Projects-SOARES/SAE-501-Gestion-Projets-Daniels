@@ -105,10 +105,13 @@ final class ValidationCompteTest extends WebTestCase
         $this->assertSame($token, $user->getTokenValidation());
         $this->assertNull($user->getDateDernierRenvoi());
 
-        // DateInterval::format('%s') ne rend que la composante secondes
-        // (0-59), pas la durée totale : la différence en secondes se
-        // calcule sur les timestamps (assertions en delta).
-        $duree = $user->getDateValidationExpiration()->getTimestamp() - $user->getDateInscription()->getTimestamp();
+        // La différence en secondes se calcule sur les heures « murales »
+        // stockées en base (naives) : on réinterprète chaque date en UTC
+        // avant de les comparer pour que le delta reste stable même si la
+        // fenêtre traverse un changement d'heure (ex. le passage à
+        // l'heure d'hiver du 2026-10-25 pour Europe/Berlin : un delta en
+        // horloges absolues ferait apparaître 14 j + 1 h au lieu de 14 j).
+        $duree = $this->dureeMurale($user->getDateInscription(), $user->getDateValidationExpiration());
         $this->assertGreaterThan(14 * 86400 - 120, $duree, 'Le délai de validation par défaut est trop court.');
         $this->assertLessThan(14 * 86400 + 120, $duree, 'Le délai de validation par défaut est trop long.');
 
@@ -132,7 +135,7 @@ final class ValidationCompteTest extends WebTestCase
         ['user' => $user] = $this->register('Deux', 'Jours');
 
         $user = $this->refind($user);
-        $duree = $user->getDateValidationExpiration()->getTimestamp() - $user->getDateInscription()->getTimestamp();
+        $duree = $this->dureeMurale($user->getDateInscription(), $user->getDateValidationExpiration());
         $this->assertGreaterThan(2 * 86400 - 120, $duree, 'Le délai paramétré est trop court.');
         $this->assertLessThan(2 * 86400 + 120, $duree, 'Le délai paramétré est trop long.');
     }
@@ -478,6 +481,21 @@ final class ValidationCompteTest extends WebTestCase
         $user = $this->refind($user);
         $user->setDateDernierRenvoi(new \DateTimeImmutable($relative));
         $this->entityManager()->flush();
+    }
+
+    /**
+     * Durée en secondes entre deux dates stockées en heures « murales »
+     * naives (DATETIME sans fuseau) : chaque date est réinterprétée en UTC
+     * avant comparaison — le delta reste alors insensible aux changements
+     * d'heure traversés par la fenêtre (un delta en horloges absolues
+     * « dériverait » d'une heure si la fenêtre traversait le passage à
+     * l'heure d'hiver/été de la machine de test).
+     */
+    private function dureeMurale(\DateTimeInterface $debut, \DateTimeInterface $fin): int
+    {
+        $utc = fn (\DateTimeInterface $d): int => (new \DateTimeImmutable($d->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')))->getTimestamp();
+
+        return $utc($fin) - $utc($debut);
     }
 
     private function entityManager(): EntityManagerInterface

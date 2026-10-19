@@ -56,8 +56,9 @@ class TacheRepository extends ServiceEntityRepository
     /**
      * Top des tâches en retard : les plus en retard d'abord (échéance la
      * plus ancienne, égalité tranchée par l'identifiant), projet et
-     * responsable inclus (le responsable peut être NULL si le compte a été
-     * supprimé — jointure gauche).
+     * responsable inclus (le responsable peut être NULL : tâche jamais
+     * assignée — la « suppression » d'un compte est une anonymisation qui
+     * conserve la ligne, jamais un DELETE — jointure gauche).
      *
      * @return list<array<string, mixed>>
      */

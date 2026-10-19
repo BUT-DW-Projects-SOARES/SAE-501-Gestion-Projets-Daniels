@@ -3,9 +3,11 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Colonne;
+use App\Entity\MembreProjet;
 use App\Entity\Projet;
 use App\Entity\Tache;
 use App\Entity\Utilisateur;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
@@ -59,6 +61,19 @@ final class AdminUsersTest extends WebTestCase
         'utilisateurs' => [],
     ];
 
+    /**
+     * Lignes insérées en SQL brut (tables sans entité ORM), nettoyées en
+     * tearDown AVANT les suppressions DQL — les FK vers « utilisateur »
+     * sont restrictives : une ligne référente résiduelle bloquerait le
+     * nettoyage du compte.
+     *
+     * @var array<string, list<int>>
+     */
+    private array $fixtureRawRows = [
+        'notification' => [],
+        'preference_notification' => [],
+    ];
+
     protected function setUp(): void
     {
         self::ensureKernelShutdown();
@@ -79,6 +94,15 @@ final class AdminUsersTest extends WebTestCase
     protected function tearDown(): void
     {
         $em = $this->entityManager();
+
+        // Lignes brutes (tables sans entité ORM) d'abord : elles référencent
+        // les utilisateurs, supprimés en dernier (FK restrictives).
+        foreach ($this->fixtureRawRows['notification'] as $id) {
+            $em->getConnection()->executeStatement('DELETE FROM notification WHERE id = ?', [$id]);
+        }
+        foreach ($this->fixtureRawRows['preference_notification'] as $id) {
+            $em->getConnection()->executeStatement('DELETE FROM preference_notification WHERE id = ?', [$id]);
+        }
 
         // Ordre FK : taches → colonnes → sprints → projets (membre_projet
         // en cascade) → utilisateurs. Les comptes anonymisés conservent leur
@@ -285,6 +309,63 @@ final class AdminUsersTest extends WebTestCase
         // L'admin est reconnecté pour la suite.
         $this->login($this->admin->getEmail(), self::PASSWORD);
         $this->admin = $this->refind($this->admin);
+    }
+
+    public function testPhysicalDeletionOfAReferencedUserIsRefusedByRestrictiveForeignKey(): void
+    {
+        // La suppression physique d'un compte référencé est refusée par les
+        // 4 FK restrictives (aucune clause ON DELETE, migration
+        // Version20261019120000) : une ligne référente par FK, chacune en
+        // isolation — le refus vient bien de la FK testée, et la ligne
+        // compte subsiste (un compte référencé n'est jamais supprimé
+        // physiquement : la « suppression » est une anonymisation RGPD).
+        // 1) tache.id_responsable
+        $user = $this->createUser('RefFk', 'Tache'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createTache(
+            $this->createColonne($this->createProjet('Fixtures FK Tache '.$this->runId, $this->admin), 'A faire', 1),
+            'Tache ref fk '.$this->runId,
+            $this->admin,
+            $user,
+        );
+        $this->assertSuppressionRefusee($user, 'tache.id_responsable');
+
+        // 2) membre_projet.id_utilisateur
+        $user = $this->createUser('RefFk', 'Membre'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($user, $this->createProjet('Fixtures FK Membre '.$this->runId, $this->admin));
+        $this->assertSuppressionRefusee($user, 'membre_projet.id_utilisateur');
+
+        // 3) notification.id_utilisateur (table sans entité — SQL brut)
+        $user = $this->createUser('RefFk', 'Notif'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->insertNotification($user->getId());
+        $this->assertSuppressionRefusee($user, 'notification.id_utilisateur');
+
+        // 4) preference_notification.id_utilisateur (table sans entité — SQL brut)
+        $user = $this->createUser('RefFk', 'Pref'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->insertPreferenceNotification($user->getId());
+        $this->assertSuppressionRefusee($user, 'preference_notification.id_utilisateur');
+    }
+
+    /**
+     * La suppression physique du compte (DELETE DQL) est refusée par la FK
+     * restrictive nommée — et la ligne compte subsiste (compte en SQL brut :
+     * l'entité est encore gérée par l'EntityManager, un find() ne prouverait
+     * pas l'existence en base).
+     */
+    private function assertSuppressionRefusee(Utilisateur $user, string $fk): void
+    {
+        try {
+            $this->entityManager()->createQuery('DELETE FROM App\Entity\Utilisateur u WHERE u.id = :id')
+                ->setParameter('id', $user->getId())
+                ->execute();
+            $this->fail(sprintf('La suppression physique du compte a réussi malgré la FK restrictive %s.', $fk));
+        } catch (ForeignKeyConstraintViolationException) {
+            // Refus attendu : la ligne référente bloque le DELETE.
+        }
+
+        $this->assertSame(1, (int) $this->entityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM utilisateur WHERE id = ?',
+            [$user->getId()],
+        ), sprintf('La ligne compte a disparu malgré le refus de la FK %s.', $fk));
     }
 
     /**
@@ -770,6 +851,47 @@ final class AdminUsersTest extends WebTestCase
         $this->fixtureIds['taches'][] = $tache->getId();
 
         return $tache;
+    }
+
+    private function createMembreProjet(Utilisateur $utilisateur, Projet $projet): MembreProjet
+    {
+        $em = $this->entityManager();
+
+        $membre = new MembreProjet();
+        $membre->setUtilisateur($utilisateur);
+        $membre->setProjet($projet);
+        $membre->setDateAjout(new \DateTimeImmutable());
+        $em->persist($membre);
+        $em->flush();
+
+        return $membre;
+    }
+
+    // --- Fixtures SQL brut (tables sans entité ORM) ------------------------
+
+    private function insertNotification(int $utilisateurId): void
+    {
+        $connection = $this->entityManager()->getConnection();
+        $connection->insert('notification', [
+            'id_utilisateur' => $utilisateurId,
+            'type' => 'mention',
+            'contenu' => 'Notification fixture '.$this->runId,
+            'lue' => 0,
+            'date_creation' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ]);
+        $this->fixtureRawRows['notification'][] = (int) $connection->lastInsertId();
+    }
+
+    private function insertPreferenceNotification(int $utilisateurId): void
+    {
+        $connection = $this->entityManager()->getConnection();
+        $connection->insert('preference_notification', [
+            'id_utilisateur' => $utilisateurId,
+            'type_evenement' => 't_affectee',
+            'canal' => 'les_deux',
+            'actif' => 1,
+        ]);
+        $this->fixtureRawRows['preference_notification'][] = (int) $connection->lastInsertId();
     }
 
     /**

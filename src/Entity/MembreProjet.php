@@ -10,9 +10,10 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Clé primaire composite (id_utilisateur, id_projet) : pas de génération
  * d'identifiant, les deux colonnes de clé sont des identifiants existants.
- * Le mapping porte les FK de la migration commitée (NOT NULL, ON DELETE
- * CASCADE) en associations ManyToOne : c'est ce qui évite au diff de les
- * supprimer, et l'utilisateur / le projet sont navigables depuis l'entité.
+ * Le mapping porte les FK de la migration commitée (NOT NULL ; « id_projet »
+ * en ON DELETE CASCADE, « id_utilisateur » restrictive) en associations
+ * ManyToOne : c'est ce qui évite au diff de les supprimer, et
+ * l'utilisateur / le projet sont navigables depuis l'entité.
  */
 #[ORM\Entity(repositoryClass: MembreProjetRepository::class)]
 #[ORM\Table(name: 'membre_projet')]
@@ -20,15 +21,15 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_membre_projet_utilisateur', columns: ['id_utilisateur'])]
 class MembreProjet
 {
-    // FK « ON DELETE CASCADE » : le mapping est l'image de la migration
-    // commitée. Le cascade ne joue qu'en cas de suppression physique de la
-    // ligne référencée (ex. suppression du projet) ; la « suppression »
-    // d'un utilisateur est une anonymisation (RGPD) — la ligne utilisateur
-    // n'est jamais physiquement supprimée, donc la ligne membre_projet
-    // subsiste, pointant vers le compte anonymisé.
+    // FK restrictive (pas de clause ON DELETE) : le mapping est l'image de
+    // la migration commitée. La « suppression » d'un utilisateur est une
+    // anonymisation (RGPD) — un compte référencé n'est jamais supprimé
+    // physiquement (seuls les comptes non validés expirés sont purgés),
+    // donc la ligne membre_projet subsiste, pointant vers le compte
+    // anonymisé (le cascade vers le projet reste en base).
     #[ORM\Id]
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'id_utilisateur', referencedColumnName: 'id', nullable: false)]
     private Utilisateur $utilisateur;
 
     #[ORM\Id]

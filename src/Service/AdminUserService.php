@@ -20,11 +20,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * passe via le lien du token.
  *
  * Anonymisation (suppression RGPD) : la ligne « utilisateur » est
- * conservée — la suppression physique est bloquée par les FK createur
- * RESTRICT (projet.id_createur, tache.id_createur ; cf. docblock
- * d'anonymiser()) ; e-mail unique non réutilisable, nom générique, mot
- * de passe haché aléatoire inutilisable, rôles vidés et compte bloqué
- * (double verrou au login).
+ * conservée — toutes les FK vers « utilisateur » sont restrictives
+ * (suppression physique bloquée en base ; cf. docblock d'anonymiser()) ;
+ * e-mail unique non réutilisable, nom générique, mot de passe haché
+ * aléatoire inutilisable, rôles vidés et compte bloqué (double verrou au
+ * login).
  */
 final class AdminUserService
 {
@@ -82,10 +82,12 @@ final class AdminUserService
 
     /**
      * « Suppression » d'un compte = anonymisation RGPD : la ligne est
-     * conservée — la suppression physique est bloquée par les FK createur
-     * RESTRICT (projet.id_createur, tache.id_createur ; à l'inverse,
-     * tache.id_responsable est ON DELETE SET NULL et membre_projet /
-     * notification / préférence ON DELETE CASCADE) — mais n'est plus
+     * conservée — toutes les FK vers « utilisateur » sont restrictives
+     * (aucune clause ON DELETE : les FK createur l'étaient déjà depuis la
+     * migration du socle, les 4 restantes — memberships,
+     * tache.id_responsable, notifications, préférences — depuis la
+     * migration Version20261019120000), la suppression physique est donc
+     * bloquée en base — mais le compte n'est plus
      * identifiable ni connectable : e-mail unique non réutilisable
      * « supprime-{id}-{8 hex}@sae501.local » (le domaine .local est hors
      * scope des inscriptions réelles), nom générique, mot de passe haché
