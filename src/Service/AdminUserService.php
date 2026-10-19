@@ -168,7 +168,7 @@ final class AdminUserService
         try {
             $this->mailer->send(
                 (new TemplatedEmail())
-                    ->subject('Réinitialisation de votre mot de passe — SAE501')
+                    ->subject('Réinitialisation de votre mot de passe (SAE501)')
                     ->from($this->config->effectiveMailFrom())
                     ->to($user->getEmail())
                     ->textTemplate('emails/reset_password.txt.twig')

@@ -5,7 +5,7 @@
 
 {% block admin_body %}
     <h1>Gestion des utilisateurs</h1>
-    <p class="page-subtitle">Gestion des comptes : blocage, anonymisation, réinitialisation de mot de passe.</p>
+    <p class="page-subtitle">Gestion des comptes: blocage, anonymisation, réinitialisation de mot de passe.</p>
 
     <div class="row g-3">
         <div class="col-12">
@@ -51,7 +51,7 @@
                                                 {% if utilisateur.bloque %}
                                                     <span class="badge text-bg-danger admin-user-bloque">Bloqué</span>
                                                 {% else %}
-                                                    <span class="text-muted">—</span>
+                                                    <span class="text-muted"></span>
                                                 {% endif %}
                                             </td>
                                             <td class="admin-user-actions">
@@ -102,7 +102,7 @@
                                                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                                 </div>
                                                                 <div class="modal-body">
-                                                                    <p class="mb-0">Supprimer le compte <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong> ? Cette action est irréversible : le compte est anonymisé (RGPD) et ne pourra plus se connecter.</p>
+                                                                    <p class="mb-0">Supprimer le compte <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong> ? Cette action est irréversible: le compte est anonymisé (RGPD) et ne pourra plus se connecter.</p>
                                                                 </div>
                                                                 <div class="modal-footer">
                                                                     <button type="button" class="btn btn-sm btn-secondary admin-user-delete-cancel" data-bs-dismiss="modal">Non</button>
@@ -115,7 +115,7 @@
                                                         </div>
                                                     </div>
                                                 {% else %}
-                                                    <span class="text-muted">—</span>
+                                                    <span class="text-muted"></span>
                                                 {% endif %}
                                             </td>
                                         </tr>

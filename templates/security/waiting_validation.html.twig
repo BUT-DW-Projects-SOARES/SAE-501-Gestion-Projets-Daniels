@@ -14,7 +14,7 @@
 				<p class="login-subtitle">Un e-mail de validation a été envoyé à <strong>{{ user.email }}</strong>. Cliquez sur le lien qu'il contient pour activer votre compte.</p>
 
 				{% if user.dateValidationExpiration %}
-					<p class="validation-expiration">Validez votre compte avant le {{ user.dateValidationExpiration|date('d/m/Y à H:i') }} — passé ce délai, le compte sera supprimé et il faudra vous réinscrire.</p>
+					<p class="validation-expiration">Validez votre compte avant le {{ user.dateValidationExpiration|date('d/m/Y à H:i') }}: passé ce délai, le compte sera supprimé et il faudra vous réinscrire.</p>
 				{% endif %}
 
 				<form action="{{ path('app_security_resend_validation') }}" method="post" novalidate>

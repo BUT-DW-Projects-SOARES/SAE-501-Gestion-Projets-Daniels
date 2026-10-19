@@ -43,7 +43,7 @@ final class PurgeComptesNonValidesCommand extends Command
         if ((bool) $input->getOption('dry-run')) {
             $emails = $connection->fetchFirstColumn('SELECT email FROM utilisateur WHERE '.self::CONDITION.' ORDER BY id');
 
-            $io->writeln(sprintf('%d compte(s) non validé(s) expiré(s) seraient supprimés (dry-run : rien n\'est supprimé).', count($emails)));
+            $io->writeln(sprintf('%d compte(s) non validé(s) expiré(s) seraient supprimés (dry-run: rien n\'est supprimé).', count($emails)));
 
             foreach ($emails as $email) {
                 $io->writeln(sprintf(' - %s', (string) $email));

@@ -4,7 +4,7 @@
 
 {% block admin_body %}
     <h1>Configuration</h1>
-    <p class="page-subtitle">Réglages de la plateforme : thème, apparence, validation des comptes.</p>
+    <p class="page-subtitle">Réglages de la plateforme: thème, apparence, validation des comptes.</p>
 
     <div class="row g-3">
         <div class="col-12 col-lg-6">
@@ -24,7 +24,7 @@
                         <div class="mb-3">
                             <label for="admin-config-mail-from" class="form-label">Adresse d'expédition</label>
                             <input type="email" class="form-control" id="admin-config-mail-from" name="config_mail[mail_from]" value="{{ forms.config_mail.mail_from.vars.value }}">
-                            <div class="form-text">Expéditeur des e-mails de l'application (en-tête « From » + enveloppe SMTP).</div>
+                            <div class="form-text">Expéditeur des e-mails de l'application (en-tête "From" + enveloppe SMTP).</div>
                         </div>
 
                         <p class="text-muted mb-1">Connexion SMTP</p>
@@ -35,7 +35,7 @@
                         <div class="mb-3">
                             <label for="admin-config-mail-port" class="form-label">Port</label>
                             <input type="number" min="1" max="65535" class="form-control" id="admin-config-mail-port" name="config_mail[mail_port]" value="{{ forms.config_mail.mail_port.vars.value }}">
-                            <div class="form-text">Entre 1 et 65535 — 465 pour le TLS implicite, 587 pour le STARTTLS.</div>
+                            <div class="form-text">Entre 1 et 65535: 465 pour le TLS implicite, 587 pour le STARTTLS.</div>
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-mail-user" class="form-label">Utilisateur</label>
@@ -45,7 +45,7 @@
                         <div class="mb-3">
                             <label for="admin-config-mail-password" class="form-label">Mot de passe</label>
                             <input type="password" class="form-control" id="admin-config-mail-password" name="config_mail[mail_password]" value="" autocomplete="new-password" placeholder="{{ mdpMasque }}">
-                            <div class="form-text admin-config-mail-password-hint">Mot de passe enregistré : {{ mdpMasque }} — un secret jamais affiché ; laissez vide pour le conserver.</div>
+                            <div class="form-text admin-config-mail-password-hint">Mot de passe enregistré: {{ mdpMasque }} (un secret jamais affiché, laissez vide pour le conserver).</div>
                         </div>
 
                         <div class="mb-3">
@@ -68,7 +68,7 @@
 
                     <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-mail-test-form" id="admin-config-mail-test-form">
                         {{ form_widget(forms.config_mail_test._csrf_token) }}
-                        <p class="text-muted">Un e-mail de test part uniquement vers votre compte ({{ emailAdmin }}) : pas de destination libre.</p>
+                        <p class="text-muted">Un e-mail de test part uniquement vers votre compte ({{ emailAdmin }}): pas de destination libre.</p>
                         {% for error in forms.config_mail_test.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
@@ -95,7 +95,7 @@
                                 <option value="ROLE_MEMBRE" {{ forms.config_security.default_register_role.vars.value == 'ROLE_MEMBRE' ? 'selected' : '' }}>Membre</option>
                                 <option value="ROLE_CHEF_PROJET" {{ forms.config_security.default_register_role.vars.value == 'ROLE_CHEF_PROJET' ? 'selected' : '' }}>Chef de projet</option>
                             </select>
-                            <div class="form-text">Membre ou chef de projet seulement — le rôle admin ne s'obtient pas à l'inscription.</div>
+                            <div class="form-text">Membre ou chef de projet seulement: le rôle admin ne s'obtient pas à l'inscription.</div>
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-validation-delai" class="form-label">Délai de validation du compte (jours)</label>
@@ -105,14 +105,14 @@
                         <div class="mb-3">
                             <label for="admin-config-validation-cooldown" class="form-label">Délai entre deux renvois (secondes)</label>
                             <input type="number" min="10" max="3600" class="form-control" id="admin-config-validation-cooldown" name="config_security[validation_renvoi_cooldown]" value="{{ forms.config_security.validation_renvoi_cooldown.vars.value }}">
-                            <div class="form-text">Anti-spam du bouton « Renvoyer » (10 à 3600 s, défaut 60).</div>
+                            <div class="form-text">Anti-spam du bouton "Renvoyer" (10 à 3600 s, défaut 60).</div>
                         </div>
                         {% for error in forms.config_security.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
                         <button type="submit" class="btn btn-primary admin-config-security-save">Enregistrer</button>
                     </form>
-                    <p class="text-muted mt-3 mb-0">Ces réglages s'appliquent aux prochaines inscriptions et réinitialisations : aucun compte existant n'est modifié.</p>
+                    <p class="text-muted mt-3 mb-0">Ces réglages s'appliquent aux prochaines inscriptions et réinitialisations: aucun compte existant n'est modifié.</p>
                 </div>
             </div>
         </div>
@@ -156,12 +156,12 @@
                         <div class="mb-3">
                             <label for="admin-config-couleur" class="form-label">Couleur principale</label>
                             <input type="color" class="form-control form-control-color" id="admin-config-couleur" name="config_appearance[mail_couleur]" value="{{ forms.config_appearance.mail_couleur.vars.value }}">
-                            <div class="form-text">Couleur hexadécimale (#rrggbb) — boutons, liens et accents des champs, en-tête de l'e-mail.</div>
+                            <div class="form-text">Couleur hexadécimale (#rrggbb): boutons, liens et accents des champs, en-tête de l'e-mail.</div>
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-logo" class="form-label">Logo</label>
                             <input type="text" class="form-control" id="admin-config-logo" name="config_appearance[mail_logo]" value="{{ forms.config_appearance.mail_logo.vars.value }}">
-                            <div class="form-text">URL ou chemin d'asset — barre du haut et en-tête de l'e-mail.</div>
+                            <div class="form-text">URL ou chemin d'asset: barre du haut et en-tête de l'e-mail.</div>
                         </div>
                         {% for error in forms.config_appearance.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>

@@ -127,7 +127,7 @@ final class AdminUsersTest extends WebTestCase
             $this->assertStringContainsString($user->getPrenom().' '.$user->getNom(), $ligne->filter('.admin-user-name')->text());
             $this->assertSame($user->getEmail(), $ligne->filter('.admin-user-email')->text());
             $this->assertSame($user->getDateInscription()->format('d/m/Y'), $ligne->filter('.admin-user-date')->text());
-            $this->assertStringContainsString('—', $ligne->filter('.admin-user-status')->text());
+            $this->assertSame('', $ligne->filter('.admin-user-status')->text());
             $this->assertSame(0, $ligne->filter('.admin-user-bloque')->count());
             $this->assertSame(1, $ligne->filter('form.admin-user-toggle-form')->count());
             $this->assertSame(1, $ligne->filter('form.admin-user-delete-form')->count());
@@ -355,7 +355,7 @@ final class AdminUsersTest extends WebTestCase
         self::assertEmailCount(1);
         $mail = self::getMailerMessage(0);
         self::assertEmailAddressContains($mail, 'to', $emailAttendu);
-        self::assertEmailSubjectContains($mail, 'Réinitialisation de votre mot de passe — SAE501');
+        self::assertEmailSubjectContains($mail, 'Réinitialisation de votre mot de passe (SAE501)');
         // Expéditeur : la boîte de l'application (paramètre "app.mail_from").
         self::assertEmailHeaderSame($mail, 'From', 'sae501-gestion@soares.etu.mmi-unistra.fr');
         $this->assertTrue(
@@ -530,7 +530,7 @@ final class AdminUsersTest extends WebTestCase
             }
         }
 
-        $this->fail(sprintf('Aucune ligne du tableau ne porte l\'e-mail « %s ».', $email));
+        $this->fail(sprintf('Aucune ligne du tableau ne porte l\'e-mail "%s".', $email));
     }
 
     private function rowPosition(Crawler $crawler, string $email): int
@@ -542,7 +542,7 @@ final class AdminUsersTest extends WebTestCase
             }
         }
 
-        $this->fail(sprintf('Aucune ligne du tableau ne porte l\'e-mail « %s ».', $email));
+        $this->fail(sprintf('Aucune ligne du tableau ne porte l\'e-mail "%s".', $email));
     }
 
     /**
@@ -765,7 +765,7 @@ final class AdminUsersTest extends WebTestCase
             ->setParameter('titre', $titre)
             ->getSingleScalarResult();
 
-        $this->assertNotNull($ids, sprintf('La tâche « %s » n\'existe plus.', $titre));
+        $this->assertNotNull($ids, sprintf('La tâche "%s" n\'existe plus.', $titre));
 
         return (int) $ids;
     }

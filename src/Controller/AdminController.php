@@ -104,9 +104,9 @@ final class AdminController extends AbstractController
                 }
 
                 $this->addFlash('success', match ($action) {
-                    'bloquer' => sprintf('Le compte %s a été bloqué : les connexions de ce compte sont refusées.', $emailAvant),
+                    'bloquer' => sprintf('Le compte %s a été bloqué: les connexions de ce compte sont refusées.', $emailAvant),
                     'debloquer' => sprintf('Le compte %s a été débloqué.', $emailAvant),
-                    'supprimer' => sprintf('Le compte %s a été supprimé (anonymisation) : plus aucune connexion possible.', $emailAvant),
+                    'supprimer' => sprintf('Le compte %s a été supprimé (anonymisation): plus aucune connexion possible.', $emailAvant),
                     'reinitialiser' => sprintf("L'e-mail de réinitialisation a été envoyé à %s.", $emailAvant),
                 });
 
@@ -292,9 +292,9 @@ final class AdminController extends AbstractController
             }
 
             $this->addFlash('success', match ($nom) {
-                'config_mail' => "L'expédition des e-mails a été enregistrée : adresse, connexion SMTP, accueil et signature.",
+                'config_mail' => "L'expédition des e-mails a été enregistrée: adresse, connexion SMTP, accueil et signature.",
                 'config_mail_test' => sprintf("L'e-mail de test a été envoyé à %s.", $this->getUser()->getUserIdentifier()),
-                'config_security' => 'Les réglages de sécurité ont été enregistrés : ils s\'appliquent aux prochaines inscriptions et réinitialisations.',
+                'config_security' => 'Les réglages de sécurité ont été enregistrés: ils s\'appliquent aux prochaines inscriptions et réinitialisations.',
                 'config_general' => 'Le nom de la plateforme a été enregistré.',
                 'config_appearance' => "Le thème de la plateforme a été enregistré.",
             });

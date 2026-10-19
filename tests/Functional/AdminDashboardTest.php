@@ -147,7 +147,7 @@ final class AdminDashboardTest extends WebTestCase
 
         $lignesVides = $this->projectRows($crawler, 'Fixtures Sans Taches '.$this->runId);
         $this->assertCount(1, $lignesVides);
-        $this->assertSame('—', $lignesVides[0]->filter('.admin-project-progress')->text());
+        $this->assertSame('', $lignesVides[0]->filter('.admin-project-progress')->text());
         $this->assertSame('0', $lignesVides[0]->filter('.admin-project-members')->text());
 
         // Ordre date_creation DESC, id DESC : "Sans Taches" (créé en second) précède "Dashboard".
@@ -271,7 +271,7 @@ final class AdminDashboardTest extends WebTestCase
         $orpheline = $crawler->filter('tr.admin-overdue-task')->reduce(
             fn (Crawler $row): bool => str_contains($row->text(), 'Tache orpheline '.$this->runId),
         )->first();
-        $this->assertSame('—', $orpheline->filter('td')->eq(2)->text());
+        $this->assertSame('', $orpheline->filter('td')->eq(2)->text());
 
         $this->assertStringNotContainsString('Tache finie '.$this->runId, implode("\n", $textes));
         $this->assertStringNotContainsString('Tache sans echeance '.$this->runId, implode("\n", $textes));
@@ -468,7 +468,7 @@ final class AdminDashboardTest extends WebTestCase
             }
         }
 
-        $this->fail(sprintf('Aucun item de la liste ne contient « %s ».', $libelle));
+        $this->fail(sprintf('Aucun item de la liste ne contient "%s".', $libelle));
     }
 
     /**

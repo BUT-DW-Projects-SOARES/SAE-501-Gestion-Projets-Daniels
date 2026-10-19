@@ -170,7 +170,7 @@ final class ValidationCompteTest extends WebTestCase
         // Non validé : toute page ramène à l'attente, y compris /admin et les pages publiques.
         foreach (['/home', '/kanban', '/sprints', '/roadmap', '/sitemap', '/mentions-legales', '/connexion', '/mot-de-passe-oublie', '/admin'] as $chemin) {
             $this->client->request('GET', $chemin);
-            $this->assertResponseRedirects('/attente-validation', message: sprintf('« %s » doit ramener à la page d\'attente.', $chemin));
+            $this->assertResponseRedirects('/attente-validation', message: sprintf('"%s" doit ramener à la page d\'attente.', $chemin));
         }
 
         $crawler = $this->client->request('GET', '/attente-validation');
