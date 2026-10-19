@@ -8,12 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Bonus — SAE 501 (Gestion de projets collaboratifs).
- *
- * Contrainte CHECK du schéma validé manquante dans Version20260915120200 :
- * une tâche ne peut pas dépendre d'elle-même (id_tache <>
- * id_tache_dependance). En l'absence d'entité « dependance_tache », la
- * règle est portée par la BDD (MariaDB ≥ 10.2.1 applique les CHECK).
+ * CHECK manquant dans Version20260915120200 : une tâche ne peut pas dépendre d'elle-même; sans entité
+ * "dependance_tache", la règle est portée par la BDD (MariaDB ≥ 10.2.1).
  */
 final class Version20260924090000 extends AbstractMigration
 {
@@ -29,8 +25,7 @@ final class Version20260924090000 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        // Syntaxe MariaDB : DROP CONSTRAINT (la syntaxe MySQL DROP CHECK
-        // échoue sur MariaDB, vérifié sur 10.4.32).
+        // Syntaxe MariaDB : DROP CONSTRAINT (DROP CHECK échoue sur MariaDB, vérifié sur 10.4.32).
         $this->addSql('ALTER TABLE dependance_tache DROP CONSTRAINT chk_dependance_tache');
     }
 }

@@ -1,16 +1,9 @@
-// Défilement par glissement (maintenir le clic puis glisser) sur les zones à
-// scroll horizontal, comme sur Trello. S'applique aux éléments
-// [data-scroll-drag] : le board Kanban, les deux rangées de colonnes du
-// tableau de bord et la page Roadmap. Le tactile garde le swipe natif.
-// Chargé via assets/app.js (importmap) — pas de script inline dans les
-// templates.
-//
-// turbo:load plutôt que DOMContentLoaded : avec Turbo, naviguer d'une page
-// à l'autre remplace le contenu du <body> sans recharger le document —
-// DOMContentLoaded ne se reproduit pas, et les zones de la page suivante
-// n'auraient jamais reçu leurs listeners (comme dans app-shell.js).
-// Le guard data-scroll-drag-bound évite un double-bind si le module
-// venait à s'exécuter une seconde fois (hash d'asset changé).
+// Défilement par glissement (maintenir puis glisser) sur les zones
+// [data-scroll-drag] (board Kanban, colonnes du tableau de bord, Roadmap),
+// comme sur Trello; le tactile garde le swipe natif.
+// turbo:load plutôt que DOMContentLoaded: avec Turbo, naviguer remplace le
+// <body> sans recharger le document et DOMContentLoaded ne se reproduit pas.
+// Le guard data-scroll-drag-bound évite un double-bind (hash d'asset changé).
 const DRAG_THRESHOLD_PX = 4;
 
 function bindDragScroll(zone) {
@@ -22,8 +15,8 @@ function bindDragScroll(zone) {
 
     const onPointerDown = (event) => {
         // Souris ou stylet uniquement, bouton gauche, et jamais depuis un
-        // élément interactif (boutons « + », liens…) pour ne pas casser les
-        // clics. Si la zone ne déborde pas, il n'y a rien à faire.
+        // élément interactif (boutons "+", liens, etc.) pour ne pas casser
+        // les clics. Si la zone ne déborde pas, il n'y a rien à faire.
         if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') {
             return;
         }

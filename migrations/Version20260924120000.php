@@ -8,17 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Administration — gestion des comptes utilisateurs (spec-admin-users).
- *
- * Ajout sur la table « utilisateur » :
- * - « bloque » : compte bloqué par un admin — le user_checker
- *   « App\Security\CompteChecker » refuse les nouveaux logins des comptes
- *   bloqués ; un compte anonymisé (suppression RGPD) est aussi bloqué,
- *   double verrou au login ;
- * - « token_reinitialisation » + « date_reinitialisation_expiration » :
- *   token « mot de passe oublié » (32 octets aléatoires en hexadécimal,
- *   expiration 1 h, usage unique — les deux colonnes sont vidées après
- *   l'usage du lien de réinitialisation).
+ * Colonne "bloque" (le user_checker refuse les logins des comptes bloqués, double verrou avec l'anonymisation RGPD)
+ * + token "mot de passe oublié" (1 h, usage unique, colonnes vidées après usage).
  */
 final class Version20260924120000 extends AbstractMigration
 {

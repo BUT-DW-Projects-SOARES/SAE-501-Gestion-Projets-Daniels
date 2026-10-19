@@ -7,9 +7,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Parcours connexion / inscription (CDC parcours n°1) : pages publiques,
- * authentification par le firewall form_login, création de compte avec
- * connexion immédiate, protection des pages app, 403 admin, déconnexion.
+ * Parcours connexion / inscription (CDC n°1), de la page publique à la déconnexion.
  */
 final class SecurityTest extends WebTestCase
 {
@@ -29,8 +27,7 @@ final class SecurityTest extends WebTestCase
     }
 
     /**
-     * Utilisateurs de test, créés une seule fois (la base app_test est
-     * dédiée aux tests) : un simple membre et un admin.
+     * Membre + admin de test, la base app_test persiste entre exécututions.
      */
     private function ensureTestUser(): void
     {
@@ -60,9 +57,6 @@ final class SecurityTest extends WebTestCase
         $em->flush();
     }
 
-    /**
-     * Connecte l'utilisateur donné avec le formulaire de /connexion.
-     */
     private function login(string $email, string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
@@ -117,7 +111,6 @@ final class SecurityTest extends WebTestCase
             'password' => 'mauvais-mot-de-passe',
         ]);
 
-        // Repli doux sur la page de connexion avec le message d'erreur.
         $this->assertResponseRedirects();
         $this->assertStringContainsString('connexion', $this->client->getResponse()->headers->get('Location'));
 
@@ -133,10 +126,8 @@ final class SecurityTest extends WebTestCase
         $crawler = $this->client->request('GET', '/home');
         $this->assertResponseIsSuccessful();
 
-        // Le nom de l'utilisateur est affiché dans le header.
         $this->assertSelectorTextContains('.user-name', 'Membre Test');
 
-        // Le lien Admin du menu est masqué aux non-admins.
         $this->assertSelectorNotExists('.menu-item[href="/admin"]');
     }
 
@@ -152,11 +143,9 @@ final class SecurityTest extends WebTestCase
     {
         $this->login(self::ADMIN_EMAIL, self::ADMIN_PASSWORD);
 
-        // La section admin est accessible au rôle admin.
         $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
-        // Le lien Admin est affiché dans le menu (page d'accueil).
         $crawler = $this->client->request('GET', '/home');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('.menu-item[href="/admin"]');
@@ -166,15 +155,13 @@ final class SecurityTest extends WebTestCase
     {
         $this->loginMember();
 
-        // Le formulaire de déconnexion (header) porte le token CSRF « logout ».
-        // Il y a deux formulaires (desktop et mobile) dans le layout.
+        // Deux formulaires de déconnexion dans le layout (desktop et mobile).
         $crawler = $this->client->request('GET', '/home');
         $this->assertSame(2, $crawler->filter('form input[type="hidden"][name="_csrf_token"]')->count());
 
         $this->client->submit($crawler->selectButton('Se déconnecter')->first()->form());
         $this->assertResponseRedirects();
 
-        // La session est invalide : la page app n'est plus accessible.
         $this->client->request('GET', '/home');
         $this->assertResponseRedirects();
         $this->assertStringContainsString('connexion', $this->client->getResponse()->headers->get('Location'));
@@ -194,11 +181,8 @@ final class SecurityTest extends WebTestCase
         $this->client->request('GET', '/connexion');
 
         $this->assertResponseIsSuccessful();
-        // Le bouton du header est masqué sur la page de connexion
-        // (le formulaire est juste en dessous)…
         $this->assertSelectorNotExists('header a.log-btn');
 
-        // …mais il reste affiché sur une autre page.
         $this->client->request('GET', '/sitemap');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('header a.log-btn');
@@ -215,15 +199,13 @@ final class SecurityTest extends WebTestCase
         $this->assertSame(2, $crawler->filter('form input[type="password"]')->count());
         $this->assertSame(1, $crawler->filter('form input[type="hidden"][name="_csrf_token"]')->count());
 
-        // Le bouton « Se connecter » du header sert de lien de retour…
         $this->assertSelectorExists('header a.log-btn');
-        // …et la carte renvoie vers la page de connexion.
         $this->assertSelectorExists('.login-alt a[href="/connexion"]');
     }
 
     public function testRegistrationCreatesAnAccountAndConnectsTheUser(): void
     {
-        // Email unique par exécution : la base app_test persiste entre tests.
+        // Email unique par run : la base app_test persiste entre exécututions.
         $email = 'nouveau.'.bin2hex(random_bytes(4)).'.test@example.com';
         $crawler = $this->client->request('GET', '/inscription');
 
@@ -235,12 +217,10 @@ final class SecurityTest extends WebTestCase
             'plainPassword[second]' => 'mot-de-passe-registre',
         ]);
 
-        // Le compte est créé NON validé : redirection vers la page d'attente
-        // (confinement — l'application reste inaccessible avant validation).
+        // Compte créé non validé : redirection vers l'attente (confinement).
         $this->assertResponseRedirects();
         $this->assertStringContainsString('attente-validation', $this->client->getResponse()->headers->get('Location'));
 
-        // Le compte existe en base : rôle membre, non validé, token présent.
         $em = self::getContainer()->get('doctrine')->getManager();
         $user = $em->getRepository(Utilisateur::class)->findOneByEmail($email);
         $this->assertNotNull($user);
@@ -248,8 +228,7 @@ final class SecurityTest extends WebTestCase
         $this->assertFalse($user->isValide());
         $this->assertNotNull($user->getTokenValidation());
 
-        // Le lien de l'e-mail de validation (usage unique) valide le compte
-        // et ouvre l'accès à l'app.
+        // Le lien de l'e-mail (usage unique) valide le compte.
         $this->client->request('GET', '/valider/'.$user->getTokenValidation());
         $this->assertResponseRedirects();
         $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
@@ -275,9 +254,7 @@ final class SecurityTest extends WebTestCase
             'plainPassword[second]' => 'mot-de-passe-registre',
         ]);
 
-        // Repli doux sur la page d'inscription avec le message d'erreur.
-        // Code 422 : Turbo jette les réponses 200 des soumissions non GET
-        // sans redirection, l'erreur serait invisible (cf. contrôleur).
+        // 422 : Turbo jette les réponses 200 des soumissions non GET sans redirection, l'erreur serait invisible.
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.login-error', 'déjà utilisée');
     }
@@ -295,14 +272,10 @@ final class SecurityTest extends WebTestCase
             'plainPassword[second]' => 'autre-mot-de-passe',
         ]);
 
-        // Repli doux avec le message d'erreur sur le champ mot de passe
-        // (le transformeur du RepeatedType mappe l'erreur sur le premier
-        // champ). Code 422 : voir le test précédent — Turbo ne rend pas
-        // un 200 de soumission.
+        // Le transformeur du RepeatedType mappe l'erreur sur le premier champ; 422 : voir le test précédent.
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', 'identiques');
 
-        // Aucun compte n'a été créé.
         $em = self::getContainer()->get('doctrine')->getManager();
         $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail($email));
     }
@@ -320,24 +293,17 @@ final class SecurityTest extends WebTestCase
             'plainPassword[second]' => '',
         ]);
 
-        // Un mot de passe vide est refusé par la validation (NotBlank explicite
-        // — « required » seul n'ajoute pas de contrainte et Length tolère le
-        // vide) : repli doux avec l'erreur affichée, jamais une 500 du hacheur.
-        // Code 422 : Turbo jette les réponses 200 des soumissions non GET
-        // sans redirection, l'erreur serait invisible (cf. contrôleur).
+        // NonBlank explicite : "required" seul n'ajoute pas de contrainte, jamais une 500 du hacheur.
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', 'Saisissez votre mot de passe.');
 
-        // Aucun compte n'a été créé.
         $em = self::getContainer()->get('doctrine')->getManager();
         $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail($email));
     }
 
     public function testRegistrationWithAnInvalidEmailFormatIsRejected(): void
     {
-        // « EmailType » ne rend que l'input — sans la contrainte Email
-        // explicite (le formulaire est « novalidate »), une chaîne quelconque
-        // passerait la validation.
+        // "EmailType" ne rend que l'input : sans la contrainte Email explicite, n'importe quelle chaîne passerait.
         $crawler = $this->client->request('GET', '/inscription');
 
         $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
@@ -351,7 +317,6 @@ final class SecurityTest extends WebTestCase
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', "L'adresse e-mail n'est pas valide.");
 
-        // Aucun compte n'a été créé.
         $em = self::getContainer()->get('doctrine')->getManager();
         $this->assertNull($em->getRepository(Utilisateur::class)->findOneByEmail('pas-un-email'));
     }

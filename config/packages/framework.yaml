@@ -8,12 +8,9 @@ framework:
     #esi: true
     #fragments: true
 
-    # Expéditeur d'enveloppe des e-mails (spec-admin-users) : l'adresse de la
-    # boîte Plesk de l'application (paramètre « app.mail_from » alimenté par
-    # l'env APP_MAIL_FROM — .env, surchargeable par environnement).
-    # AdminUserService pose aussi le « From » correspondant sur l'e-mail —
-    # sans « From », les boîtes destinataires refusent le message.
-    # Le serveur SMTP lui-même se choisit par MAILER_DSN (.env / .env local).
+    # Expéditeur d'enveloppe: les boîtes destinataires refusent un e-mail dont
+    # le "From" ne correspond pas au serveur SMTP (d'où le couplage avec
+    # app.mail_from, posé aussi en en-tête par AdminUserService).
     mailer:
         envelope:
             sender: '%app.mail_from%'

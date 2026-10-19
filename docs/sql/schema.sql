@@ -1,41 +1,11 @@
--- ============================================================================
--- Schéma SAE 501 — Gestion de projets collaboratifs (16 tables)
---
--- Copie SQL des migrations de migrations/ :
---   Version20260915120000 (socle)        : utilisateur, projet, membre_projet,
---                                          sprint, colonne, tache
---   Version20260915120100 (collaboration): invitation_projet, notification
---   Version20260915120200 (bonus)        : etiquette, tache_etiquette,
---                                          dependance_tache, commentaire,
---                                          piece_jointe, preference_notification,
---                                          historique_activite
---   Version20260923120000 (données)      : comptes de démo (INSERT, non repris ici)
---   Version20260924090000 (bonus)        : CHECK anti-auto-dépendance
---                                          (dependance_tache)
---   Version20260924120000 (admin)        : utilisateur.bloque + token de
---                                          réinitialisation du mot de passe
---   Version20260924150000 (admin)        : parametre (clé/valeur)
---   Version20260924154500 (inscription)  : utilisateur — validation du compte
---                                          par e-mail
---   Version20261019120000 (RGPD)         : les 4 FK vers utilisateur en
---                                          RESTRICT (membre_projet,
---                                          tache.responsable, notification,
---                                          preference_notification)
---
--- 16 tables, 26 clés étrangères, 1 contrainte CHECK (vérifié sur MariaDB 10.11).
---
--- Source de vérité = les migrations : en production, c'est
--- `doctrine:migrations:migrate` (exécuté par deploy.sh lors du déploiement
--- CI/CD) qui crée le schéma.
--- Ce fichier sert à la revue du groupe et à la vérification manuelle
--- (phpMyAdmin). Ne pas l'exécuter « en plus » des migrations.
---
--- Généré le 2026-09-22, mis à jour le 2026-10-19 — MariaDB (utf8mb4).
--- ============================================================================
+-- Schéma SAE 501: Gestion de projets collaboratifs (16 tables, 26 FK, 1 CHECK,
+-- vérifié sur MariaDB 10.11). Copie SQL des migrations commitées (chaque
+-- section est titrée par sa version); source de vérité = les migrations
+-- (doctrine:migrations:migrate via deploy.sh). Sert à la revue et à phpMyAdmin:
+-- ne pas l'exécuter "en plus" des migrations. MariaDB (utf8mb4),
+-- mis à jour le 2026-10-19.
 
--- ----------------------------------------------------------------------------
--- Version20260915120000 — Socle
--- ----------------------------------------------------------------------------
+-- Version20260915120000 : Socle
 
 CREATE TABLE utilisateur (
     id INT AUTO_INCREMENT NOT NULL,
@@ -124,9 +94,7 @@ ALTER TABLE tache ADD CONSTRAINT fk_tache_colonne FOREIGN KEY (id_colonne) REFER
 ALTER TABLE tache ADD CONSTRAINT fk_tache_responsable FOREIGN KEY (id_responsable) REFERENCES utilisateur (id);
 ALTER TABLE tache ADD CONSTRAINT fk_tache_createur FOREIGN KEY (id_createur) REFERENCES utilisateur (id);
 
--- ----------------------------------------------------------------------------
--- Version20260915120100 — Collaboration
--- ----------------------------------------------------------------------------
+-- Version20260915120100 : Collaboration
 
 CREATE TABLE invitation_projet (
     id INT AUTO_INCREMENT NOT NULL,
@@ -162,13 +130,11 @@ ALTER TABLE invitation_projet ADD CONSTRAINT fk_invitation_invite_par FOREIGN KE
 ALTER TABLE notification ADD CONSTRAINT fk_notification_utilisateur FOREIGN KEY (id_utilisateur) REFERENCES utilisateur (id);
 ALTER TABLE notification ADD CONSTRAINT fk_notification_tache FOREIGN KEY (id_tache) REFERENCES tache (id) ON DELETE CASCADE;
 
--- ----------------------------------------------------------------------------
--- Version20260915120200 — Bonus
+-- Version20260915120200 : Bonus
 --
--- commentaire : id_projet NOT NULL + id_tache NULL — le commentaire porte
+-- commentaire : id_projet NOT NULL + id_tache NULL : le commentaire porte
 -- toujours sur le projet, optionnellement sur une tâche de ce projet
--- (sujet : « commentaires sur les tâches et projets »).
--- ----------------------------------------------------------------------------
+-- ("commentaires sur les tâches et projets").
 
 CREATE TABLE etiquette (
     id INT AUTO_INCREMENT NOT NULL,
@@ -258,31 +224,23 @@ ALTER TABLE preference_notification ADD CONSTRAINT fk_preference_notification_ut
 ALTER TABLE historique_activite ADD CONSTRAINT fk_historique_projet FOREIGN KEY (id_projet) REFERENCES projet (id) ON DELETE CASCADE;
 ALTER TABLE historique_activite ADD CONSTRAINT fk_historique_utilisateur FOREIGN KEY (id_utilisateur) REFERENCES utilisateur (id);
 
--- ----------------------------------------------------------------------------
--- Version20260923120000 — Comptes de démonstration
+-- Version20260923120000 : Comptes de démonstration
 --
 -- Migration de données (INSERT des 3 comptes de démo si l'e-mail est absent) :
 -- pas de changement de structure, non reprise ici.
--- ----------------------------------------------------------------------------
 
--- ----------------------------------------------------------------------------
--- Version20260924090000 — Bonus : une tâche ne peut pas dépendre d'elle-même
--- ----------------------------------------------------------------------------
+-- Version20260924090000 : Bonus, une tâche ne peut pas dépendre d'elle-même
 
 ALTER TABLE dependance_tache ADD CONSTRAINT chk_dependance_tache CHECK (id_tache <> id_tache_dependance);
 
--- ----------------------------------------------------------------------------
--- Version20260924120000 — Admin : blocage + réinitialisation du mot de passe
--- ----------------------------------------------------------------------------
+-- Version20260924120000 : Admin, blocage + réinitialisation du mot de passe
 
 ALTER TABLE utilisateur
     ADD COLUMN bloque TINYINT(1) NOT NULL DEFAULT 0,
     ADD COLUMN token_reinitialisation VARCHAR(64) DEFAULT NULL,
     ADD COLUMN date_reinitialisation_expiration DATETIME DEFAULT NULL;
 
--- ----------------------------------------------------------------------------
--- Version20260924150000 — Admin : paramètres de l'application (clé/valeur)
--- ----------------------------------------------------------------------------
+-- Version20260924150000 : Admin, paramètres de l'application (clé/valeur)
 
 CREATE TABLE parametre (
     id INT AUTO_INCREMENT NOT NULL,
@@ -292,12 +250,10 @@ CREATE TABLE parametre (
     PRIMARY KEY(id)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB;
 
--- ----------------------------------------------------------------------------
--- Version20260924154500 — Inscription : validation du compte par e-mail
+-- Version20260924154500 : Inscription, validation du compte par e-mail
 --
 -- valide DEFAULT 1 : les comptes existants (démo, déjà inscrits) restent
--- valides ; les nouvelles inscriptions sont créées avec valide = 0.
--- ----------------------------------------------------------------------------
+-- valides; les nouvelles inscriptions sont créées avec valide = 0.
 
 ALTER TABLE utilisateur
     ADD COLUMN valide TINYINT(1) NOT NULL DEFAULT 1,

@@ -1,15 +1,8 @@
-# CI/CD — SAE 501 Gestion de projets collaboratifs
-# Instance cible : GitLab Unistra (auto-hébergé).
-#
-# Runner : vérifié le 21/09 — le runner partagé Unistra (Kubernetes) tourne.
-# Déploiement Plesk : CI/CD CLASSIQUE — le job « deploy » (stage deploy, après
-# le job test) rsync le code du commit vers le serveur, puis exécute le build
-# en SSH (composer / cache / assets / migrations / docroot) — cf section
-# « Déploiement » plus bas. La clé SSH est la variable de projet PLESK_SSH_KEY
-# (Protected, jamais dans ce fichier).
-#
-# Le fichier vit dans chaque dépôt d'application (Daniels, Florian, Main) et arrive
-# dans Main via les merge requests.
+# CI/CD SAE 501 (GitLab Unistra auto-hébergé, runner partagé Kubernetes).
+# CI/CD CLASSIQUE: le job "deploy" (après "test") rsync le code du commit vers
+# le serveur Plesk, puis exécute le build en SSH (composer/cache/assets/
+# migrations/docroot). Clé SSH: variable de projet PLESK_SSH_KEY (Protected).
+# Le fichier vit dans chaque dépôt d'application et arrive dans Main via MR.
 
 stages:
   - test
@@ -20,13 +13,13 @@ variables:
 
 test:
   stage: test
-  image: php:8.3-cli          # aligné sur le PHP local (8.3.33) ; composer.json exige >= 8.2
+  image: php:8.3-cli          # aligné sur le PHP local (8.3.33); composer.json exige >= 8.2
   services:
     - mariadb:10.11           # aligné sur serverVersion=10.11.2-MariaDB du .env
   variables:
-    # En test, doctrine.yaml applique le suffixe `_test` → il faut créer `app_test`.
-    # Un utilisateur « app » (privé uniquement sur `app`) ne le pourrait pas :
-    # on utilise donc root (base éphémère du conteneur, détruite à la fin du job).
+    # En test, doctrine.yaml applique le suffixe _test : il faut pouvoir créer
+    # la base app_test, impossible avec un utilisateur privé sur "app" : root
+    # (base éphémère du conteneur, détruite à la fin du job).
     MYSQL_ROOT_PASSWORD: "root"
     DATABASE_URL: "mysql://root:root@mariadb:3306/app?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
     APP_SECRET: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"
@@ -37,14 +30,10 @@ test:
     - composer install --no-progress
   script:
     - |
-      # Garde des variables d'env : chaque %env(VAR)% référencé dans config/
-      # doit être défini dans l'un des .env commités (.env, .env.test, .env.dev).
-      # Incident du 25/09 : MAILER_DSN ajouté au code (mailer.yaml) mais absent
-      # du .env de production → cache:clear cassé EN DÉPLOIEMENT, pipeline rouge
-      # détecté seulement après. Cette garde bloque le merge si un nouveau
-      # %env()% apparaît sans sa définition. NB : elle ne couvre PAS le .env de
-      # production (fichier serveur, hors repo) — toute NOUVELLE variable d'env
-      # doit aussi être ajoutée manuellement à app-sae501/.env sur le Plesk.
+      # Garde des variables d'env: chaque %env(VAR)% de config/ doit exister
+      # dans un .env commité (incident du 25/09: MAILER_DSN absent en prod,
+      # cache:clear cassé au déploiement). Ne couvre pas le .env de production:
+      # toute NOUVELLE variable s'ajoute aussi à app-sae501/.env sur le Plesk.
       missing=""
       for var in $(grep -rhoE 'env\([A-Z0-9_]+\)' config/ | sed -E 's/env\(([A-Z0-9_]+)\)/\1/' | sort -u); do
         grep -hqsE "^[[:space:]]*${var}=" .env .env.test .env.dev || missing="$missing $var"
@@ -68,24 +57,11 @@ test:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'   # chaque MR vers Main
     - if: '$CI_COMMIT_BRANCH == "main"'                    # et la branche main
 
-# ---------------------------------------------------------------------------
-# Job « deploy » — DÉPLOIEMENT CLASSIQUE (runner → SSH).
-#
-# Exécuté APRÈS le job test (stage deploy) : GitLab n'enclenche ce job que si
-# « test » est vert → le job test est la porte CI (remplace l'ancien contrôle
-# API que faisait le script serveur). Le job ne tourne que sur la main du dépôt
-# Main (59576) : sur un fork il n'existe pas du tout.
-#
-# Chaîne :
-#   1. le runner rsync le code du commit vers app-sae501/ (HORS du docroot —
-#      OWASP §4d : vendor/, .env, config/ jamais servables), en préservant les
-#      fichiers d'état du serveur (var/, .env, .deployed-sha, scripts cron) ;
-#   2. le runner exécute en SSH deploy.sh (copie opérationne, rafraîchie à
-#      chaque déploiement) : composer / cache:clear / asset-map:compile /
-#      migrations (conditionnelles) / rsync public→docroot / front controller ;
-#   3. traçabilité : le pipeline (job vert = déployé, rouge = non déployé) +
-#      .deployed-sha sur le serveur.
-# ---------------------------------------------------------------------------
+# Job "deploy": DÉPLOIEMENT CLASSIQUE (runner -> SSH), uniquement sur la main
+# du dépôt Main (59576), APRÈS le job test (la porte CI). Chaîne: 1. rsync du
+# code vers app-sae501/ (HORS du docroot, OWASP §4d; état du serveur préservé);
+# 2. SSH: deploy.sh (composer/cache/assets/migrations, rsync public/ -> docroot);
+# 3. traçabilité .deployed-sha (job vert = déployé, rouge = non déployé).
 deploy:
   stage: deploy
   image: debian:bookworm
@@ -116,29 +92,10 @@ deploy:
     # le job s'exécuterait aussi sur la main d'un fork.
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PROJECT_ID == "59576"'
 
-# ---------------------------------------------------------------------------
-# Déploiement vers Plesk MMI — https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/
-#
-# CI/CD CLASSIQUE : c'est le RUNNER GitLab qui fait le déploiement (pas le
-# serveur). Le pare-feu bloque le 443 des runners, mais PAS le 22 : vérifié le
-# 05/10 par un job de diagnostic (poignée de main SSH réelle depuis le runner —
-# le serveur accepte la clé, compte soares@87.98.128.228).
-#
-# Chaîne de déploiement (CD) :
-#   1. push vers main du dépôt Main  →  pipeline GitLab :
-#        - job « test » (phpunit + migrations sur base éphémère) : porte CI ;
-#        - job « deploy » (si test vert) : rsync du code vers app-sae501/, puis
-#          SSH pour composer / cache / assets / migrations / docroot.
-#   2. Pas de file, pas de webhook, pas de polling : c'est le pipeline qui
-#      déploie. Job vert = déployé, rouge = non déployé.
-#
-#   ⚠ CHECKLIST : le .env de production (app-sae501/.env) n'est JAMAIS
-#      synchronisé (exclu du rsync — OWASP §4d) : toute NOUVELLE variable d'env
-#      référencée dans config/ (ex. MAILER_DSN, APP_MAIL_FROM) doit être ajoutée
-#      MANUELLEMENT dans ce .env serveur. La garde du job « test » bloque le
-#      merge si une variable manque des .env commités, mais ne voit pas le
-#      .env serveur — c'est l'étape manuelle qui manque.
-#
-# Le cron Plesk ne sert plus qu'à la purge quotidienne des comptes non validés
-# (purge-cron.sh, 03:15) — indépendant du déploiement.
-# ---------------------------------------------------------------------------
+# Déploiement vers Plesk MMI (https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/):
+# c'est le RUNNER qui déploie (pare-feu: 443 bloqué pour les runners, PAS le 22,
+# vérifié le 05/10). Push vers main du dépôt Main -> job "test" (porte CI) puis
+# "deploy". Le .env de production n'est JAMAIS synchronisé (exclu du rsync,
+# OWASP §4d): toute NOUVELLE variable s'ajoute MANUELLEMENT à app-sae501/.env;
+# la garde du job "test" ne voit que les .env commités. Cron Plesk: purge
+# quotidienne (purge-cron.sh, 03:15), indépendante du déploiement.

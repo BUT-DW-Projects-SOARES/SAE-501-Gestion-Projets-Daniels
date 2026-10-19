@@ -65,7 +65,7 @@
                             <span class="badge text-bg-secondary" id="admin-count-sprints-finis">{{ donnees.sprintsFinis }}</span>
                         </li>
                     </ul>
-                    {# Le message « Aucune donnée. » ne se déclenche que si les trois compteurs sont à 0 (aucun sprint en base). #}
+                    {# Le message "Aucune donnée." ne se déclenche que si les trois compteurs sont à 0 (aucun sprint en base). #}
                     {% if donnees.sprintsEnCours == 0 and donnees.sprintsPlanifies == 0 and donnees.sprintsFinis == 0 %}
                         <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
                     {% endif %}

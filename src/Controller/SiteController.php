@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SiteController extends AbstractController
 {
     /**
-     * Plan du site — liste des pages de l'application (lien footer).
+     * Plan du site : liste des pages de l'application (lien footer).
      */
     #[Route('/sitemap', name: 'app_site_sitemap')]
     public function sitemap(): Response
@@ -18,8 +18,7 @@ final class SiteController extends AbstractController
     }
 
     /**
-     * Mentions légales (lien footer) : éditeur, contact, hébergement,
-     * propriété intellectuelle, données personnelles.
+     * Mentions légales (lien footer).
      */
     #[Route('/mentions-legales', name: 'app_site_mentions')]
     public function mentionsLegales(): Response

@@ -9,11 +9,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class KanbanController extends AbstractController
 {
     /**
-     * Page Kanban du projet.
-     *
-     * Données de démonstration : elles seront remplacées par des requêtes
-     * Doctrine (entités Project / Task du modèle de données dbdiagram) dès
-     * que les entités et migrations seront en place.
+     * Page Kanban, en données de démonstration jusqu'aux requêtes Doctrine
+     * (entités Project / Task du modèle de données dbdiagram).
      */
     #[Route('/kanban', name: 'app_kanban')]
     public function index(): Response

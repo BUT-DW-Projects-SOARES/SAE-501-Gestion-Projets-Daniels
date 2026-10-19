@@ -11,17 +11,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Purge des comptes non validés expirés (spec-validation-compte) : les
- * comptes créés à l'inscription mais jamais validés par e-mail dans le délai
- * (date_validation_expiration passée) sont supprimés physiquement — purge
- * RGPD des inscriptions non confirmées (compte confiné, jamais utilisé :
- * aucune donnée liée, aucune FK restrictive).
- *
- * Commande planifiée (cron — entrée documentée dans deploy/purge-cron.sh) ;
- * le contrôle à l'accès (« App\Security\CompteChecker » +
- * « App\Security\ConfinementListener ») n'en est que le secours. Après purge,
- * le lien de validation et le renvoi ne sont plus possibles (compte
- * inexistant) : il faut se réinscrire.
+ * Purge RGPD des comptes non validés expirés (jamais utilisés : aucune donnée liée,
+ * aucune FK restrictive); le contrôle à l'accès n'en est que le secours.
  */
 #[AsCommand(
     name: 'app:purge-comptes-non-valides',
@@ -30,10 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class PurgeComptesNonValidesCommand extends Command
 {
     /**
-     * Comptes visés : non validés, avec un délai de validation fixé et
-     * expiré. L'horloge est celle de la base (NOW(), idem
-     * AdminUserService) : la comparaison reste correcte même si les
-     * horloges des deux machines divergent.
+     * NOW() (horloge de la base) : la comparaison reste correcte même si les horloges divergent.
      */
     private const CONDITION = 'valide = 0 AND date_validation_expiration IS NOT NULL AND date_validation_expiration < NOW()';
 

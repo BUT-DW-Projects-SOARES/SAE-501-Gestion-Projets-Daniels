@@ -8,28 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * RGPD (sujet §4c, AGENTS.md) : toutes les FK vers « utilisateur »
- * restrictives.
- *
- * Les migrations du socle/collaboration/bonus avaient commité 4 FK vers
- * « utilisateur » non restrictives, contraires à la politique du dépôt
- * (un compte référencé n'est jamais supprimé physiquement — la
- * « suppression » d'un compte est une anonymisation côté application,
- * seuls les comptes non validés expirés sont purgés — d'où l'interdiction
- * de « ON DELETE SET NULL » et des CASCADE) :
- * - membre_projet.id_utilisateur : ON DELETE CASCADE ;
- * - tache.id_responsable : ON DELETE SET NULL ;
- * - notification.id_utilisateur : ON DELETE CASCADE (table sans entité,
- *   hors schema_filter) ;
- * - preference_notification.id_utilisateur : ON DELETE CASCADE (table sans
- *   entité, hors schema_filter).
- *
- * Drop + re-add des 4 contraintes sans clause ON DELETE (comportement
- * RESTRICT — même forme que les FK createur existantes), sans mutation de
- * données. Les FK createur déjà restrictives (projet.id_createur,
- * tache.id_createur, invitation_projet.id_invite_par,
- * commentaire.id_auteur, piece_jointe.id_auteur,
- * historique_activite.id_utilisateur) ne bougent pas.
+ * RGPD : drop + re-add des 4 FK vers "utilisateur" sans clause ON DELETE (RESTRICT, compte jamais supprimé
+ * physiquement, anonymisation côté application); sans mutation de données, les FK createur ne bougent pas.
  */
 final class Version20261019120000 extends AbstractMigration
 {

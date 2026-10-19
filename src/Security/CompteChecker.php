@@ -9,21 +9,8 @@ use Symfony\Component\Security\Core\User\UserCheckerInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Refus des nouveaux logins des comptes bloqués (blocage par un admin ou
- * compte anonymisé — double verrou, la suppression RGPD ne pouvant pas
- * supprimer la ligne à cause des FK createur RESTRICT,
- * projet.id_createur / tache.id_createur).
- *
- * Contrôle à l'accès des comptes non validés (spec-validation-compte) : un
- * compte non validé dont le délai de validation est expiré est supprimé
- * physiquement à la tentative de connexion (secours de la purge planifiée
- * « app:purge-comptes-non-valides ») — « plus de renvoi possible, il faut se
- * réinscrire ». Un compte non validé mais encore dans les temps reste
- * connectable : il est confiné sur la page d'attente
- * (« App\Security\ConfinementListener »).
- *
- * Limite documentée : une session déjà ouverte d'un compte bloqué persiste
- * jusqu'à la déconnexion — seuls les nouveaux logins sont refusés.
+ * Refuse les nouveaux logins des comptes bloqués (double verrou : les FK RESTRICT
+ * interdisent le DELETE) et supprime à la connexion les non validés expirés.
  */
 final class CompteChecker implements UserCheckerInterface
 {
@@ -44,9 +31,7 @@ final class CompteChecker implements UserCheckerInterface
             throw $exception;
         }
 
-        // Compte non validé expiré : purge de secours (le compte jamais
-        // utilisé n'a aucune donnée liée — suppression physique RGPD des
-        // inscriptions non confirmées).
+        // Purge de secours RGPD : le compte jamais utilisé n'a aucune donnée liée.
         if (!$user->isValide() && null !== $user->getDateValidationExpiration() && $user->getDateValidationExpiration() < new \DateTimeImmutable()) {
             $this->entityManager->remove($user);
             $this->entityManager->flush();

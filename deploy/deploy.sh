@@ -1,25 +1,11 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
-# Déploiement serveur (CD) — CI/CD CLASSIQUE, déclenché par le job CI « deploy ».
-#
-# Le runner rsync le code du commit vers app-sae501/ (job deploy, étape 1),
-# puis exécute ce script en SSH (étape 2). La COPIE OPÉRATIONNE du script vit à
-# la racine de app-sae501/ (deploy.sh), hors du docroot ; la version sous git
-# (deploy/deploy.sh) est la source de vérité et rafraîchit la copie à chaque
-# déploiement (job deploy, étape 2 : cp + mv atomique, le script en cours
-# d'exécution garde son ancien inode).
-#
-# Étapes (toutes sur le SERVEUR, PHP/DB locaux) :
-#   1. composer install (dépendances prod) ;
-#   2. cache:clear + asset-map:compile (env prod — les assets sortent compilés
-#      dans public/assets/, sinon les URLs hachées de l'asset-mapper renvoient 404) ;
-#   3. doctrine:migrations:migrate (conditionnelle) ;
-#   4. rsync public/ → docroot (assets inclus) + front controller (deploy/index.php) ;
-#   5. traçabilité : écrit .deployed-sha (SHA du commit déployé).
-#
-# Toute erreur → sortie non zéro → le job CI « deploy » est rouge (non déployé).
-# Le .env de production (app-sae501/.env) n'est JAMAIS touché (exclu du rsync).
-# ---------------------------------------------------------------------------
+# Déploiement serveur (CD), exécuté en SSH par le job CI "deploy" après le
+# rsync du code vers app-sae501/. La copie opérationnelle vit à la racine de
+# app-sae501/, hors du docroot; deploy/deploy.sh (sous git) est la source de
+# vérité, recopiée à chaque déploiement. Étapes (serveur): composer, cache +
+# assets, migrations, rsync public/ -> docroot, écrit de .deployed-sha. Erreur
+# = code non zéro (job rouge = non déployé). Le .env de production n'est jamais
+# touché (exclu du rsync).
 set -eu
 
 SHA="${1:-}"
@@ -33,7 +19,7 @@ export PATH=$VHOST/.phpenv/shims:/usr/local/bin:/usr/bin:/bin
 
 cd "$APP"
 
-# stdout = log du job CI ; append fichier = historique serveur (best-effort).
+# stdout = log du job CI; append fichier = historique serveur (best-effort).
 log() {
     local m="[$(date '+%Y-%m-%d %H:%M:%S')] $1"
     echo "$m"

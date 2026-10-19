@@ -16,20 +16,14 @@ class UtilisateurRepository extends ServiceEntityRepository
         parent::__construct($registry, Utilisateur::class);
     }
 
-    /**
-     * Chargement d'un utilisateur par son email (identifiant de connexion).
-     */
     public function findOneByEmail(string $email): ?Utilisateur
     {
         return $this->findOneBy(['email' => $email]);
     }
 
     /**
-     * Nombre d'utilisateurs par rôle applicatif, agrégé sur la colonne JSON
-     * « roles » de la BDD — jamais via getRoles(), qui injecte le rôle
-     * virtuel ROLE_USER pour tous les utilisateurs. Les rôles inconnus (hors
-     * les trois rôles applicatifs) ne sont pas comptés ; un utilisateur
-     * multi-rôles compte sur chaque rôle correspondant.
+     * Comptage par rôle sur la colonne JSON brute, jamais via getRoles() (qui
+     * injecte le rôle virtuel ROLE_USER).
      *
      * @return array<string, int> clés : les trois rôles applicatifs
      */
@@ -41,8 +35,7 @@ class UtilisateurRepository extends ServiceEntityRepository
             Utilisateur::ROLE_ADMIN => 0,
         ];
 
-        // getScalarResult() rend la colonne JSON en chaîne brute (sans
-        // conversion) : on la décode pour obtenir le tableau de rôles.
+        // getScalarResult() rend la colonne JSON en chaîne brute : on la décode.
         $lignes = $this->createQueryBuilder('u')
             ->select('u.roles')
             ->getQuery()
@@ -69,10 +62,7 @@ class UtilisateurRepository extends ServiceEntityRepository
     }
 
     /**
-     * Tous les comptes, du plus récent au plus ancien (l'égalité est
-     * tranchée par l'identifiant) — listing /admin/users, sans pagination
-     * ni recherche (échelle SAE : dizaine de comptes). Les comptes
-     * anonymisés restent listés (traçabilité).
+     * Tous les comptes, plus récent d'abord; les anonymisés restent listés (traçabilité).
      *
      * @return list<Utilisateur>
      */
@@ -86,9 +76,6 @@ class UtilisateurRepository extends ServiceEntityRepository
     }
 
     /**
-     * Les derniers inscrits, du plus récent au plus ancien (l'égalité est
-     * tranchée par l'identifiant).
-     *
      * @return list<Utilisateur>
      */
     public function findRecent(int $limit): array

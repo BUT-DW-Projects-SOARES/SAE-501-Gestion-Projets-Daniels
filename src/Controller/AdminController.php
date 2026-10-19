@@ -32,20 +32,8 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Gestion des comptes : table de tous les comptes + 3 actions POST par
-     * ligne (bloquer/débloquer, supprimer = anonymisation RGPD,
-     * réinitialiser = envoi de l'e-mail de réinitialisation).
-     *
-     * Chaque action est un formulaire POST distinct (token CSRF « submit »,
-     * stateless) ; une seule ligne du tableau peut être soumise à la fois.
-     * L'action exécutée est déduite de l'identité du formulaire soumis
-     * (toggle / supprimer / reinitialiser), jamais d'un champ caché
-     * falsifiable : un champ « action » forgé par le client est ignoré.
-     * Succès : PRG + flash. Garde du service (action sur soi, dernier
-     * admin, compte bloqué, compte déjà anonymisé) : erreur de formulaire
-     * affichée sur la page, sans action. La confirmation de la suppression
-     * est le clic « Supprimer » dans la modale du template (pas de champ
-     * de confirmation).
+     * Gestion des comptes, suppression = anonymisation RGPD : l'action est
+     * déduite de l'identité du formulaire POST, jamais d'un champ client.
      */
     #[Route('/admin/users', name: 'app_admin_users')]
     public function users(Request $request, UtilisateurRepository $userRepository, AdminUserService $adminUserService): Response
@@ -63,26 +51,16 @@ final class AdminController extends AbstractController
         foreach ($utilisateurs as $utilisateur) {
             $id = $utilisateur->getId();
 
-            // Les 3 formulaires tolèrent les champs supplémentaires (option
-            // « allow_extra_fields ») : un champ « action » falsifié ou tout
-            // autre champ inconnu est ignoré sans invalider le formulaire —
-            // l'action exécutée est déduite de l'identité du formulaire
-            // soumis, jamais de ses champs.
+            // allow_extra_fields : un champ " action " falsifié est ignoré,
+            // l'action vient de l'identité du formulaire soumis.
             $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
 
-            // Un seul formulaire de blocage par compte : l'action (bloquer
-            // pour un compte actif, débloquer pour un compte bloqué) est
-            // déduite de l'identité du formulaire soumis et de l'état du
-            // compte, le bouton s'adapte au statut.
+            // Un seul formulaire par compte : bloquer/débloquer est déduit de l'état du compte.
             $forms[$id]['toggle'] = $factory
                 ->createNamedBuilder('utilisateur_' . $id . '_toggle', FormType::class, null, $options)
                 ->getForm();
 
-            // La suppression exige une confirmation explicite : le formulaire
-            // vit dans la modale Bootstrap « Supprimer ? » du template, dont
-            // le bouton « Supprimer » soumet le POST (anonymisation
-            // irréversible côté application — la confirmation est le clic
-            // dans la pop, décision groupe 24/09).
+            // Anonymisation irréversible : la confirmation est le clic dans la modale du template.
             $forms[$id]['supprimer'] = $factory
                 ->createNamedBuilder('utilisateur_' . $id . '_supprimer', FormType::class, null, $options)
                 ->getForm();
@@ -104,12 +82,6 @@ final class AdminController extends AbstractController
                     continue;
                 }
 
-                // L'action est déduite de l'identité du formulaire soumis
-                // (clé de la ligne : toggle / supprimer / reinitialiser),
-                // jamais d'un champ contrôlé par le client : un champ
-                // « action » forgé est ignoré et ne peut pas déclencher
-                // une autre action que celle du formulaire effectivement
-                // soumis. La cible est résolue par la clé $id du formulaire.
                 $cible = $utilisateursParId[$id];
                 $emailAvant = $cible->getEmail();
                 $action = match ($type) {
@@ -126,8 +98,7 @@ final class AdminController extends AbstractController
                         'reinitialiser' => $adminUserService->envoyerReinitialisation($admin, $cible),
                     };
                 } catch (AdminUserActionException $exception) {
-                    // Garde (action sur soi, dernier admin, compte bloqué…) :
-                    // l'erreur s'affiche sur le formulaire, sans action.
+                    // Garde du service (action sur soi, dernier admin) : erreur sur le formulaire.
                     $form->addError(new FormError($exception->getMessage()));
                     break 2;
                 }
@@ -150,25 +121,8 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Gestion des projets : table de tous les projets (archivés inclus) +
-     * 2 actions POST par ligne (archiver/déarchiver, supprimer = cascade
-     * complète du projet et de ses tâches, option B).
-     *
-     * La liste du dashboard (AdminDashboardService::buildProjets — source
-     * unique) alimente à la fois les lignes rendues et les 2 formulaires
-     * nommés par ligne — pas de second findAll.
-     *
-     * Chaque action est un formulaire POST distinct (token CSRF « submit »,
-     * stateless) ; une seule ligne du tableau peut être soumise à la fois.
-     * L'action exécutée est déduite de l'identité du formulaire soumis
-     * (toggle / supprimer), jamais d'un champ caché falsifiable : un champ
-     * « action » forgé par le client est ignoré.
-     * Succès : PRG + flash. Un POST périmé (ligne supprimée entre le rendu
-     * et la soumission) ne correspond à aucun formulaire de la page rendue
-     * : il est ignoré silencieusement — pas d'action, pas de redirection,
-     * pas d'erreur. La confirmation de la suppression est le clic
-     * « Supprimer » dans la modale du template (pas de champ de
-     * confirmation).
+     * Gestion des projets (suppression = cascade complète, option B), même
+     * pattern que /admin/users; un POST périmé est ignoré silencieusement.
      */
     #[Route('/admin/projects', name: 'app_admin_projects')]
     public function projects(Request $request, ProjetRepository $projetRepository, AdminDashboardService $dashboard, AdminProjectService $adminProjectService): Response
@@ -181,25 +135,16 @@ final class AdminController extends AbstractController
         foreach ($projets as $projet) {
             $id = $projet['id'];
 
-            // Les 2 formulaires tolèrent les champs supplémentaires (option
-            // « allow_extra_fields ») : un champ « action » falsifié ou tout
-            // autre champ inconnu est ignoré sans invalider le formulaire —
-            // l'action exécutée est déduite de l'identité du formulaire
-            // soumis, jamais de ses champs.
+            // allow_extra_fields : un champ " action " falsifié est ignoré,
+            // l'action vient de l'identité du formulaire soumis.
             $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
 
-            // Un seul formulaire d'archivage par ligne : l'action
-            // (archiver pour un projet actif, déarchiver pour un projet
-            // archivé) est déduite de l'identité du formulaire soumis et de
-            // l'état du projet, le bouton s'adapte au statut.
+            // Un seul formulaire par ligne : archiver/déarchiver est déduit de l'état du projet.
             $forms[$id]['toggle'] = $factory
                 ->createNamedBuilder('projet_' . $id . '_toggle', FormType::class, null, $options)
                 ->getForm();
 
-            // La suppression exige une confirmation explicite : le
-            // formulaire vit dans la modale Bootstrap « Supprimer ? » du
-            // template, dont le bouton « Supprimer » soumet le POST
-            // (cascade complète — option B, décision groupe 25/09).
+            // Suppression en cascade : la confirmation est le clic dans la modale du template.
             $forms[$id]['supprimer'] = $factory
                 ->createNamedBuilder('projet_' . $id . '_supprimer', FormType::class, null, $options)
                 ->getForm();
@@ -217,17 +162,9 @@ final class AdminController extends AbstractController
                     continue;
                 }
 
-                // L'action est déduite de l'identité du formulaire soumis
-                // (clé de la ligne : toggle / supprimer), jamais d'un champ
-                // contrôlé par le client : un champ « action » forgé est
-                // ignoré et ne peut pas déclencher une autre action que
-                // celle du formulaire effectivement soumis. La cible est
-                // résolue à l'action par la clé $id du formulaire.
                 $cible = $projetRepository->find($id);
 
-                // POST périmé (projet supprimé entre le rendu et la
-                // soumission) : rien à exécuter — ignoré silencieusement
-                // (pas d'action, pas de redirection, pas d'erreur).
+                // POST périmé (projet supprimé depuis le rendu) : ignoré sans action ni erreur.
                 if (null === $cible) {
                     continue;
                 }
@@ -266,52 +203,22 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Configuration de l'application : 4 sections persistées dans la table
-     * clé/valeur « parametre » (spec-admin-config) — E-mails (un seul
-     * formulaire : expéditeur + connexion SMTP serveur/port/utilisateur/
-     * mot de passe + texte d'accueil et signature ; e-mail de test en
-     * action à part ; transport affiché masqué en lecture seule), Sécurité
-     * (longueur minimale du mot de passe + rôle par défaut des
-     * inscriptions), Général (nom de la plateforme) et Thème (mode
-     * clair/sombre de l'app, couleur principale, logo).
-     *
-     * Même pattern que /admin/users : 5 formulaires POST nommés
-     * (config_mail, config_mail_test, config_security, config_general,
-     * config_appearance), token CSRF « submit » stateless, une seule
-     * soumission à la fois. L'action exécutée est déduite de l'identité du
-     * formulaire soumis, jamais d'un champ caché falsifiable : un champ
-     * supplémentaire forgé est ignoré sans invalider le formulaire.
-     * Succès : PRG + flash. Garde du service (adresse invalide, longueur
-     * hors bornes, rôle refusé, nom vide, serveur/port invalides, thème
-     * hors liste, couleur non hexa, échec du mailer) : erreur de
-     * formulaire affichée sur la page, sans action.
-     *
-     * Les réglages n'affectent que les inscriptions/réinitialisations
-     * futures et la config e-mail : aucun compte existant n'est modifié, et
-     * l'e-mail de test part uniquement vers le compte de l'admin connecté
-     * (pas de destination libre — pas de vecteur open-relay). Le mot de
-     * passe SMTP est un secret write-only : jamais pré-rempli ni ré-affiché.
+     * Configuration (table clé/valeur " parametre "), même pattern que
+     * /admin/users; e-mail de test cantonné à l'admin connecté, mot de
+     * passe SMTP write-only, jamais ré-affiché.
      */
     #[Route('/admin/config', name: 'app_admin_config')]
     public function config(Request $request, AdminConfigService $config): Response
     {
         $factory = $this->container->get('form.factory');
 
-        // Les formulaires tolèrent les champs supplémentaires (option
-        // « allow_extra_fields ») : un champ inconnu ou falsifié est ignoré
-        // sans invalider le formulaire — l'action exécutée est déduite de
-        // l'identité du formulaire soumis, jamais de ses champs. Les champs
-        // sont pré-remplis avec la valeur effective du réglage (la
-        // validation des valeurs vit dans AdminConfigService).
+        // allow_extra_fields : un champ falsifié est ignoré; la validation
+        // des valeurs vit dans AdminConfigService.
         $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
 
         $forms = [
-            // E-mail unifié : expéditeur + connexion SMTP + texte d'accueil
-            // et signature, un seul enregistrement (les 6 réglages sont
-            // validés avant la moindre écriture — un champ refusé ne laisse
-            // rien en base). Connexion SMTP : le mot de passe est un secret
-            // write-only — le champ est toujours vide (jamais pré-rempli),
-            // laissé vide à la ressaisie il conserve le secret enregistré.
+            // E-mail unifié : les 6 réglages validés avant toute écriture ;
+            // mot de passe SMTP write-only, jamais pré-rempli.
             'config_mail' => $factory
                 ->createNamedBuilder('config_mail', FormType::class, null, $options)
                 ->add('mail_from', TextType::class, ['data' => $config->effectiveMailFrom()])
@@ -340,8 +247,7 @@ final class AdminController extends AbstractController
                 ->add('platform_name', TextType::class, ['data' => $config->effectivePlatformName()])
                 ->getForm(),
 
-            // Thème : mode clair/sombre de l'app (appliqué globalement au
-            // layout, à tous les utilisateurs) + couleur principale + logo.
+            // Thème global (appliqué à tous les utilisateurs), couleur et logo des e-mails.
             'config_appearance' => $factory
                 ->createNamedBuilder('config_appearance', FormType::class, null, $options)
                 ->add('theme', TextType::class, ['data' => $config->effectiveTheme()])
@@ -359,17 +265,12 @@ final class AdminController extends AbstractController
                 continue;
             }
 
-            // L'action est déduite de l'identité du formulaire soumis
-            // (config_mail / config_mail_test / config_security /
-            // config_general / config_appearance), jamais d'un champ
-            // contrôlé par le client.
             try {
                 match ($nom) {
                     'config_mail' => $config->setValues($this->valeursMail($form)),
                     'config_mail_test' => $config->sendTestEmail((string) $this->getUser()->getUserIdentifier()),
                     'config_security' => $config->setValues([
-                        // Le bloc est validé avant la moindre écriture :
-                        // une valeur refusée ne laisse rien en base.
+                        // Bloc validé avant toute écriture : une valeur refusée ne laisse rien en base.
                         AdminConfigService::CLE_LONGUEUR_MOT_DE_PASSE => (string) $form->get('password_min_length')->getData(),
                         AdminConfigService::CLE_ROLE_DEFAUT => (string) $form->get('default_register_role')->getData(),
                         AdminConfigService::CLE_VALIDATION_DELAI => (string) $form->get('validation_delai_jours')->getData(),
@@ -380,18 +281,13 @@ final class AdminController extends AbstractController
                         (string) $form->get('platform_name')->getData(),
                     ),
                     'config_appearance' => $config->setValues([
-                        // Le thème (mode clair/sombre) est persisté avec la
-                        // couleur et le logo : les 3 valeurs sont validées
-                        // avant la moindre écriture (une valeur refusée ne
-                        // laisse rien en base).
                         AdminConfigService::CLE_THEME => (string) $form->get('theme')->getData(),
                         AdminConfigService::CLE_COULEUR => (string) $form->get('mail_couleur')->getData(),
                         AdminConfigService::CLE_LOGO => (string) $form->get('mail_logo')->getData(),
                     ]),
                 };
             } catch (AdminConfigException $exception) {
-                // Garde du service (valeur refusée, échec du mailer) :
-                // l'erreur s'affiche sur le formulaire, sans action.
+                // Garde du service : l'erreur s'affiche sur le formulaire, sans action.
                 $form->addError(new FormError($exception->getMessage()));
                 break;
             }
@@ -416,11 +312,8 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Les réglages e-mail du formulaire unifié à persister, déduits du
-     * formulaire — le mot de passe (secret write-only, champ jamais
-     * pré-rempli) n'est écrasé que s'il est ressaisi : une modification de
-     * l'expéditeur/serveur/port/utilisateur/accueil/signature conserve le
-     * secret enregistré.
+     * Réglages e-mail à persister; le mot de passe write-only n'est
+     * écrasé que s'il est ressaisi.
      *
      * @return array<string, string>
      */

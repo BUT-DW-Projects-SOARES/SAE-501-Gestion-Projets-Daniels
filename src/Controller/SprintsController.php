@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SprintsController extends AbstractController
 {
     /**
-     * Sprints — planning des sprints (template vide, à remplir).
+     * Sprints, planning des sprints (template vide, à remplir).
      */
 
     #[Route('/sprints', name: 'app_sprints_index')]

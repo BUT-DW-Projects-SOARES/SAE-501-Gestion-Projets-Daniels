@@ -18,28 +18,8 @@ use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mime\RawMessage;
 
 /**
- * Admin — configuration de l'application (/admin/config) : accès
- * admin/non-admin, 4 sections + transport masqué, enregistrement par
- * section (e-mails unifiés, sécurité, général, thème), e-mail de test vers
- * le compte de l'admin, application des réglages sécurité aux
- * inscriptions/réinitialisations futures, champ forgé ignoré, valeurs
- * refusées (bornes, rôle, e-mail, nom, thème hors liste), transport
- * masqué — matrice I/O de spec-admin-config. V2 : connexion SMTP
- * (enregistrée, mot de passe write-only, utilisée à l'envoi, bornes du
- * port). V3 : regroupement de tous les réglages e-mail en un seul
- * formulaire (un seul enregistrement) et carte « Thème » (mode
- * clair/sombre persisté et appliqué globalement + couleur + logo).
- *
- * La base app_test persiste entre exécututions : les fixtures portent des
- * identifiants uniques par run, les assertions sont en delta et le
- * tearDown nettoie ses propres fixtures. Le tearDown supprime aussi les
- * lignes « parametre » touchées : la valeur effective retombe sur son
- * défaut d'env/config (les autres classes de tests comptent dessus).
- *
- * À chaque demande HTTP, le kernel réinitialise les services ResetInterface
- * (dont le Registry Doctrine, qui vide l'EntityManager) avant de la traiter :
- * toute fixture créée avant une demande doit donc être rechargée par
- * refind() avant d'être réutilisée.
+ * Admin, configuration (/admin/config) : 4 sections, enregistrement par section, valeurs refusées, transport masqué, SMTP, thème.
+ * Fixtures rechargées par refind() avant chaque demande HTTP (le kernel réinitialise le Registry Doctrine).
  */
 final class AdminConfigTest extends WebTestCase
 {
@@ -48,7 +28,7 @@ final class AdminConfigTest extends WebTestCase
     private const PASSWORD = 'test-admin-config';
 
     /**
-     * Clés de réglage manipulées par ce test (nettoyées en tearDown).
+     * Clés de réglage manipulées par ce test, nettoyées en tearDown.
      */
     private const CLES = [
         AdminConfigService::CLE_MAIL_FROM,
@@ -70,14 +50,9 @@ final class AdminConfigTest extends WebTestCase
 
     private Utilisateur $admin;
 
-    /**
-     * Identifiant de run : identifiants uniques par exécution.
-     */
     private string $runId;
 
     /**
-     * Ids des comptes créés par ce test (cleanup en tearDown).
-     *
      * @var list<int>
      */
     private array $userIds = [];
@@ -86,16 +61,12 @@ final class AdminConfigTest extends WebTestCase
     {
         self::ensureKernelShutdown();
         $this->client = self::createClient();
-        // Sans ça, le client relancerait le kernel avant chaque demande à
-        // partir de la seconde : le conteneur (et l'EntityManager) seraient
-        // reconstruits, les fixtures créées ici deviendraient inatteignables.
+        // Sans ça, le kernel relancé à la 2e demande reconstruirait l'EntityManager : les fixtures seraient inatteignables.
         $this->client->disableReboot();
         $this->runId = bin2hex(random_bytes(4));
 
         $this->admin = $this->createUser('Admin', 'Config'.$this->runId, [Utilisateur::ROLE_ADMIN]);
         $this->login($this->admin->getEmail(), self::PASSWORD);
-        // Les demandes de connexion ont vidé l'EntityManager : on recharge
-        // l'admin avant de le réutiliser dans les fixtures.
         $this->admin = $this->refind($this->admin);
     }
 
@@ -109,9 +80,7 @@ final class AdminConfigTest extends WebTestCase
                 ->execute();
         }
 
-        // Les réglages touchés sont remis à l'état « absent » : les valeurs
-        // effectives retombent sur leurs défauts d'env/config (les autres
-        // classes de tests comptent sur ces défauts).
+        // Réglages remis à "absent" : les autres classes de tests comptent sur les défauts.
         foreach (self::CLES as $cle) {
             $em->createQuery('DELETE FROM App\Entity\Parametre p WHERE p.cle = :cle')
                 ->setParameter('cle', $cle)
@@ -137,17 +106,12 @@ final class AdminConfigTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/config');
         $this->assertResponseIsSuccessful();
 
-        // Les 4 sections (cartes) : E-mails (unifiée), Sécurité, Général,
-        // Thème.
         $this->assertSame(1, $crawler->filter('.admin-config-mail-section')->count());
         $this->assertSame(1, $crawler->filter('.admin-config-theme-section')->count());
         $this->assertSame(1, $crawler->filter('.admin-config-security-section')->count());
         $this->assertSame(1, $crawler->filter('.admin-config-general-section')->count());
 
-        // Les 5 formulaires (le 6e formulaire de la page est la déconnexion
-        // du layout) : e-mail unifié, e-mail de test, sécurité, général,
-        // thème. L'ancienne carte « Apparence » et son formulaire de
-        // connexion séparé n'existent plus.
+        // 5 formulaires (le 6e de la page est la déconnexion du layout).
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-form')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-test-form')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-security-form')->count());
@@ -155,9 +119,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame(1, $crawler->filter('form#admin-config-theme-form')->count());
         $this->assertSame(0, $crawler->filter('form#admin-config-connection-form')->count());
 
-        // Le formulaire e-mail unifié porte bien tous les réglages e-mail
-        // (expéditeur, connexion SMTP, accueil, signature) — un seul
-        // bouton Enregistrer.
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-form input[name="config_mail[mail_from]"]')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-form input[name="config_mail[mail_host]"]')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-form input[name="config_mail[mail_port]"]')->count());
@@ -167,33 +128,26 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-form textarea[name="config_mail[mail_signature]"]')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-mail-form button[type="submit"]')->count());
 
-        // Le formulaire thème porte le mode + la couleur + le logo.
         $this->assertSame(1, $crawler->filter('form#admin-config-theme-form select[name="config_appearance[theme]"]')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-theme-form input[name="config_appearance[mail_couleur]"]')->count());
         $this->assertSame(1, $crawler->filter('form#admin-config-theme-form input[name="config_appearance[mail_logo]"]')->count());
 
-        // Transport null://null (défaut de la base de test) : « envoi
-        // désactivé », aucun identifiant ne fuite.
         $transport = trim($crawler->filter('.admin-config-transport')->text());
         $this->assertSame('envoi désactivé', $transport);
         $this->assertStringNotContainsString('@', $transport);
 
-        // Valeurs affichées = valeurs effectives (aucune ligne en base :
-        // défauts d'env/config).
+        // Valeurs affichées = valeurs effectives (aucune ligne en base, défauts d'env/config).
         $this->assertSame('sae501-gestion@soares.etu.mmi-unistra.fr', $crawler->filter('#admin-config-mail-from')->attr('value'));
         $this->assertSame('8', $crawler->filter('#admin-config-password-min')->attr('value'));
         $this->assertSame('ROLE_MEMBRE', $crawler->filter('#admin-config-default-role option[selected]')->attr('value'));
         $this->assertSame('SAE501', $crawler->filter('#admin-config-platform-name')->attr('value'));
         $this->assertSame('clair', $crawler->filter('#admin-config-theme option[selected]')->attr('value'));
 
-        // Thème par défaut (clé « theme » absente de la base) : mode clair.
         $this->assertSame('light', $crawler->filter('body')->attr('data-bs-theme'));
     }
 
     public function testEffectiveValuesFallBackOnDefaultsWhenAbsent(): void
     {
-        // Aucune de ces clés n'est en base (tearDown garantit l'état
-        // « absent ») : les défauts d'env/config sont retournés.
         foreach (self::CLES as $cle) {
             $this->assertNull($this->valeurParametre($cle));
         }
@@ -204,9 +158,7 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame(Utilisateur::ROLE_MEMBRE, $config->effectiveDefaultRegisterRole());
         $this->assertSame('SAE501', $config->effectivePlatformName());
 
-        // v2 : connexion (repli sur l'env MAILER_DSN — null://null en test,
-        // donc « envoi désactivé » à l'affichage) et apparence par défaut ;
-        // le mot de passe SMTP reste « •••• » quoi qu'il arrive.
+        // Repli sur l'env MAILER_DSN (null://null en test), apparence par défaut, mot de passe SMTP masqué "••••".
         $this->assertFalse($config->connexionSmtpEnregistree());
         $this->assertSame('null://null', $config->effectiveMailerDsn());
         $this->assertSame('#0d6efd', $config->effectiveCouleur());
@@ -215,15 +167,11 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('L\'équipe SAE501', $config->effectiveSignature());
         $this->assertSame('••••', $config->maskedMailPassword());
 
-        // v3 : le thème retombe sur le défaut « clair » quand la clé est
-        // absente de la base.
         $this->assertSame('clair', $config->effectiveTheme());
     }
 
     public function testDefaultRegisterRoleIsNeverAdminEvenWithAForgedBaseRow(): void
     {
-        // Ligne forgée directement en base : le rôle effectif retombe sur
-        // ROLE_MEMBRE (le rôle par défaut ne peut jamais être ROLE_ADMIN).
         $em = $this->entityManager();
         $em->persist((new Parametre())->setCle(AdminConfigService::CLE_ROLE_DEFAUT)->setValeur(Utilisateur::ROLE_ADMIN));
         $em->flush();
@@ -233,9 +181,6 @@ final class AdminConfigTest extends WebTestCase
 
     public function testThemeIsNeverOutOfListEvenWithAForgedBaseRow(): void
     {
-        // Ligne forgée directement en base : le thème effectif retombe sur
-        // « clair » (jamais une valeur hors liste clair/sombre), et le
-        // sélecteur de /admin/config porte bien ce mode.
         $em = $this->entityManager();
         $em->persist((new Parametre())->setCle(AdminConfigService::CLE_THEME)->setValeur('neon'));
         $em->flush();
@@ -250,7 +195,6 @@ final class AdminConfigTest extends WebTestCase
 
     public function testSaveMailFromPersistsAndInvalidValueIsRefused(): void
     {
-        // Enregistrement valide : PRG + flash + ligne upsertée.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => ['mail_from' => 'nouvel-expediteur@example.com'],
@@ -262,7 +206,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSelectorTextContains('.flash-message', "L'expédition des e-mails a été enregistrée");
         $this->assertSame('nouvel-expediteur@example.com', $crawler->filter('#admin-config-mail-from')->attr('value'));
 
-        // E-mail invalide : erreur de formulaire, rien persisté.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => ['mail_from' => 'pas-une-adresse'],
@@ -283,7 +226,6 @@ final class AdminConfigTest extends WebTestCase
             $this->assertSame($adresse, $this->valeurParametre('mail_from'));
         }
 
-        // Upsert : une seule ligne pour la clé (idempotence, aucun doublon).
         $nombre = (int) $this->entityManager()->getConnection()
             ->fetchOne('SELECT COUNT(*) FROM parametre WHERE cle = :cle', ['cle' => AdminConfigService::CLE_MAIL_FROM]);
         $this->assertSame(1, $nombre);
@@ -291,8 +233,6 @@ final class AdminConfigTest extends WebTestCase
 
     public function testSaveSecurityAppliesToFreshRegistrations(): void
     {
-        // Enregistrement de la paire sécurité : les 2 valeurs sont
-        // persistées.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-security-form', [
             'config_security' => ['password_min_length' => '10', 'default_register_role' => 'ROLE_CHEF_PROJET'],
@@ -301,8 +241,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('10', $this->valeurParametre('password_min_length'));
         $this->assertSame('ROLE_CHEF_PROJET', $this->valeurParametre('default_register_role'));
 
-        // Inscription fraîche : 9 caractères refusés (« 10 caractères »),
-        // aucun compte créé.
         $this->logout();
         $email = sprintf('inscription.%s.%s@example.com', $this->runId, bin2hex(random_bytes(4)));
 
@@ -314,14 +252,11 @@ final class AdminConfigTest extends WebTestCase
             'nom' => 'Config'.$this->runId,
             'plainPassword' => ['first' => 'court-123', 'second' => 'court-123'],
         ]);
-        // Refus : 422 (Turbo ne rend pas un 200 de soumission — cf. contrôleur).
+        // 422 : Turbo ne rend pas un 200 de soumission non GET.
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', '10 caractères');
         $this->assertNull($this->entityManager()->getRepository(Utilisateur::class)->findOneByEmail($email));
 
-        // 12 caractères acceptés : le compte reçoit le rôle par défaut
-        // (chef de projet), jamais plus. Le compte est créé NON validé :
-        // redirection vers la page d'attente (confinement), pas l'app.
         $crawler = $this->client->request('GET', '/inscription');
         $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
             'email' => $email,
@@ -341,7 +276,6 @@ final class AdminConfigTest extends WebTestCase
 
     public function testPasswordMinLengthAlsoAppliesToTheReset(): void
     {
-        // Réglage sécurité : 10 caractères minimum.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-security-form', [
             'config_security' => ['password_min_length' => '10', 'default_register_role' => 'ROLE_MEMBRE'],
@@ -350,8 +284,6 @@ final class AdminConfigTest extends WebTestCase
 
         $user = $this->createUser('Reset', 'Config'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
 
-        // E-mail de réinitialisation → token → nouveau mot de passe trop
-        // court : refusé (« 10 caractères »), le token reste consommable.
         $this->logout();
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
         $this->client->submit($crawler->selectButton("Recevoir l'e-mail de réinitialisation")->form(), [
@@ -371,13 +303,11 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', '10 caractères');
 
-        // Aucun mot de passe posé : le token n'est pas consommé.
         $this->assertNotNull($this->refind($user)->getTokenReinitialisation());
     }
 
     public function testSecuritySettingsRejectOutOfRangeMinLengthAndForgedRole(): void
     {
-        // Longueur hors bornes : refusée, rien persisté.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-security-form', [
             'config_security' => ['password_min_length' => '3', 'default_register_role' => 'ROLE_MEMBRE'],
@@ -386,7 +316,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSelectorTextContains('.admin-config-form-error', 'comprise entre 4 et 16 caractères');
         $this->assertNull($this->valeurParametre('password_min_length'));
 
-        // Longueur non numérique : refusée.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-security-form', [
             'config_security' => ['password_min_length' => 'dix', 'default_register_role' => 'ROLE_MEMBRE'],
@@ -394,11 +323,8 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.admin-config-form-error', 'nombre de caractères');
 
-        // Rôle forgé (ROLE_ADMIN) : refusé — et la valeur pourtant valide de
-        // la paire (10) n'est pas persistée davantage (validation des deux
-        // valeurs avant la moindre écriture). Le POST est forgé à la main
-        // (le <select> rendu ne propose que les deux rôles autorisés) : la
-        // garde est celle du service côté serveur.
+        // Rôle forgé (le <select> ne propose que 2 rôles) : la paire entière est refusée, rien n'est persisté
+        // (validation des 2 valeurs avant toute écriture, garde côté service).
         $crawler = $this->client->request('GET', '/admin/config');
         $valeurs = $crawler->filter('#admin-config-security-form')->form()->getPhpValues();
         $valeurs['config_security']['password_min_length'] = '10';
@@ -415,7 +341,6 @@ final class AdminConfigTest extends WebTestCase
     {
         $nom = 'Plateforme X '.$this->runId;
 
-        // Nom vide : erreur de formulaire, rien persisté.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-general-form', [
             'config_general' => ['platform_name' => ''],
@@ -424,7 +349,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSelectorTextContains('.admin-config-form-error', 'Saisissez le nom de la plateforme');
         $this->assertNull($this->valeurParametre('platform_name'));
 
-        // Nom valide : persisté + PRG.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-general-form', [
             'config_general' => ['platform_name' => $nom],
@@ -432,11 +356,9 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseRedirects('/admin/config');
         $this->assertSame($nom, $this->valeurParametre('platform_name'));
 
-        // Le <title> des pages porte le nom de la plateforme.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->assertSelectorTextContains('title', $nom);
 
-        // La signature de l'e-mail de réinitialisation est signée du nom.
         $user = $this->createUser('Signature', 'Config'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         $this->logout();
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
@@ -452,8 +374,7 @@ final class AdminConfigTest extends WebTestCase
 
     public function testTestEmailIsDeliveredToTheAdminWithTheEffectiveSender(): void
     {
-        // Un expéditeur effectif enregistré d'abord : le « From » doit être
-        // l'expéditeur effectif (parametre.mail_from), pas l'env.
+        // Expéditeur effectif enregistré d'abord : "From" = parametre.mail_from, pas l'env.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => ['mail_from' => 'expediteur-test@example.com'],
@@ -464,8 +385,6 @@ final class AdminConfigTest extends WebTestCase
         $this->submitConfigForm($crawler, 'admin-config-mail-test-form');
         $this->assertResponseRedirects('/admin/config');
 
-        // 1 e-mail, au compte de l'admin connecté (aucune destination
-        // libre), From = expéditeur effectif.
         self::assertEmailCount(1);
         $mail = self::getMailerMessage(0);
         self::assertEmailAddressContains($mail, 'to', $this->admin->getEmail());
@@ -474,8 +393,7 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Échec du mailer : converti en AdminConfigException (le controller
-     * l'affiche en erreur de formulaire, pas de 500).
+     * L'échec du mailer devient une AdminConfigException (erreur de formulaire, pas de 500).
      */
     public function testMailerFailureIsReportedAsAdminConfigException(): void
     {
@@ -497,9 +415,7 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Un champ supplémentaire forgé est ignoré : le formulaire soumis reste
-     * valide et l'action exécutée est celle du formulaire (identité), jamais
-     * la valeur du champ falsifié.
+     * Un champ forgé est ignoré : l'action est celle du formulaire (identité), jamais du champ falsifié.
      */
     public function testForgedExtraFieldIsIgnoredAndTheFormStillSucceeds(): void
     {
@@ -517,8 +433,7 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Transport lu depuis MAILER_DSN : affiché en lecture seule, mot de
-     * passe masqué — aucun champ de formulaire ne porte le transport.
+     * Transport lu depuis MAILER_DSN, affiché en lecture seule, mot de passe masqué.
      */
     public function testTransportIsShownReadOnlyWithThePasswordMasked(): void
     {
@@ -533,8 +448,7 @@ final class AdminConfigTest extends WebTestCase
         putenv('MAILER_DSN='.$dsnFictif);
 
         try {
-            // Nouveau kernel/conteneur : le service de configuration lit
-            // MAILER_DSN à sa construction, après le changement d'env.
+            // Nouveau kernel : le service lit MAILER_DSN à sa construction, après le changement d'env.
             self::ensureKernelShutdown();
             $this->client = self::createClient();
             $this->client->disableReboot();
@@ -547,7 +461,6 @@ final class AdminConfigTest extends WebTestCase
             $this->assertSame('smtps://utilisateur:***@smtp.example.com:465', $transport);
             $this->assertStringNotContainsString('mot-de-passe', $transport);
 
-            // Lecture seule : aucun champ de formulaire ne porte le transport.
             $this->assertSame(0, $crawler->filter('input[name*="transport"], select[name*="transport"], textarea[name*="transport"]')->count());
         } finally {
             if (null === $avant['server']) {
@@ -582,32 +495,25 @@ final class AdminConfigTest extends WebTestCase
             $dsn,
         );
 
-        // Mot de passe masqué (userinfo de la DSN), identifiants conservés.
         $this->assertSame(
             'smtps://utilisateur:***@smtp.example.com:465',
             $service('smtps://utilisateur:mot-de-passe@smtp.example.com:465')->maskedMailerDsn(),
         );
 
-        // Même chose pour un mot de passe encodé (« $ » en %24) et sans port.
+        // Même chose pour un mot de passe encodé ("$" en %24) et sans port.
         $this->assertSame(
             'smtp://utilisateur:***@smtp.example.com',
             $service('smtp://utilisateur:mot%24de%24passe@smtp.example.com')->maskedMailerDsn(),
         );
 
-        // Transport null : « envoi désactivé », aucun identifiant.
         $this->assertSame('envoi désactivé', $service('null://null')->maskedMailerDsn());
     }
 
-    // --- v2 : connexion SMTP ----------------------------------------------
+    // v2 : connexion SMTP
 
     /**
-     * Connexion SMTP (SAVE_SMTP) : les 6 réglages du formulaire e-mail
-     * unifié (expéditeur, serveur, port, utilisateur, accueil, signature)
-     * sont persistés d'un bloc (un seul enregistrement), le mot de
-     * passe reste un secret write-only (« •••• » est sa seule vue, jamais
-     * pré-rempli ni ré-écrit dans le HTML) et la connexion est réellement
-     * celle utilisée à l'envoi (le transport effectif est le SMTP
-     * configuré).
+     * Connexion SMTP : les 6 réglages sont persistés d'un bloc, le mot de passe reste un secret write-only
+     * ("••••", jamais pré-rempli ni ré-écrit dans le HTML), et le transport effectif est le SMTP configuré.
      */
     public function testSmtpConnectionIsSavedMaskedAndUsedByTheEffectiveTransport(): void
     {
@@ -626,21 +532,14 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('utilisateur-smtp', $this->valeurParametre('mail_user'));
         $this->assertSame('secret-smtp-789', $this->valeurParametre('mail_password'));
 
-        // Secret write-only : le champ est vide (jamais pré-rempli), le mot
-        // de passe en clair ne figure nulle part dans le HTML, seul
-        // « •••• » reste visible.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->assertResponseIsSuccessful();
         $this->assertStringNotContainsString('secret-smtp-789', (string) $this->client->getResponse()->getContent());
         $this->assertStringContainsString('••••', (string) $this->client->getResponse()->getContent());
         $this->assertSame('', (string) $crawler->filter('#admin-config-mail-password')->attr('value'));
 
-        // Transport affiché masqué (identifiants conservés sauf le secret).
         $this->assertSame('smtp://utilisateur-smtp:***@127.0.0.1:2525', trim($crawler->filter('.admin-config-transport')->text()));
 
-        // Utilisée à l'envoi : le transport construit pour les envois est le
-        // SMTP configuré (serveur, port, utilisateur) et la connexion
-        // interne porte bien le mot de passe.
         $transport = self::getContainer()->get(ConfigurableMailerTransport::class)->transportEffectif();
         $this->assertInstanceOf(EsmtpTransport::class, $transport);
         $this->assertSame('utilisateur-smtp', $transport->getUsername());
@@ -649,12 +548,8 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * L'e-mail de test avec une connexion SMTP enregistrée part bien par ce
-     * serveur : la tentative échoue sur la boucle locale sans écoute (le
-     * transport null://null, lui, réussit toujours — l'échec prouve que le
-     * transport configuré a été utilisé) et reste dans la chaîne du mailer
-     * Symfony — MailerAssertions capture l'e-mail via le MessageEvent du
-     * transport, l'échec devient une erreur de formulaire, pas un 500.
+     * L'e-mail de test part par le serveur enregistré : l'échec sur la boucle locale (sans écoute) prouve que le
+     * transport configuré a été utilisé; MailerAssertions capture l'e-mail via le MessageEvent, échec sans 500.
      */
     public function testTestEmailGoesThroughTheSavedSmtpConnectionAndStaysObservable(): void
     {
@@ -674,9 +569,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.admin-config-form-error', "L'envoi de l'e-mail a échoué");
 
-        // MailerAssertions intact : exactement un événement d'envoi (non
-        // « queued ») capturé, et le transport de l'événement est celui de
-        // la connexion enregistrée.
         self::assertEmailCount(1);
         $emis = array_filter(self::getMailerEvents(), static fn ($event): bool => !$event->isQueued());
         $this->assertCount(1, $emis);
@@ -684,15 +576,11 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Champs de connexion invalides : refusés, rien persisté (pas même les
-     * champs valides de la même soumission — l'ensemble est validé avant la
-     * moindre écriture). Le serveur est vide par défaut (repli sur le
-     * transport de l'env MAILER_DSN) : un serveur SAISI mais invalide est
-     * refusé.
+     * Champs invalides : rien n'est persisté, pas même les champs valides de la soumission (validation avant
+     * écriture); le serveur reste vide par défaut, seul un serveur saisi mais invalide est refusé.
      */
     public function testSmtpConnectionRejectsInvalidFieldsAndPersistsNothing(): void
     {
-        // Port hors bornes.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => [
@@ -705,7 +593,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.admin-config-form-error', 'compris entre 1 et 65535');
 
-        // Port non numérique.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => [
@@ -718,7 +605,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.admin-config-form-error', 'doit être un nombre');
 
-        // Serveur saisi mais invalide.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => [
@@ -737,10 +623,7 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Mot de passe SMTP write-only (SMTP_PASSWORD_KEEP) : le champ n'étant
-     * jamais pré-rempli, ressaisi vide il conserve le secret enregistré
-     * (modifier le port ne détruit pas le mot de passe) — même au sein du
-     * formulaire e-mail unifié (un seul enregistrement).
+     * Champ mot de passe ressaisi vide : le secret enregistré est conservé (write-only), même dans le formulaire unifié.
      */
     public function testSmtpPasswordIsKeptWhenTheBlankFieldIsResubmitted(): void
     {
@@ -755,7 +638,6 @@ final class AdminConfigTest extends WebTestCase
         ]);
         $this->assertResponseRedirects('/admin/config');
 
-        // Ressaisie avec un nouveau port et le champ mot de passe vide.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => [
@@ -770,21 +652,15 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('secret-smtp-789', $this->valeurParametre('mail_password'));
     }
 
-    // --- v3 : apparence (couleur + logo) + thème clair/sombre -----------
+    // v3 : apparence (couleur + logo) + thème clair/sombre
 
     /**
-     * Apparence (SAVE_APPEARANCE, regroupée) : persistée puis appliquée —
-     * la couleur et le logo sont posés par le formulaire « Thème », dans le
-     * CSS des pages (variable « --couleur-principale ») et la topbar ;
-     * l'accueil et la signature sont posés par le formulaire e-mail
-     * unifié, dans le corps de l'e-mail (avec le logo et la couleur dans
-     * l'en-tête). Les valeurs invalides (couleur non hexa, texte vide)
-     * sont refusées sans rien persister.
+     * Apparence : la couleur et le logo (formulaire "Thème") sont appliqués au CSS et à la topbar, l'accueil et la
+     * signature (formulaire e-mail) au corps de l'e-mail; les valeurs invalides sont refusées sans rien persister.
      */
     public function testAppearanceIsSavedAndAppliedToThemeAndEmail(): void
     {
-        // Couleur non hexa (formulaire thème) : refusée, rien persisté
-        // (pas même le logo valide de la même soumission).
+        // Couleur non hexa : refusée, pas même le logo valide de la soumission.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-theme-form', [
             'config_appearance' => [
@@ -798,8 +674,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_COULEUR));
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_LOGO));
 
-        // Texte d'accueil vide (formulaire e-mail unifié) : refusé, rien
-        // persisté davantage.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => [
@@ -812,8 +686,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_ACCUEIL));
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_SIGNATURE));
 
-        // Enregistrements valides : le thème (couleur + logo) et l'e-mail
-        // (accueil + signature), chacun d'un bloc + PRG.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-theme-form', [
             'config_appearance' => [
@@ -837,15 +709,11 @@ final class AdminConfigTest extends WebTestCase
         $this->assertSame('Bienvenue à bord,', $this->valeurParametre(AdminConfigService::CLE_ACCUEIL));
         $this->assertSame('L\'équipe Essai', $this->valeurParametre(AdminConfigService::CLE_SIGNATURE));
 
-        // Appliquée au thème : la couleur est dans le CSS de la page et le
-        // logo configuré est celui de la topbar.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
         $this->assertStringContainsString('logo-perso.png', (string) $crawler->filter('.topbar-logo')->attr('src'));
 
-        // Appliquée à l'e-mail : accueil + signature dans le corps, logo +
-        // couleur dans l'en-tête.
         $user = $this->createUser('Apparence', 'Config'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         $this->logout();
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
@@ -861,11 +729,7 @@ final class AdminConfigTest extends WebTestCase
         self::assertEmailHtmlBodyContains($mail, '#a1b2c3');
         self::assertEmailHtmlBodyContains($mail, 'logo-perso.png');
 
-        // L'e-mail de validation de compte suit la même config : accueil +
-        // signature dans le corps, logo + couleur dans l'en-tête. (Le
-        // transport de test est reconstruit à chaque demande HTTP — cf.
-        // docblock de la classe : c'est l'e-mail du POST d'inscription
-        // seul qu'on lit ici.)
+        // L'e-mail de validation de compte suit la même config (c'est le seul e-mail du POST d'inscription qu'on lit ici).
         $email = sprintf('apparence.%s.%s@example.com', $this->runId, bin2hex(random_bytes(4)));
         $crawler = $this->client->request('GET', '/inscription');
         $this->client->submit($crawler->selectButton('Créer mon compte')->form(), [
@@ -885,20 +749,12 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Thème (SAVE_THEME / THEME_APPLIQUE) : le mode clair/sombre est
-     * persisté, pré-remplit le sélecteur, et appliqué globalement à toute
-     * l'app — « data-bs-theme="dark" » sur <body> pour tous les
-     * utilisateurs (réglage global, pas de thème par utilisateur), la
-     * couleur principale reste composée au mode. Une valeur hors liste
-     * (clair/sombre) est refusée sans rien persister (pas même la couleur
-     * valide de la même soumission).
+     * Thème clair/sombre : persisté, pré-remplit le sélecteur, appliqué globalement à toute l'app ("data-bs-theme"
+     * sur <body>, réglage global pas par utilisateur); une valeur hors liste est refusée sans rien persister.
      */
     public function testThemeIsSavedAndAppliedGlobally(): void
     {
-        // Valeur hors liste : refusée, rien persisté (les 3 valeurs sont
-        // validées avant la moindre écriture). Le POST est forgé à la main
-        // (le <select> rendu ne propose que les deux modes autorisés) : la
-        // garde est celle du service, côté serveur.
+        // Valeur hors liste (le <select> ne propose que 2 modes) : refusée, rien persisté, garde côté service.
         $crawler = $this->client->request('GET', '/admin/config');
         $valeurs = $crawler->filter('#admin-config-theme-form')->form()->getPhpValues();
         $valeurs['config_appearance']['theme'] = 'neon';
@@ -912,7 +768,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_COULEUR));
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_LOGO));
 
-        // Enregistrement valide : persisté + PRG.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-theme-form', [
             'config_appearance' => [
@@ -924,15 +779,12 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseRedirects('/admin/config');
         $this->assertSame('sombre', $this->valeurParametre(AdminConfigService::CLE_THEME));
 
-        // Le sélecteur est pré-rempli avec le mode enregistré, et la page
-        // admin porte le mode sombre.
         $crawler = $this->client->request('GET', '/admin/config');
         $this->assertResponseIsSuccessful();
         $this->assertSame('sombre', $crawler->filter('#admin-config-theme option[selected]')->attr('value'));
         $this->assertSame('dark', $crawler->filter('body')->attr('data-bs-theme'));
 
-        // Global : un utilisateur non-admin voit le même mode sur les
-        // pages de l'app, la couleur principale étant conservée.
+        // Non-admin : même mode sur les pages de l'app, couleur conservée.
         $membre = $this->createUser('Membre', 'Config'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         $this->logout();
         $this->login($membre->getEmail(), self::PASSWORD);
@@ -944,8 +796,7 @@ final class AdminConfigTest extends WebTestCase
             $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
         }
 
-        // Et pour un visiteur anonyme (page publique) : le thème est un
-        // réglage global, pas un réglage par utilisateur.
+        // Anonyme (page publique) : le thème est un réglage global.
         $this->logout();
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertResponseIsSuccessful();
@@ -953,11 +804,8 @@ final class AdminConfigTest extends WebTestCase
         $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
     }
 
-    // --- Helpers ----------------------------------------------------------
+    // Helpers
 
-    /**
-     * Soumet l'un des 5 formulaires de la page de configuration.
-     */
     private function submitConfigForm(\Symfony\Component\DomCrawler\Crawler $crawler, string $formId, array $values = []): void
     {
         $this->client->submit($crawler->filter('#'.$formId)->form(), $values);
@@ -973,9 +821,6 @@ final class AdminConfigTest extends WebTestCase
         return self::getContainer()->get(AdminConfigService::class);
     }
 
-    /**
-     * La valeur enregistrée du réglage (null si absente de « parametre »).
-     */
     private function valeurParametre(string $cle): ?string
     {
         $em = $this->entityManager();
@@ -985,12 +830,8 @@ final class AdminConfigTest extends WebTestCase
     }
 
     /**
-     * Recharge une fixture par son identifiant dans l'EntityManager courant.
-     *
      * @template T of object
-     *
      * @param T $entite
-     *
      * @return T
      */
     private function refind(object $entite): object
@@ -1005,9 +846,6 @@ final class AdminConfigTest extends WebTestCase
         return $retrouvee;
     }
 
-    /**
-     * Connecte l'utilisateur donné avec le formulaire de /connexion.
-     */
     private function login(string $email, string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
@@ -1022,9 +860,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertStringContainsString('home', (string) $this->client->getResponse()->headers->get('Location'));
     }
 
-    /**
-     * Déconnecte via le formulaire du header (token CSRF « logout »).
-     */
     private function logout(): void
     {
         $crawler = $this->client->request('GET', '/home');
@@ -1034,9 +869,6 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseRedirects();
     }
 
-    /**
-     * Mailer factice sans effet (aucun envoi).
-     */
     private function mailerStub(): MailerInterface
     {
         return new class implements MailerInterface {
@@ -1046,11 +878,10 @@ final class AdminConfigTest extends WebTestCase
         };
     }
 
-    // --- Fixtures ---------------------------------------------------------
+    // Fixtures
 
     /**
-     * Utilisateur de test (email unique par run), enregistré dans les ids à
-     * nettoyer.
+     * Utilisateur de test (email unique par run).
      */
     private function createUser(string $prenom, string $nom, array $roles): Utilisateur
     {

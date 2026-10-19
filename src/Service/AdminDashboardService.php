@@ -8,13 +8,8 @@ use App\Repository\TacheRepository;
 use App\Repository\UtilisateurRepository;
 
 /**
- * Agrégation des données du tableau de bord admin (/admin).
- *
- * Strictement en lecture seule : aucune mutation de compte, projet, sprint
- * ou tâche. Le controller reste mince, le service porte l'agrégation et la
- * constante unique de la colonne « Terminés » du kanban (convention du
- * kanban démo) : c'est le seul point à changer quand la story qui remplacera
- * le kanban par les vraies données introduira un autre libellé.
+ * Agrégation du tableau de bord /admin en lecture seule; COLONNE_TERMINEES est le seul point
+ * à changer si le kanban adopte un autre libellé " terminés ".
  */
 final class AdminDashboardService
 {
@@ -29,8 +24,6 @@ final class AdminDashboardService
     }
 
     /**
-     * Toutes les données du dashboard, prêtes pour le template.
-     *
      * @return array<string, mixed>
      */
     public function getDashboardData(): array
@@ -52,13 +45,7 @@ final class AdminDashboardService
     }
 
     /**
-     * Table « Tous les projets » : les compteurs de membres/tâches du
-     * repository, normalisés (entiers, libellé du créateur, progression en
-     * pourcentage — 0 % si le projet n'a aucune tâche, sans division).
-     *
-     * Exposé (spec-admin-projects) : la page /admin/projects réutilise la
-     * même liste et le même calcul de progression — source unique, pas de
-     * deuxième implémentation.
+     * Réutilisé par /admin/projects : source unique de la liste et du calcul de progression.
      *
      * @return list<array<string, mixed>>
      */
@@ -89,9 +76,6 @@ final class AdminDashboardService
     }
 
     /**
-     * Top 5 des tâches en retard : titre, projet, responsable (« — » si le
-     * compte a été supprimé), échéance.
-     *
      * @return list<array<string, mixed>>
      */
     private function buildTachesEnRetard(): array

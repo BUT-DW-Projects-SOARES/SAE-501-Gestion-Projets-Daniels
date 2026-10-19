@@ -7,13 +7,8 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * Identité et apparence de la plateforme dans les templates
- * (spec-admin-config) — fonctions Twig branchées sur les valeurs
- * effectives d'AdminConfigService (« … » en base, sinon défaut) :
- * « platform_name() » (titre + signature), « platform_logo() » (topbar +
- * e-mail), « platform_color() » (couleur principale + e-mail),
- * « platform_theme() » (mode clair/sombre de l'app) et
- * « email_accueil() » / « email_signature() » (corps de l'e-mail).
+ * Fonctions Twig (nom, logo, couleur, thème, e-mail) sur les valeurs effectives
+ * d'AdminConfigService (valeurs en base si présentes, sinon défaut).
  */
 final class PlatformNameExtension extends AbstractExtension
 {

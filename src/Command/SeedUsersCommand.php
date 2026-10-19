@@ -13,12 +13,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Comptes de démo pour les tests et la présentation (parcours n°1 du CDC).
- *
- * La commande est idempotente : les comptes existants sont mis à jour
- * (mot de passe + rôles), les autres sont créés. Le mot de passe est
- * volontairement simple et documenté dans le README (application de
- * démonstration ; à remplacer par une vraie inscription en production).
+ * Comptes de démo (tests et présentation). La commande est idempotente:
+ * comptes existants mis à jour, autres créés. Mot de passe volontairement
+ * simple et documenté dans le README (démo, à remplacer en production).
  */
 #[AsCommand(
     name: 'app:seed-users',

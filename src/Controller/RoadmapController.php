@@ -9,17 +9,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class RoadmapController extends AbstractController
 {
     /**
-     * Roadmap — feuille de route du projet, vue en Gantt par thèmes.
-     *
-     * Données de démonstration : elles seront remplacées par des requêtes
-     * Doctrine (entités Project / Task du modèle de données dbdiagram) dès
-     * que les entités et migrations seront en place.
-     *
-     * Chaque tâche est positionnée sur l'échelle temporelle :
-     *  - start : ligne de colonne de départ sur l'échelle des semaines
-     *            (1 = début de la première semaine, 2.5 = milieu de la deuxième),
-     *  - span  : longueur de la barre, en semaines,
-     *  - row   : rangée d'affichage dans le bloc du thème (1 = rangée du haut).
+     * Roadmap, vue Gantt par thèmes (démo) : start = semaine de départ
+     * (fractionnaire), span = durée en semaines, row = rangée du thème.
      */
     #[Route('/roadmap', name: 'app_roadmap_index')]
     public function index(): Response

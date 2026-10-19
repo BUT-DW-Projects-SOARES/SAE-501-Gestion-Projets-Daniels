@@ -6,17 +6,8 @@ use App\Entity\Projet;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Actions d'administration des projets (/admin/projects) — archivage,
- * déarchivage, suppression (cascade complète, option B).
- *
- * La suppression est en DQL DELETE, pas en remove() ORM : c'est le schéma
- * commité qui fait le nettoyage (les contraintes ON DELETE CASCADE), un
- * remove() seul les contournerait. Le seul bloqueur d'un DELETE projet
- * direct est « tache.id_colonne → colonne » (RESTRICT) : les tâches du
- * projet partent donc d'abord (leur sous-arborescence CASCADE DB :
- * notifications, commentaires, pièces jointes, étiquettes, dépendances),
- * puis le projet (colonnes, sprints, membres, invitations, étiquettes,
- * historique, commentaires projet en CASCADE DB).
+ * Suppression en DQL DELETE dans l'ordre imposé par les FK commitées (les tâches d'abord,
+ * RESTRICT sur tache.id_colonne), le reste part en CASCADE DB, jamais de remove() ORM.
  */
 final class AdminProjectService
 {
@@ -25,19 +16,12 @@ final class AdminProjectService
     ) {
     }
 
-    /**
-     * Archive un projet : il n'est plus compté comme actif
-     * (compteur « Actifs » du tableau de bord /admin).
-     */
     public function archiver(Projet $projet): void
     {
         $projet->setArchive(true);
         $this->entityManager->flush();
     }
 
-    /**
-     * Déarchive un projet : il est re-compté comme actif.
-     */
     public function dearchiver(Projet $projet): void
     {
         $projet->setArchive(false);
@@ -45,15 +29,7 @@ final class AdminProjectService
     }
 
     /**
-     * Supprime physiquement le projet dans l'ordre imposé par les FK
-     * commitées : d'abord ses tâches (leur sous-arborescence part en
-     * CASCADE DB), puis le projet (ses sprints, colonnes, membres,
-     * invitations, étiquettes, historique d'activité et commentaires
-     * partent en CASCADE DB). Aucune erreur FK possible.
-     *
-     * Les 3 instructions tournent dans la même transaction : un échec de
-     * la suppression du projet rétrograde aussi celle de ses tâches
-     * (aucun projet n'est laissé écorché, sans ses tâches).
+     * Les 3 instructions partagent une transaction : un échec rétrograde aussi la suppression des tâches.
      *
      * @return int Nombre de tâches supprimées avec le projet (pour le flash).
      */
@@ -80,8 +56,7 @@ final class AdminProjectService
             return (int) $tachesSupprimees;
         });
 
-        // Les entités en mémoire (projet, tâches, colonnes…) sont mortes :
-        // vider l'EntityManager pour ne plus servir de références détachées.
+        // Entités mortes : clear() pour ne plus servir de références détachées.
         $this->entityManager->clear();
 
         return $tachesSupprimees;
