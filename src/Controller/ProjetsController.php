@@ -22,12 +22,13 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Regex;
 
 /**
- * CRUD des projets (/projets) : création ouverte (créateur = chef), les autres
- * actions gardées par chef_projet ou admin, déduites du formulaire soumis.
+ * CRUD des projets (/home/gestion-projets) : création ouverte (créateur =
+ * chef), les autres actions gardées par chef_projet ou admin, déduites du
+ * formulaire soumis.
  */
 final class ProjetsController extends AbstractController
 {
-    #[Route('/projets', name: 'app_projets')]
+    #[Route('/home/gestion-projets', name: 'app_gestion_projets')]
     public function index(Request $request, ProjetRepository $projetRepository, ProjetService $projetService): Response
     {
         $user = $this->getUser();
@@ -128,7 +129,7 @@ final class ProjetsController extends AbstractController
 
             $this->addFlash('success', sprintf('Le projet %s a été créé: vous en êtes le chef de projet.', $projet->getNom()));
 
-            return $this->redirectToRoute('app_projets');
+            return $this->redirectToRoute('app_gestion_projets');
         }
 
         foreach ($forms as $id => $formsLigne) {
@@ -181,7 +182,7 @@ final class ProjetsController extends AbstractController
                     },
                 });
 
-                return $this->redirectToRoute('app_projets');
+                return $this->redirectToRoute('app_gestion_projets');
             }
         }
 

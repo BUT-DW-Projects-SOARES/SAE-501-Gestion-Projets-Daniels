@@ -62,7 +62,7 @@
                                                 {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
                                                     {# Ordre : Bloquer/Débloquer → Réinitialiser → Supprimer
                                                        (tout à droite, ouvre la modale de confirmation). #}
-                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
                                                         <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-toggle-form m-0" id="admin-user-{{ id }}-toggle">
                                                             {{ form_widget(forms[id].toggle._csrf_token) }}
                                                             {% if utilisateur.bloque %}

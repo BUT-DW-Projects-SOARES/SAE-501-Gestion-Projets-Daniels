@@ -1,0 +1,92 @@
+{# Champs d'un formulaire de tâche (création ou modification), nom de
+   formulaire et préfixe d'ids fournis par l'appelant. Le sélecteur de
+   colonne est omis en modification (la colonne ne bouge pas, drag-and-drop
+   prévu plus tard). #}
+{% for error in form.vars.errors %}
+    <div class="alert alert-danger py-1 {{ classeErreurs }}" role="alert">{{ error.message }}</div>
+{% endfor %}
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-titre" class="form-label">Titre</label>
+    <input type="text" class="form-control {{ form.titre.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-titre"
+        name="{{ nomForm }}[titre]" value="{{ form.titre.vars.value }}" required maxlength="200" autocomplete="off">
+    {% for error in form.titre.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-description" class="form-label">Description</label>
+    <textarea class="form-control" id="{{ idPrefixe }}-description" name="{{ nomForm }}[description]">{{ form.description.vars.value }}</textarea>
+    {% for error in form.description.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-priorite" class="form-label">Priorité</label>
+    <select class="form-select" id="{{ idPrefixe }}-priorite" name="{{ nomForm }}[priorite]">
+        {% for choix in form.priorite.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.priorite.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    {% for error in form.priorite.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-echeance" class="form-label">Échéance</label>
+    <input type="datetime-local" class="form-control" id="{{ idPrefixe }}-echeance"
+        name="{{ nomForm }}[dateEcheance]" value="{{ form.dateEcheance.vars.value }}">
+    {% for error in form.dateEcheance.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-responsable" class="form-label">Responsable</label>
+    <select class="form-select" id="{{ idPrefixe }}-responsable" name="{{ nomForm }}[responsable]">
+        <option value=""{{ form.responsable.vars.value is null ? ' selected' : '' }}>{{ form.responsable.vars.placeholder }}</option>
+        {% for choix in form.responsable.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.responsable.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    {% for error in form.responsable.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-sprint" class="form-label">Sprint</label>
+    <select class="form-select" id="{{ idPrefixe }}-sprint" name="{{ nomForm }}[sprint]">
+        <option value=""{{ form.sprint.vars.value is null ? ' selected' : '' }}>{{ form.sprint.vars.placeholder }}</option>
+        {% for choix in form.sprint.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.sprint.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    {% for error in form.sprint.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+{# Le filtre default prendrait false pour "vide" : controle explicite. En
+   creation kanban la colonne est connue (modale de la colonne) : champ caché
+   au lieu du select. En modification le formulaire ne porte pas le champ. #}
+{% if afficherColonne is not defined or afficherColonne %}
+    {% if form.colonne is defined %}
+        <div class="mb-3">
+            <label for="{{ idPrefixe }}-colonne" class="form-label">Colonne</label>
+            <select class="form-select" id="{{ idPrefixe }}-colonne" name="{{ nomForm }}[colonne]">
+                {% for choix in form.colonne.vars.choices %}
+                    <option value="{{ choix.value }}"{{ form.colonne.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+                {% endfor %}
+            </select>
+            {% for error in form.colonne.vars.errors %}
+                <div class="invalid-feedback d-block">{{ error.message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% elseif form.colonne is defined %}
+    <input type="hidden" id="{{ idPrefixe }}-colonne" name="{{ nomForm }}[colonne]" value="{{ form.colonne.vars.value }}">
+{% endif %}

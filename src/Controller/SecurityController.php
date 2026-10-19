@@ -48,7 +48,7 @@ final class SecurityController extends AbstractController
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser()) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         return $this->render('security/login.html.twig', [
@@ -73,7 +73,7 @@ final class SecurityController extends AbstractController
         UrlGeneratorInterface $urlGenerator,
     ): Response {
         if ($this->getUser()) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         $user = new Utilisateur();
@@ -190,7 +190,7 @@ final class SecurityController extends AbstractController
         $user = $this->getUser();
 
         if ($user instanceof Utilisateur && $user->isValide()) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         return $this->render('security/waiting_validation.html.twig', [
@@ -214,7 +214,7 @@ final class SecurityController extends AbstractController
         if (null === $user) {
             $this->addFlash('danger', 'Ce lien de validation est invalide, expiré ou déjà utilisé.');
 
-            return $this->redirectToRoute($connecte instanceof Utilisateur && $connecte->isValide() ? 'app_home' : 'app_security_waiting_validation');
+            return $this->redirectToRoute($connecte instanceof Utilisateur && $connecte->isValide() ? 'app_dashboard' : 'app_security_waiting_validation');
         }
 
         // Délai expiré : purge à l'accès, secours de la purge planifiée.
@@ -224,7 +224,7 @@ final class SecurityController extends AbstractController
 
             $this->addFlash('warning', 'Le délai de validation a expiré: le compte a été supprimé. Inscrivez-vous à nouveau.');
 
-            return $this->redirectToRoute($connecte instanceof Utilisateur && $connecte->isValide() ? 'app_home' : 'app_security_register');
+            return $this->redirectToRoute($connecte instanceof Utilisateur && $connecte->isValide() ? 'app_dashboard' : 'app_security_register');
         }
 
         $user
@@ -239,7 +239,7 @@ final class SecurityController extends AbstractController
 
         $this->addFlash('success', 'Votre compte est validé, bienvenue !');
 
-        return $this->redirectToRoute('app_home');
+        return $this->redirectToRoute('app_dashboard');
     }
 
     /**
@@ -262,7 +262,7 @@ final class SecurityController extends AbstractController
         }
 
         if ($user->isValide()) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         // CSRF stateless (token id "submit", cf. config/packages/csrf.yaml).
@@ -313,7 +313,7 @@ final class SecurityController extends AbstractController
     public function forgotPassword(Request $request, AdminUserService $adminUserService): Response
     {
         if ($this->getUser()) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         // Formulaire racine sans nom (champs sans préfixe), comme sur

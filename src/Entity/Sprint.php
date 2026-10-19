@@ -58,7 +58,7 @@ class Sprint
 
     public function getObjectif(): ?string
     {
-        return $this.objectif;
+        return $this->objectif;
     }
 
     public function setObjectif(?string $objectif): static

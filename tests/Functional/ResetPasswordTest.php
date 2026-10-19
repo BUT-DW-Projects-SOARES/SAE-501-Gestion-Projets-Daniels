@@ -299,7 +299,12 @@ final class ResetPasswordTest extends WebTestCase
 
     private function logout(): void
     {
-        $crawler = $this->client->request('GET', '/home');
+        // Le dashboard peut rediriger vers un projet; le bouton de
+        // déconnexion est dans le layout, suivi de la redirection.
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
+            $crawler = $this->client->followRedirect();
+        }
         $this->assertResponseIsSuccessful();
 
         $this->client->submit($crawler->selectButton('Se déconnecter')->form());

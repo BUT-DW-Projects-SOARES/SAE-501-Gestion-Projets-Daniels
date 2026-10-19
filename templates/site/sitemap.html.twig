@@ -4,14 +4,14 @@
 
 {% block body %}
     <div class="site-page">
-        <a class="back-link" href="{{ path('app_home') }}">
+        <a class="back-link" href="{{ path('app_dashboard') }}">
             <i class="bi bi-arrow-left"></i>
             <span>Retour à l'accueil</span>
         </a>
         <h1>Plan du site</h1>
         <ul>
             <li>
-                <a href="{{ path('app_home') }}">Tableau de bord</a>
+                <a href="{{ path('app_dashboard') }}">Tableau de bord</a>
                 : accueil de l'application
             </li>
             <li>
@@ -19,7 +19,7 @@
                 : tableau des tâches du projet
             </li>
             <li>
-                <a href="{{ path('app_sprints_index') }}">Sprints</a>
+                <a href="{{ path('app_sprints') }}">Sprints</a>
                 : planning des sprints
             </li>
             <li>
@@ -27,7 +27,7 @@
                 : feuille de route du projet
             </li>
             <li>
-                <a href="{{ path('app_admin_index') }}">Administration</a>
+                <a href="{{ path('app_admin_dashboard') }}">Administration</a>
                 : gestion des utilisateurs et des projets
             </li>
             <li>

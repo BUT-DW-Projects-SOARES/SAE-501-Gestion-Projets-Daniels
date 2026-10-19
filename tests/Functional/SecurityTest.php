@@ -87,7 +87,7 @@ final class SecurityTest extends WebTestCase
 
     public function testProtectedPageRedirectsTheAnonymousUserToLogin(): void
     {
-        $this->client->request('GET', '/home');
+        $this->client->request('GET', '/home/dashboard');
 
         $this->assertResponseRedirects();
         $this->assertStringContainsString('connexion', $this->client->getResponse()->headers->get('Location'));
@@ -123,37 +123,50 @@ final class SecurityTest extends WebTestCase
     {
         $this->loginMember();
 
-        $crawler = $this->client->request('GET', '/home');
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
+            $crawler = $this->client->followRedirect();
+        }
         $this->assertResponseIsSuccessful();
 
         $this->assertSelectorTextContains('.user-name', 'Membre Test');
 
-        $this->assertSelectorNotExists('.menu-item[href="/admin"]');
+        $this->assertSelectorNotExists('.menu-item[href="/admin/dashboard"]');
     }
 
     public function testAdminSectionIsForbiddenForNonAdminUsers(): void
     {
         $this->loginMember();
 
+        // /admin n'existe plus (404 pour tous), /admin/dashboard est refusé
+        // en 403 pour un non-admin (access_control).
         $this->client->request('GET', '/admin');
-        $this->assertResponseStatusCodeSame(403);
+        $this->assertResponseStatusCodeSame(404, '/admin doit être un 404.');
+
+        $this->client->request('GET', '/admin/dashboard');
+        $this->assertResponseStatusCodeSame(403, '/admin/dashboard doit être un 403.');
     }
 
     public function testAdminUserCanAccessTheAdminSection(): void
     {
         $this->login(self::ADMIN_EMAIL, self::ADMIN_PASSWORD);
 
+        // /admin a disparu (404), le dashboard admin est directement
+        // /admin/dashboard.
         $this->client->request('GET', '/admin');
+        $this->assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
-        // L'admin est redirigé vers le premier projet actif quand il en existe;
-        // le lien admin est dans le layout, présent sur la page cible comme sur /home.
-        $crawler = $this->client->request('GET', '/home');
-        if ($this->client->getResponse()->isRedirection()) {
+        // Le lien admin est dans le layout, présent sur le dashboard comme
+        // sur la page d'accueil de l'application.
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
             $crawler = $this->client->followRedirect();
         }
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('.menu-item[href="/admin"]');
+        $this->assertSelectorExists('.menu-item[href="/admin/dashboard"]');
     }
 
     public function testLogoutDestroysTheSession(): void
@@ -161,13 +174,16 @@ final class SecurityTest extends WebTestCase
         $this->loginMember();
 
         // Deux formulaires de déconnexion dans le layout (desktop et mobile).
-        $crawler = $this->client->request('GET', '/home');
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
+            $crawler = $this->client->followRedirect();
+        }
         $this->assertSame(2, $crawler->filter('form input[type="hidden"][name="_csrf_token"]')->count());
 
         $this->client->submit($crawler->selectButton('Se déconnecter')->first()->form());
         $this->assertResponseRedirects();
 
-        $this->client->request('GET', '/home');
+        $this->client->request('GET', '/home/dashboard');
         $this->assertResponseRedirects();
         $this->assertStringContainsString('connexion', $this->client->getResponse()->headers->get('Location'));
     }
@@ -238,7 +254,7 @@ final class SecurityTest extends WebTestCase
         $this->assertResponseRedirects();
         $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
 
-        $crawler = $this->client->request('GET', '/home');
+        $crawler = $this->client->request('GET', '/home/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.user-name', 'Nouveau Membre');
 

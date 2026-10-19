@@ -5,7 +5,7 @@
 {% block site_title %}Administration{% endblock %}
 
 {% block menu %}
-	<a class="menu-item {{ current_route == 'app_admin_index' ? 'active' : '' }}" href="{{ path('app_admin_index') }}">
+	<a class="menu-item {{ current_route == 'app_admin_dashboard' ? 'active' : '' }}" href="{{ path('app_admin_dashboard') }}">
 		<i class="bi bi-grid-1x2-fill"></i>
 		<span>Tableau de bord</span>
 	</a>
@@ -21,7 +21,7 @@
 		<i class="bi bi-gear"></i>
 		<span>Configuration</span>
 	</a>
-	<a class="menu-item retour-accueil" href="{{ path('app_home') }}">
+	<a class="menu-item retour-accueil" href="{{ path('app_dashboard') }}">
 		<i class="bi bi-house-door"></i>
 		<span>Retour à l'accueil</span>
 	</a>

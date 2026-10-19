@@ -7,8 +7,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Dashboard /home : redirection vers le premier projet actif, état vide,
- * données réelles (aucun nom en dur), 403 non-membre, 404 archivé.
+ * Dashboard : /home/dashboard rend le premier projet actif (pas de
+ * redirection), /home/dashboard/projet-{id} affiche les données réelles
+ * (aucun nom en dur), / et /home n'existent plus (404), 403 non-membre,
+ * 404 archivé.
  */
 final class DashboardTest extends WebTestCase
 {
@@ -27,9 +29,10 @@ final class DashboardTest extends WebTestCase
     }
 
     /**
-     * /home redirige vers le premier projet actif du compte, id croissant.
+     * /home/dashboard redirige vers le premier projet actif du compte
+     * (id croissant); l'état vide ne se rend que sans projet.
      */
-    public function testHomeRedirectsToTheFirstActiveProject(): void
+    public function testDashboardRedirectsToTheFirstActiveProject(): void
     {
         $this->chef = $this->refind($this->chef);
         $premier = $this->createProjet('Projet Dash Premier '.$this->runId, $this->chef);
@@ -37,17 +40,22 @@ final class DashboardTest extends WebTestCase
         $second = $this->createProjet('Projet Dash Second '.$this->runId, $this->chef);
         $this->createMembreProjet($this->chef, $second, 'chef_projet');
 
-        $this->client->request('GET', '/home');
-        $this->assertResponseRedirects('/home/'.$premier->getId());
+        $this->client->request('GET', '/home/dashboard');
+        $this->assertResponseRedirects('/home/dashboard/projet-'.$premier->getId());
 
-        // Sur /home/{id}, le sélecteur affiche le projet de la page, pas le
-        // premier item de la liste.
-        $crawler = $this->client->request('GET', '/home/'.$second->getId());
+        $crawler = $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Projet Dash Premier '.$this->runId, $crawler->filter('h1')->text());
+
+        // Sur /home/dashboard/projet-{id}, le sélecteur affiche le projet de
+        // la page, pas le premier item de la liste.
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$second->getId());
         $this->assertResponseIsSuccessful();
         $this->assertSame('Projet Dash Second '.$this->runId, $this->selectorText($crawler));
 
-        // Dropdown du sélecteur : un item par projet actif, liens vers le dashboard.
-        $crawler = $this->client->request('GET', '/projets');
+        // Dropdown du sélecteur : un item par projet actif, liens vers le
+        // dashboard du projet.
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         // Le dropdown doit rester au patron Bootstrap standard (positionné
         // par Popper) : le positionnement statique cassait l'ouverture/fermeture.
@@ -60,15 +68,56 @@ final class DashboardTest extends WebTestCase
         foreach ($items as $node) {
             $paires[$node->getAttribute('href')] = trim((string) $node->nodeValue);
         }
-        $this->assertSame('Projet Dash Premier '.$this->runId, $paires['/home/'.$premier->getId()]);
-        $this->assertSame('Projet Dash Second '.$this->runId, $paires['/home/'.$second->getId()]);
+        $this->assertSame('Projet Dash Premier '.$this->runId, $paires['/home/dashboard/projet-'.$premier->getId()]);
+        $this->assertSame('Projet Dash Second '.$this->runId, $paires['/home/dashboard/projet-'.$second->getId()]);
     }
 
     /**
-     * Admin : /home redirige vers le premier projet actif de la base, id
-     * croissant, indépendamment des membres.
+     * Anciennes URLs retirées sans redirection : /, /home, /home/{id} et
+     * /projet/{id} tombent en 404.
      */
-    public function testAdminHomeRedirectsToTheFirstActiveProjectInIdOrder(): void
+    public function testOldRootAndHomeUrlsAreGone(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Ancien '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $id = $projet->getId();
+
+        foreach (['/', '/home', '/home/'.$id, '/projet/'.$id] as $chemin) {
+            $this->client->request('GET', $chemin);
+            $this->assertResponseStatusCodeSame(404, sprintf('%s doit être un 404.', $chemin));
+        }
+    }
+
+    /**
+     * Navigation vers les pages Sprints et Kanban : le menu sidebar, seul
+     * point d'entrée (le dashboard ne contient plus de boutons).
+     */
+    public function testSidebarMenuLinksToTheSprintsAndKanbanPages(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Liens '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        // Le menu suit le projet courant : liens vers les variantes projet-{id}.
+        $sprints = $crawler->filter('.menu-item[href="/home/sprints/projet-'.$id.'"]');
+        $this->assertSame(1, $sprints->count());
+        $this->assertSame('Sprints', $sprints->text());
+        $kanban = $crawler->filter('.menu-item[href="/home/kanban/projet-'.$id.'"]');
+        $this->assertSame(1, $kanban->count());
+        $this->assertSame('Kanban', $kanban->text());
+        // Le dashboard garde son layout G1, sans boutons d'entrée.
+        $this->assertSame(0, $crawler->filter('.dashboard-actions')->count());
+    }
+
+    /**
+     * Admin : /home/dashboard redirige vers le premier projet actif de la
+     * base, id croissant, indépendamment des membres.
+     */
+    public function testAdminDashboardRedirectsToTheFirstActiveProjectInIdOrder(): void
     {
         $this->chef = $this->refind($this->chef);
         $premier = $this->createProjet('Projet Dash Admin A '.$this->runId, $this->chef);
@@ -80,26 +129,52 @@ final class DashboardTest extends WebTestCase
         $this->logout();
         $this->login($admin->getEmail(), self::PASSWORD);
 
-        $this->client->request('GET', '/home');
-        $this->assertResponseRedirects('/home/'.$premier->getId());
+        $this->client->request('GET', '/home/dashboard');
+        $this->assertResponseRedirects('/home/dashboard/projet-'.$premier->getId());
+
+        $crawler = $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Projet Dash Admin A '.$this->runId, $crawler->filter('h1')->text());
     }
 
     /**
-     * Visite anonyme : /home est réservé aux connectés, redirection vers la
-     * page de connexion.
+     * Post-login : la redirection atterrit sur /home/dashboard, la landing
+     * par défaut (l'ancienne cible /home n'existe plus).
      */
-    public function testAnonymousHomeRedirectsToLogin(): void
+    public function testPostLoginRedirectsToTheDashboard(): void
     {
         $this->logout();
 
-        $this->client->request('GET', '/home');
+        $this->client->request('GET', '/home/dashboard');
+        $this->assertResponseRedirects();
+        $this->assertStringContainsString('/connexion', (string) $this->client->getResponse()->headers->get('Location'));
+
+        $this->client->followRedirect();
+        $crawler = $this->client->getCrawler();
+        $this->client->submit($crawler->selectButton('Se connecter')->form(), [
+            'email' => $this->chef->getEmail(),
+            'password' => self::PASSWORD,
+        ]);
+        $this->assertResponseRedirects('/home/dashboard');
+    }
+
+    /**
+     * Visite anonyme : /home/dashboard est réservé aux connectés,
+     * redirection vers la page de connexion.
+     */
+    public function testAnonymousDashboardRedirectsToLogin(): void
+    {
+        $this->logout();
+
+        $this->client->request('GET', '/home/dashboard');
         $this->assertResponseRedirects();
         $this->assertStringContainsString('/connexion', (string) $this->client->getResponse()->headers->get('Location'));
     }
 
     /**
-     * Compte sans projet actif (ici : un seul projet archivé) : /home rend
-     * l'état vide avec l'appel à créer un projet, pas de redirection.
+     * Compte sans projet actif (ici : un seul projet archivé) :
+     * /home/dashboard rend l'état vide avec l'appel à créer un projet, pas de
+     * redirection et pas de projet-id dans l'URL.
      */
     public function testUserWithoutActiveProjectGetsTheEmptyState(): void
     {
@@ -110,12 +185,14 @@ final class DashboardTest extends WebTestCase
         $this->logout();
         $this->login($bob->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/home');
+        $crawler = $this->client->request('GET', '/home/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
         $this->assertSelectorTextContains('.dashboard-empty', 'Aucun projet actif');
-        $this->assertSame(1, $crawler->filter('.dashboard-empty a[href="/projets"]')->count());
+        $this->assertSame(1, $crawler->filter('.dashboard-empty a[href="/home/gestion-projets"]')->count());
         $this->assertSame('Aucun projet', $this->selectorText($crawler));
+        // Pas de projet-id dans l'URL de l'état vide.
+        $this->assertSame('/home/dashboard', $this->client->getRequest()->getRequestUri());
 
         // Dropdown sans projet : item désactivé, pas de lien.
         $this->assertSame(1, $crawler->filter('.project-dropdown .dropdown-item.disabled')->count());
@@ -124,8 +201,8 @@ final class DashboardTest extends WebTestCase
     }
 
     /**
-     * Le dashboard d'un projet est ouvert à tout membre (rôle " membre " de la
-     * ligne membre_projet), pas seulement au chef.
+     * Le dashboard d'un projet est ouvert à tout membre (rôle " membre " de
+     * la ligne membre_projet), pas seulement au chef.
      */
     public function testSimpleMemberCanOpenTheProjectDashboard(): void
     {
@@ -138,17 +215,16 @@ final class DashboardTest extends WebTestCase
         $this->logout();
         $this->login($membre->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/home/'.$projet->getId());
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Projet Dash Membre '.$this->runId, $crawler->filter('h1')->text());
 
-        // Retard cumulé : carte au design kanban (fond profond, titre en
-        // accent du site), ligne vide centrée sans retard.
-        $retardSection = $this->dashboardSection($crawler, 'Retard cumulé');
-        $this->assertSame(1, $retardSection->filter('.card .table')->count());
-        $vide = $retardSection->filter('.table tbody tr');
-        $this->assertSame(1, $vide->count());
-        $this->assertSame('Aucune donnée.', $vide->text());
+        // Retards : état vide, simple ligne sous le titre, sans carte ni
+        // tableau ni compteur d'heures.
+        $retardSection = $this->dashboardSection($crawler, 'Retards');
+        $this->assertSame(0, $retardSection->filter('.card .table')->count());
+        $this->assertSame(0, $retardSection->filter('.dashboard-delay-total')->count());
+        $this->assertSame('Aucune donnée.', $retardSection->filter('p')->text());
     }
 
     public function testNonMemberGets403OnForeignProject(): void
@@ -161,7 +237,7 @@ final class DashboardTest extends WebTestCase
         $this->logout();
         $this->login($bob->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/home/'.$projet->getId());
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseStatusCodeSame(403);
         // La page d'erreur du mode dev expose le code source de l'appelant,
         // donc on verifie le rendu: aucun dashboard ni titre du projet.
@@ -181,7 +257,7 @@ final class DashboardTest extends WebTestCase
         $this->logout();
         $this->login($admin->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/home/'.$projet->getId());
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Projet Dash Admin '.$this->runId, $crawler->filter('h1')->text());
     }
@@ -197,12 +273,12 @@ final class DashboardTest extends WebTestCase
         $this->createMembreProjet($this->chef, $projet, 'chef_projet');
         $id = $projet->getId();
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->client->submit($crawler->filter('#projet-'.$id.'-archive')->form());
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/home/'.$id);
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
         $this->assertResponseStatusCodeSame(404);
         // Meme principe que le 403: le mode dev expose le code source de
         // l'appelant, on verifie le rendu (pas de dashboard ni de titre).
@@ -211,7 +287,7 @@ final class DashboardTest extends WebTestCase
             $this->assertStringNotContainsString('Projet Dash 404', (string) $n->nodeValue);
         }
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSame('Aucun projet', $this->selectorText($crawler));
     }
@@ -243,19 +319,26 @@ final class DashboardTest extends WebTestCase
         $this->createTache($terminees, 'Tache terminee '.$this->runId, $this->chef, $this->chef);
         $this->entityManager()->flush();
 
-        $crawler = $this->client->request('GET', '/home/'.$projet->getId());
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
 
         // Entête : nom et description réels du projet.
         $this->assertStringContainsString('Projet Dash Reel '.$this->runId, $crawler->filter('h1')->text());
         $this->assertSelectorTextContains('.dashboard-subtitle', 'Description dashboard '.$this->runId);
 
-        // Compteurs réels : 3 tâches, 1 terminée, 2 non terminées, 1 en retard.
-        $this->assertSame('3', $crawler->filter('.dashboard-counter .dashboard-counter-value')->eq(0)->text());
-        $this->assertSame('1', $crawler->filter('.dashboard-counter--terminees .dashboard-counter-value')->text());
-        $this->assertSame('2', $crawler->filter('.dashboard-counter--encours .dashboard-counter-value')->text());
-        $this->assertSame('Non terminées', $crawler->filter('.dashboard-counter--encours .dashboard-counter-label')->text());
-        $this->assertSame('1', $crawler->filter('.dashboard-counter--retard .dashboard-counter-value')->text());
+        // Compteurs réels, rangée tâches : 3 au total, 0 à faire (la colonne
+        // "A faire" sans accent n'est pas la colonne seed "À faire"),
+        // 1 en cours, 1 terminée, 1 en retard. Rangée sprints : 5 zéros.
+        $compteurs = $this->dashboardSection($crawler, 'Statistiques')->filter('.dashboard-counters');
+        $rangéeTaches = $compteurs->first();
+        $this->assertSame('3', $rangéeTaches->filter('.dashboard-counter .dashboard-counter-value')->eq(0)->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--terminees .dashboard-counter-value')->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--encours .dashboard-counter-value')->text());
+        $this->assertSame('En cours', $rangéeTaches->filter('.dashboard-counter--encours .dashboard-counter-label')->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--retard .dashboard-counter-value')->text());
+        foreach ($compteurs->eq(1)->filter('.dashboard-counter-value') as $valeur) {
+            $this->assertSame('0', trim((string) $valeur->nodeValue));
+        }
 
         // Avancement global : les colonnes du projet, têtes kb-tag d'origine
         // mappées par le nom de colonne, tâches réelles.
@@ -326,7 +409,7 @@ final class DashboardTest extends WebTestCase
         }
         $this->entityManager()->flush();
 
-        $crawler = $this->client->request('GET', '/home/'.$projet->getId());
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
 
         $section = $this->dashboardSection($crawler, 'Retard cumulé');
@@ -340,6 +423,85 @@ final class DashboardTest extends WebTestCase
         // lignes affichées (55h). Le compteur est le total réel, pas 10.
         $this->assertSame('66h', $section->filter('.dashboard-delay-total')->text());
         $this->assertStringContainsString('11 tâches en retard au total', (string) $section->filter('.dashboard-delay-total')->attr('aria-label'));
+    }
+
+    /**
+     * TACHE_COMPUTE et ECHEANCE_PERSISTE : les 5 compteurs tâches du
+     * dashboard correspondent aux deltas de la carte admin ; la tâche à
+     * échéance passée compte en retard des deux côtés et alimente la section
+     * Retards avec ses heures, hors colonne Terminés.
+     */
+    public function testTaskCountersMatchTheAdminDashboard(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $admin = $this->createUser('Admin', 'Dash'.$this->runId, [Utilisateur::ROLE_ADMIN]);
+        $projet = $this->createProjet('Projet Dash Compteurs '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonneAFaire = $this->createColonne($projet, 'À faire', 1);
+        $colonneEnCours = $this->createColonne($projet, 'En cours', 2);
+        $colonneTerminees = $this->createColonne($projet, 'Terminés', 3);
+        $colonneBac = $this->createColonne($projet, 'Bac', 4);
+        $id = $projet->getId();
+
+        // Admin : valeurs de départ des 5 compteurs tâches (globales).
+        $this->logout();
+        $this->login($admin->getEmail(), self::PASSWORD);
+        $crawler = $this->client->request('GET', '/admin/dashboard');
+        $this->assertResponseIsSuccessful();
+        $avant = [
+            'total' => (int) $crawler->filter('#admin-count-taches-total')->text(),
+            'afaire' => (int) $crawler->filter('#admin-count-taches-afaire')->text(),
+            'cours' => (int) $crawler->filter('#admin-count-taches-cours')->text(),
+            'terminees' => (int) $crawler->filter('#admin-count-taches-terminees')->text(),
+            'retard' => (int) $crawler->filter('#admin-count-taches-retard')->text(),
+        ];
+
+        // 4 tâches, une par colonne ; seules celles de Terminés et du Bac
+        // ont une échéance (passée), la première ne compte pas en retard.
+        // Les requêtes kernel ont vidangé le gestionnaire : on recharge les
+        // fixtures (sinon Doctrine les voit comme de nouvelles entités).
+        $this->logout();
+        $this->login($this->chef->getEmail(), self::PASSWORD);
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->refind($projet);
+        $colonneAFaire = $this->refind($colonneAFaire);
+        $colonneEnCours = $this->refind($colonneEnCours);
+        $colonneTerminees = $this->refind($colonneTerminees);
+        $colonneBac = $this->refind($colonneBac);
+        $this->createTache($colonneAFaire, 'Tache AF '.$this->runId, $this->chef, $this->chef);
+        $this->createTache($colonneEnCours, 'Tache EC '.$this->runId, $this->chef, $this->chef);
+        $tacheTerminee = $this->createTache($colonneTerminees, 'Tache TT '.$this->runId, $this->chef, $this->chef);
+        $tacheTerminee->setDateEcheance(new \DateTimeImmutable('-3 days'));
+        $tacheRetardee = $this->createTache($colonneBac, 'Tache Retard '.$this->runId, $this->chef, $this->chef);
+        $tacheRetardee->setDateEcheance(new \DateTimeImmutable('-3 days'));
+        $this->entityManager()->flush();
+
+        // Dashboard : la tâche terminée est exclue des retards, celle du Bac
+        // les alimente pour 72 heures.
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $rangéeTaches = $this->dashboardSection($crawler, 'Statistiques')->filter('.dashboard-counters')->first();
+        $this->assertSame('4', $rangéeTaches->filter('.dashboard-counter .dashboard-counter-value')->eq(0)->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--afaire .dashboard-counter-value')->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--encours .dashboard-counter-value')->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--terminees .dashboard-counter-value')->text());
+        $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--retard .dashboard-counter-value')->text());
+        $retardSection = $this->dashboardSection($crawler, 'Retard cumulé');
+        $this->assertSame('72h', $retardSection->filter('.dashboard-delay-total')->text());
+        $lignes = $retardSection->filter('tbody tr');
+        $this->assertSame(1, $lignes->count());
+        $this->assertStringContainsString('Tache Retard '.$this->runId, $lignes->text());
+
+        // Admin : deltas égaux aux valeurs du dashboard.
+        $this->logout();
+        $this->login($admin->getEmail(), self::PASSWORD);
+        $crawler = $this->client->request('GET', '/admin/dashboard');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($avant['total'] + 4, (int) $crawler->filter('#admin-count-taches-total')->text());
+        $this->assertSame($avant['afaire'] + 1, (int) $crawler->filter('#admin-count-taches-afaire')->text());
+        $this->assertSame($avant['cours'] + 1, (int) $crawler->filter('#admin-count-taches-cours')->text());
+        $this->assertSame($avant['terminees'] + 1, (int) $crawler->filter('#admin-count-taches-terminees')->text());
+        $this->assertSame($avant['retard'] + 1, (int) $crawler->filter('#admin-count-taches-retard')->text());
     }
 
     // Helpers

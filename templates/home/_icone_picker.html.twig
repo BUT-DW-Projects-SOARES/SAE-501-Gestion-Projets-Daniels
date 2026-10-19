@@ -1,0 +1,23 @@
+{# Sélecteur d'icône de l'en-tête de colonne (optionnel): aperçu, recherche,
+   grille; rendu dans chaque modale de colonne (création, modification).
+   Repli bi-list si rien de choisi. #}
+{% set icone = valeurCourante ?: 'bi-list' %}
+<div class="mb-3 icone-picker">
+    <label class="form-label">Icône</label>
+    <div class="icone-picker-entete">
+        <span class="icone-picker-apercu" aria-hidden="true"><i class="bi {{ icone }}"></i></span>
+        <input type="search" class="form-control form-control-sm icone-picker-recherche" placeholder="Rechercher une icône (ex. flag, check)" autocomplete="off" aria-label="Rechercher une icône">
+    </div>
+    <div class="icone-picker-grille">
+        {% for iconeNom in icones %}
+            <button type="button" class="icone-picker-item{{ iconeNom == icone ? ' actif' : '' }}" data-icone="{{ iconeNom }}" title="{{ iconeNom }}">
+                <i class="bi {{ iconeNom }}" aria-hidden="true"></i>
+            </button>
+        {% endfor %}
+    </div>
+    <input type="hidden" class="icone-picker-valeur" name="{{ nomChamp }}" value="{{ icone }}">
+    <div class="form-text">Icône de l'en-tête de la colonne, optionnelle.</div>
+    {% for error in erreurs %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>

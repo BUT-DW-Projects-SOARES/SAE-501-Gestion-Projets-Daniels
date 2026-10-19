@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Colonne;
 use App\Entity\MembreProjet;
 use App\Entity\Projet;
 use App\Entity\Utilisateur;
@@ -24,8 +25,8 @@ final class ProjetService
     }
 
     /**
-     * Crée le projet et son créateur chef_projet : un seul flush, les deux
-     * lignes partent ou restent ensemble.
+     * Crée le projet, son créateur chef_projet et les 3 colonnes par défaut
+     * du kanban: un seul flush, les lignes partent ou restent ensemble.
      */
     public function creer(
         Utilisateur $createur,
@@ -54,6 +55,22 @@ final class ProjetService
 
         $this->entityManager->persist($projet);
         $this->entityManager->persist($membre);
+
+        // Colonnes par défaut du kanban (seed de données, pas de migration);
+        // les projets déjà existants ne sont pas modifiés.
+        $colonnesDefaut = [
+            [AdminDashboardService::COLONNE_A_FAIRE, 1],
+            [AdminDashboardService::COLONNE_EN_COURS, 2],
+            [AdminDashboardService::COLONNE_TERMINEES, 3],
+        ];
+        foreach ($colonnesDefaut as [$nomColonne, $ordreColonne]) {
+            $colonne = new Colonne();
+            $colonne->setProjet($projet);
+            $colonne->setNom($nomColonne);
+            $colonne->setOrdre($ordreColonne);
+            $this->entityManager->persist($colonne);
+        }
+
         $this->entityManager->flush();
 
         return $projet;

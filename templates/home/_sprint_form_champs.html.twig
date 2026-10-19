@@ -1,0 +1,37 @@
+{# Champs d'un formulaire de sprint (création ou modification), nom de
+   formulaire et préfixe d'ids fournis par l'appelant. #}
+{% for error in form.vars.errors %}
+    <div class="alert alert-danger py-1 {{ classeErreurs }}" role="alert">{{ error.message }}</div>
+{% endfor %}
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-nom" class="form-label">Nom</label>
+    <input type="text" class="form-control {{ form.nom.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-nom"
+        name="{{ nomForm }}[nom]" value="{{ form.nom.vars.value }}" required maxlength="150" autocomplete="off">
+    {% for error in form.nom.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-objectif" class="form-label">Objectif</label>
+    <textarea class="form-control" id="{{ idPrefixe }}-objectif" name="{{ nomForm }}[objectif]">{{ form.objectif.vars.value }}</textarea>
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-date-debut" class="form-label">Date de début</label>
+    <input type="date" class="form-control {{ form.dateDebut.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-date-debut"
+        name="{{ nomForm }}[dateDebut]" value="{{ form.dateDebut.vars.value }}">
+    {% for error in form.dateDebut.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-date-fin" class="form-label">Date de fin</label>
+    <input type="date" class="form-control {{ form.dateFin.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-date-fin"
+        name="{{ nomForm }}[dateFin]" value="{{ form.dateFin.vars.value }}">
+    {% for error in form.dateFin.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
