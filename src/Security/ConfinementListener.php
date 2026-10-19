@@ -99,7 +99,7 @@ final class ConfinementListener
             // La session ne doit pas garder le token du compte supprimé (" _security_main " : clé du firewall " main ").
             $this->tokenStorage->setToken(null);
             $request->getSession()->remove('_security_main');
-            $request->getSession()->getFlashBag()->add('warning', 'Le délai de validation a expiré : le compte a été supprimé. Inscrivez-vous à nouveau.');
+            $request->getSession()->getFlashBag()->add('warning', 'Le délai de validation a expiré: le compte a été supprimé. Inscrivez-vous à nouveau.');
 
             return new RedirectResponse($this->urlGenerator->generate('app_security_register'));
         }

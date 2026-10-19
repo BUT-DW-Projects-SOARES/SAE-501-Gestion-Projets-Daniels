@@ -161,7 +161,7 @@ final class SecurityController extends AbstractController
                     $this->addFlash('success', sprintf("Un e-mail de validation vient d'être envoyé à %s. Cliquez sur le lien qu'il contient pour activer votre compte.", $user->getEmail()));
                 } else {
                     // Échec du mailer : le compte reste non validé, réessayer via "Renvoyer".
-                    $this->addFlash('warning', "Le compte a bien été créé mais l'e-mail de validation n'a pas pu être envoyé. Utilisez « Renvoyer » pour réessayer.");
+                    $this->addFlash('warning', "Le compte a bien été créé mais l'e-mail de validation n'a pas pu être envoyé. Utilisez \"Renvoyer\" pour réessayer.");
                 }
 
                 return $this->redirectToRoute('app_security_waiting_validation');
@@ -222,7 +222,7 @@ final class SecurityController extends AbstractController
             $entityManager->remove($user);
             $entityManager->flush();
 
-            $this->addFlash('warning', 'Le délai de validation a expiré : le compte a été supprimé. Inscrivez-vous à nouveau.');
+            $this->addFlash('warning', 'Le délai de validation a expiré: le compte a été supprimé. Inscrivez-vous à nouveau.');
 
             return $this->redirectToRoute($connecte instanceof Utilisateur && $connecte->isValide() ? 'app_home' : 'app_security_register');
         }
@@ -237,7 +237,7 @@ final class SecurityController extends AbstractController
         // Connexion immédiate du compte validé, idem inscription.
         $this->container->get('security.token_storage')->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
 
-        $this->addFlash('success', 'Votre compte est validé — bienvenue !');
+        $this->addFlash('success', 'Votre compte est validé, bienvenue !');
 
         return $this->redirectToRoute('app_home');
     }
@@ -476,7 +476,7 @@ final class SecurityController extends AbstractController
         try {
             $mailer->send(
                 (new TemplatedEmail())
-                    ->subject('Validation de votre compte — SAE501')
+                    ->subject('Validation de votre compte (SAE501)')
                     ->from($config->effectiveMailFrom())
                     ->to($user->getEmail())
                     ->textTemplate('emails/validation_compte.txt.twig')

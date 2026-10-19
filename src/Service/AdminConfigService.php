@@ -332,7 +332,7 @@ final class AdminConfigService
                     throw new AdminConfigException("Saisissez l'adresse d'expédition des e-mails.");
                 }
                 if (false === filter_var($valeur, FILTER_VALIDATE_EMAIL)) {
-                    throw new AdminConfigException(sprintf('« %s » n\'est pas une adresse e-mail valide.', $valeur));
+                    throw new AdminConfigException(sprintf('"%s" n\'est pas une adresse e-mail valide.', $valeur));
                 }
                 break;
 
@@ -405,7 +405,7 @@ final class AdminConfigService
             case self::CLE_MAIL_HOST:
                 // Vide : désactive la connexion en base, repli sur l'env MAILER_DSN.
                 if ('' !== $valeur && 1 !== preg_match('/^[a-z0-9.\-]+$/i', $valeur)) {
-                    throw new AdminConfigException(sprintf('« %s » n\'est pas une adresse de serveur SMTP valide.', $valeur));
+                    throw new AdminConfigException(sprintf('"%s" n\'est pas une adresse de serveur SMTP valide.', $valeur));
                 }
                 break;
 
@@ -437,13 +437,13 @@ final class AdminConfigService
                     throw new AdminConfigException('Choisissez le thème de l\'application.');
                 }
                 if (!in_array($valeur, self::THEMES, true)) {
-                    throw new AdminConfigException('Le thème doit être « clair » ou « sombre ».');
+                    throw new AdminConfigException('Le thème doit être "clair" ou "sombre".');
                 }
                 break;
 
             case self::CLE_COULEUR:
                 if (1 !== preg_match('/^#[0-9a-fA-F]{6}$/', $valeur)) {
-                    throw new AdminConfigException(sprintf('« %s » n\'est pas une couleur hexadécimale (#rrggbb).', $valeur));
+                    throw new AdminConfigException(sprintf('"%s" n\'est pas une couleur hexadécimale (#rrggbb).', $valeur));
                 }
                 break;
 

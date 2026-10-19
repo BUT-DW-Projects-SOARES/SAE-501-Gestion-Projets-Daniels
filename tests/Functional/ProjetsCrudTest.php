@@ -67,7 +67,7 @@ final class ProjetsCrudTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/projets');
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.flash-message', sprintf('Le projet %s a été créé : vous en êtes le chef de projet.', $nom));
+        $this->assertSelectorTextContains('.flash-message', sprintf('Le projet %s a été créé: vous en êtes le chef de projet.', $nom));
         $this->assertSame(1, $this->sectionCount($crawler, 'Actifs'));
 
         $ligne = $crawler->filter('#projet-ligne-'.$projet->getId());

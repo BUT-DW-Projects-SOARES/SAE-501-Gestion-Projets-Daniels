@@ -165,12 +165,12 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(1, $ligneB->count());
         $this->assertStringContainsString('Archivé', $ligneB->filter('.admin-project-archived')->text());
         $this->assertSame(1, $ligneB->filter('button.admin-project-unarchive-btn')->count());
-        $this->assertSame('—', $ligneB->filter('.admin-project-progress')->text());
+        $this->assertSame('', $ligneB->filter('.admin-project-progress')->text());
 
         $ligneC = $crawler->filter('#admin-project-'.$projetC->getId());
         $this->assertSame(1, $ligneC->count());
-        $this->assertSame('—', $ligneC->filter('.admin-project-debut')->text());
-        $this->assertSame('—', $ligneC->filter('.admin-project-fin')->text());
+        $this->assertSame('', $ligneC->filter('.admin-project-debut')->text());
+        $this->assertSame('', $ligneC->filter('.admin-project-fin')->text());
 
         foreach ([$ligneA, $ligneB, $ligneC] as $ligne) {
             $this->assertSame(1, $ligne->filter('form.admin-project-toggle-form')->count());
@@ -551,7 +551,7 @@ final class AdminProjectsTest extends WebTestCase
             }
         }
 
-        $this->fail(sprintf('Aucune ligne du tableau ne porte l\'id « admin-project-%d ».', $projectId));
+        $this->fail(sprintf('Aucune ligne du tableau ne porte l\'id "admin-project-%d".', $projectId));
     }
 
     private function countByProjetId(string $entite, int $projetId): int

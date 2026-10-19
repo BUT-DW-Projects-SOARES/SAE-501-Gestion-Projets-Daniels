@@ -70,7 +70,7 @@ final class ResetPasswordTest extends WebTestCase
         self::assertEmailCount(1);
         $mail = self::getMailerMessage(0);
         self::assertEmailAddressContains($mail, 'to', $this->user->getEmail());
-        self::assertEmailSubjectContains($mail, 'Réinitialisation de votre mot de passe — SAE501');
+        self::assertEmailSubjectContains($mail, 'Réinitialisation de votre mot de passe (SAE501)');
         $this->assertTrue(
             preg_match('~(?P<lien>https?://\S+reset-mot-de-passe/(?P<token>[a-f0-9]{64}))~', (string) $mail->getTextBody(), $matches) > 0,
             'L\'e-mail de réinitialisation ne contient pas un lien absolu.',

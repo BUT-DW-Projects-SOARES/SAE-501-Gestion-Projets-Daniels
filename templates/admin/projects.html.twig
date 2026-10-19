@@ -5,7 +5,7 @@
 
 {% block admin_body %}
     <h1>Gestion des projets</h1>
-    <p class="page-subtitle">Gestion de tous les projets : archivage et suppression.</p>
+    <p class="page-subtitle">Gestion de tous les projets: archivage et suppression.</p>
 
     <div class="row g-3">
         <div class="col-12">
@@ -42,7 +42,7 @@
                                             <td class="text-center admin-project-members">{{ projet.nbMembres }}</td>
                                             <td>
                                                 {% if projet.totalTaches == 0 %}
-                                                    <span class="admin-project-progress">—</span>
+                                                    <span class="admin-project-progress"></span>
                                                 {% else %}
                                                     <div class="progress admin-project-progress-bar" role="progressbar" aria-label="Progression des tâches du projet" aria-valuenow="{{ projet.progression }}" aria-valuemin="0" aria-valuemax="100" style="height: 1.5rem;">
                                                         <div class="progress-bar bg-success" style="width: {{ projet.progression }}%;">
@@ -51,8 +51,8 @@
                                                     </div>
                                                 {% endif %}
                                             </td>
-                                            <td class="admin-project-debut">{{ projet.dateDebut ? projet.dateDebut|date('d/m/Y') : '—' }}</td>
-                                            <td class="admin-project-fin">{{ projet.dateFinPrevue ? projet.dateFinPrevue|date('d/m/Y') : '—' }}</td>
+                                            <td class="admin-project-debut">{{ projet.dateDebut ? projet.dateDebut|date('d/m/Y') : '' }}</td>
+                                            <td class="admin-project-fin">{{ projet.dateFinPrevue ? projet.dateFinPrevue|date('d/m/Y') : '' }}</td>
                                             <td class="admin-project-actions">
                                                 {# Ordre : Archiver/Déarchiver → Supprimer (tout à droite, ouvre
                                                    la modale de confirmation). #}

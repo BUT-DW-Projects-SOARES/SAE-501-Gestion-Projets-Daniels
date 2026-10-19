@@ -763,7 +763,7 @@ final class AdminConfigTest extends WebTestCase
 
         $this->client->request('POST', '/admin/config', $valeurs);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.admin-config-form-error', '« clair » ou « sombre »');
+        $this->assertSelectorTextContains('.admin-config-form-error', '"clair" ou "sombre"');
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_THEME));
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_COULEUR));
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_LOGO));

@@ -65,14 +65,14 @@ final class SeedUsersCommand extends Command
             $user = $this->userRepository->findOneByEmail($account['email']);
 
             $io->writeln(sprintf(
-                '<info>%s</info> : %s — %s',
+                '<info>%s</info>: %s, %s',
                 $account['email'],
                 $user->getPrenom().' '.$user->getNom(),
                 implode(', ', array_filter($user->getRoles(), static fn (string $role): bool => 'ROLE_USER' !== $role)),
             ));
         }
 
-        $io->success(sprintf('Comptes de démo prêts — mot de passe commun : %s', $password));
+        $io->success(sprintf('Comptes de démo prêts, mot de passe commun: %s', $password));
 
         return Command::SUCCESS;
     }

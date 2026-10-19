@@ -126,7 +126,7 @@ final class ProjetsController extends AbstractController
                 $creer->get('dateFinPrevue')->getData(),
             );
 
-            $this->addFlash('success', sprintf('Le projet %s a été créé : vous en êtes le chef de projet.', $projet->getNom()));
+            $this->addFlash('success', sprintf('Le projet %s a été créé: vous en êtes le chef de projet.', $projet->getNom()));
 
             return $this->redirectToRoute('app_projets');
         }
