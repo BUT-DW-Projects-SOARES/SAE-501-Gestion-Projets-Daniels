@@ -83,6 +83,7 @@ body {
 
 /* Header */
 header {
+    flex-shrink: 0;
     background: var(--bandeau-fond);
     padding: 12px 20px;
     color: var(--bandeau-texte);
@@ -176,6 +177,7 @@ header {
    déborde sur les petits écrans), le contenu défile dedans. */
 .main-layout {
     flex: 1;
+    min-height: 0;
     display: flex;
     overflow: hidden;
     min-height: 0;
@@ -401,6 +403,7 @@ header {
 
 /* Footer */
 footer {
+    flex-shrink: 0;
     background: var(--bandeau-fond);
     color: var(--bandeau-texte);
     display: flex;
