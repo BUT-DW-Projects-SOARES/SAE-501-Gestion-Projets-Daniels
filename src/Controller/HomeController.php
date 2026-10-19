@@ -7,6 +7,7 @@ use App\Entity\Utilisateur;
 use App\Repository\ColonneRepository;
 use App\Repository\MembreProjetRepository;
 use App\Repository\ProjetRepository;
+use App\Repository\SprintRepository;
 use App\Repository\TacheRepository;
 use App\Service\AdminDashboardService;
 use App\Service\ProjetService;
@@ -15,72 +16,49 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Tableau de bord dynamique : /home redirige vers le premier projet actif du
- * compte, /home/{id} affiche les données réelles (burndown et exports en dur).
+ * Tableau de bord dynamique : /home/dashboard redirige vers le premier
+ * projet actif (état vide s'il n'y en a aucun),
+ * /home/dashboard/projet-{id} les données réelles du projet choisi
+ * (burndown et exports en dur, S3).
  */
 final class HomeController extends AbstractController
 {
     /**
-     * Redirection de la racine vers /home : l'URL livrée ne doit pas tomber
-     * sur un 404.
+     * Dashboard : redirection vers le premier projet actif du compte (admin :
+     * id minimal), état vide sans projet-id dans l'URL si aucun projet.
      */
-    #[Route('/', name: 'app_root')]
-    public function root(): Response
-    {
-        return $this->redirectToRoute('app_home');
+    #[Route('/home/dashboard', name: 'app_dashboard')]
+    public function dashboard(
+        ProjetRepository $projetRepository,
+    ): Response {
+        $user = $this->requireUtilisateur();
+
+        $projet = $this->premierProjetActif($projetRepository, $user);
+
+        if (null === $projet) {
+            return $this->render('home/index.html.twig', [
+                'projet' => null,
+            ]);
+        }
+
+        // L'URL doit refléter le projet affiché.
+        return $this->redirectToRoute('app_dashboard_projet', ['id' => $projet->getId()]);
     }
 
     /**
-     * Premier projet actif du compte (id croissant) : redirection; à défaut,
-     * état vide avec un appel à créer un projet.
+     * Tableau de bord du projet choisi : membres (tout rôle) et admin
+     * seulement, projet archivé ou inconnu en 404, projet d'autrui en 403.
      */
-    #[Route('/home', name: 'app_home')]
-    public function index(ProjetRepository $projetRepository): Response
-    {
-        $user = $this->getUser();
-
-        if (!$user instanceof Utilisateur) {
-            throw $this->createAccessDeniedException();
-        }
-
-        if (in_array(Utilisateur::ROLE_ADMIN, $user->getRoles(), true)) {
-            $actif = $projetRepository->createQueryBuilder('p')
-                ->andWhere('p.archive = :archive')
-                ->setParameter('archive', false)
-                ->orderBy('p.id', 'ASC')
-                ->setMaxResults(1)
-                ->getQuery()
-                ->getOneOrNullResult();
-        } else {
-            $actif = $projetRepository->findPremierActifUtilisateur($user->getId());
-        }
-
-        if (null !== $actif) {
-            return $this->redirectToRoute('app_home_project', ['id' => $actif->getId()]);
-        }
-
-        return $this->render('home/index.html.twig', [
-            'projet' => null,
-        ]);
-    }
-
-    /**
-     * Tableau de bord du projet : membres (tout rôle) et admin seulement,
-     * projet archivé ou inconnu en 404, projet d'autrui en 403.
-     */
-    #[Route('/home/{id}', name: 'app_home_project', requirements: ['id' => '\d+'])]
-    public function project(
+    #[Route('/home/dashboard/projet-{id}', name: 'app_dashboard_projet', requirements: ['id' => '\d+'])]
+    public function dashboardProjet(
         Projet $projet,
         ProjetService $projetService,
         ColonneRepository $colonneRepository,
         TacheRepository $tacheRepository,
         MembreProjetRepository $membreProjetRepository,
+        SprintRepository $sprintRepository,
     ): Response {
-        $user = $this->getUser();
-
-        if (!$user instanceof Utilisateur) {
-            throw $this->createAccessDeniedException();
-        }
+        $user = $this->requireUtilisateur();
 
         if (!$projetService->peutVoir($projet, $user)) {
             throw $this->createAccessDeniedException();
@@ -90,6 +68,16 @@ final class HomeController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        return $this->rendu($projet, $colonneRepository, $tacheRepository, $membreProjetRepository, $sprintRepository);
+    }
+
+    private function rendu(
+        Projet $projet,
+        ColonneRepository $colonneRepository,
+        TacheRepository $tacheRepository,
+        MembreProjetRepository $membreProjetRepository,
+        SprintRepository $sprintRepository,
+    ): Response {
         $colonneTerminees = AdminDashboardService::COLONNE_TERMINEES;
         $taches = $tacheRepository->findProjet($projet->getId());
 
@@ -130,9 +118,53 @@ final class HomeController extends AbstractController
             }
         }
 
+        // Statuts par colonne (mêmes libellés que le kanban); une tâche hors
+        // des trois colonnes connues ne compte que dans le total.
         $total = count($taches);
-        $terminees = $tacheRepository->countTermineesProjet($projet->getId(), $colonneTerminees);
-        $enRetard = $tacheRepository->countEnRetardProjet($projet->getId(), $colonneTerminees);
+        $compteursTaches = [
+            'total' => $total,
+            'aFaire' => $tacheRepository->countParColonneProjet($projet->getId(), AdminDashboardService::COLONNE_A_FAIRE),
+            'enCours' => $tacheRepository->countParColonneProjet($projet->getId(), AdminDashboardService::COLONNE_EN_COURS),
+            'terminees' => $tacheRepository->countParColonneProjet($projet->getId(), $colonneTerminees),
+            'enRetard' => $tacheRepository->countEnRetardProjet($projet->getId(), $colonneTerminees),
+        ];
+
+        // Board des sprints, lecture seule : entités (dates, objectif, nom) et
+        // tâches regroupées par sprint, le compteur est fait dans le template.
+        $tachesParSprint = [];
+        foreach ($taches as $tache) {
+            if (null !== ($sprintTache = $tache->getSprint()) && null !== $sprintTache->getId()) {
+                $tachesParSprint[$sprintTache->getId()][] = $tache;
+            }
+        }
+
+        $lignesSprints = $sprintRepository->findProjet($projet->getId(), AdminDashboardService::COLONNE_TERMINEES, AdminDashboardService::COLONNE_EN_COURS);
+
+        $sprints = [];
+        foreach ($lignesSprints as $ligne) {
+            $sprints[] = $ligne['sprint'];
+        }
+
+        // Deuxième rangée de Statistiques : sprints du projet, mêmes
+        // définitions que la page sprints (fin passée + tâche hors colonne
+        // "Terminés" = en retard, exclusif de Terminé).
+        $aujourdhui = $maintenant->format('Y-m-d');
+        $compteursSprints = ['total' => count($lignesSprints), 'aFaire' => 0, 'enCours' => 0, 'termines' => 0, 'enRetard' => 0];
+        foreach ($lignesSprints as $ligne) {
+            $sprint = $ligne['sprint'];
+
+            if ($aujourdhui > $sprint->getDateFin()->format('Y-m-d')) {
+                if (0 < $ligne['enCours'] + $ligne['aFaire']) {
+                    $compteursSprints['enRetard']++;
+                } else {
+                    $compteursSprints['termines']++;
+                }
+            } elseif ($aujourdhui < $sprint->getDateDebut()->format('Y-m-d')) {
+                $compteursSprints['aFaire']++;
+            } else {
+                $compteursSprints['enCours']++;
+            }
+        }
 
         return $this->render('home/index.html.twig', [
             'projet' => $projet,
@@ -143,14 +175,42 @@ final class HomeController extends AbstractController
             'retards' => $retards,
             'totalRetards' => count($retardsTous),
             'totalRetardHeures' => $totalRetardHeures,
-            'compteurs' => [
-                'total' => $total,
-                'terminees' => $terminees,
-                'enCours' => $total - $terminees,
-                'enRetard' => $enRetard,
-            ],
+            'compteurs' => $compteursTaches,
+            'sprints' => $sprints,
+            'tachesParSprint' => $tachesParSprint,
+            'compteursSprints' => $compteursSprints,
             'burndown' => $this->burndown(),
         ]);
+    }
+
+    /**
+     * Premier projet actif du compte (admin : id minimal) : cible commune du
+     * dashboard, de la page sprints et du kanban sans projet-id.
+     */
+    private function premierProjetActif(ProjetRepository $projetRepository, Utilisateur $user): ?Projet
+    {
+        if (in_array(Utilisateur::ROLE_ADMIN, $user->getRoles(), true)) {
+            return $projetRepository->createQueryBuilder('p')
+                ->andWhere('p.archive = :archive')
+                ->setParameter('archive', false)
+                ->orderBy('p.id', \SortDirection::Ascending)
+                ->setMaxResults(1)
+                ->getQuery()
+                ->getOneOrNullResult();
+        }
+
+        return $projetRepository->findPremierActifUtilisateur($user->getId());
+    }
+
+    private function requireUtilisateur(): Utilisateur
+    {
+        $user = $this->getUser();
+
+        if (!$user instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
     }
 
     /**

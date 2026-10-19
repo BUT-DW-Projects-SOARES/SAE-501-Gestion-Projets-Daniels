@@ -27,8 +27,8 @@ class MembreProjetRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->join('m.utilisateur', 'u')
             ->andWhere('m.projet = :projetId')
-            ->orderBy('u.nom', 'ASC')
-            ->addOrderBy('u.prenom', 'ASC')
+            ->orderBy('u.nom', \SortDirection::Ascending)
+            ->addOrderBy('u.prenom', \SortDirection::Ascending)
             ->setParameter('projetId', $projetId)
             ->getQuery()
             ->getResult();

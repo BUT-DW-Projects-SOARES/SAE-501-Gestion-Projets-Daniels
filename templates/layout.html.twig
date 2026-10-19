@@ -120,5 +120,26 @@
 			});
 		</script>
 		{% endif %}
+
+		{% if modalOuverte is defined and modalOuverte %}
+		<script>
+			// Re-rendu 422 : la modale du formulaire en echec se rouvre toute
+			// seule (erreurs et valeurs saisies sont deja dans le HTML).
+			// Guard bootstrap (CDN) et repli sur la fin du chargement.
+			(function () {
+				function rouvrir() {
+					var modal = document.getElementById('modal-{{ modalOuverte }}');
+					if (modal && typeof bootstrap !== 'undefined') {
+						bootstrap.Modal.getOrCreateInstance(modal).show();
+					}
+				}
+				if (typeof bootstrap === 'undefined') {
+					window.addEventListener('load', rouvrir);
+				} else {
+					rouvrir();
+				}
+			})();
+		</script>
+		{% endif %}
 	</body>
 	</html>

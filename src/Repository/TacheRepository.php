@@ -26,21 +26,25 @@ class TacheRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('t')
             ->join('t.colonne', 'c')
             ->andWhere('c.projet = :projetId')
-            ->orderBy('c.ordre', 'ASC')
-            ->addOrderBy('c.id', 'ASC')
-            ->addOrderBy('t.ordre', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('c.ordre', \SortDirection::Ascending)
+            ->addOrderBy('c.id', \SortDirection::Ascending)
+            ->addOrderBy('t.ordre', \SortDirection::Ascending)
+            ->addOrderBy('t.id', \SortDirection::Ascending)
             ->setParameter('projetId', $projetId)
             ->getQuery()
             ->getResult();
     }
 
-    public function countTermineesProjet(int $projetId, string $colonneTerminees): int
+    /**
+     * Tâches d'une colonne nommée d'un projet (compteurs par statut du
+     * dashboard: le nom de colonne est la source de vérité).
+     */
+    public function countParColonneProjet(int $projetId, string $colonne): int
     {
         return (int) $this->getEntityManager()
-            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.projet = :projetId AND c.nom = :colonneTerminees')
+            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.projet = :projetId AND c.nom = :colonne')
             ->setParameter('projetId', $projetId)
-            ->setParameter('colonneTerminees', $colonneTerminees)
+            ->setParameter('colonne', $colonne)
             ->getSingleScalarResult();
     }
 
@@ -76,8 +80,8 @@ class TacheRepository extends ServiceEntityRepository
             ->andWhere('t.dateEcheance IS NOT NULL')
             ->andWhere('t.dateEcheance < CURRENT_TIMESTAMP()')
             ->andWhere('c.nom <> :colonneTerminees')
-            ->orderBy('t.dateEcheance', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('t.dateEcheance', \SortDirection::Ascending)
+            ->addOrderBy('t.id', \SortDirection::Ascending)
             ->setParameter('projetId', $projetId)
             ->setParameter('colonneTerminees', $colonneTerminees)
             ->getQuery()
@@ -91,11 +95,11 @@ class TacheRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
-    public function countTerminees(string $colonneTerminees): int
+    public function countParColonne(string $colonne): int
     {
         return (int) $this->getEntityManager()
-            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.nom = :colonneTerminees')
-            ->setParameter('colonneTerminees', $colonneTerminees)
+            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.nom = :colonne')
+            ->setParameter('colonne', $colonne)
             ->getSingleScalarResult();
     }
 
@@ -136,8 +140,8 @@ class TacheRepository extends ServiceEntityRepository
             ->andWhere('t.dateEcheance IS NOT NULL')
             ->andWhere('t.dateEcheance < CURRENT_TIMESTAMP()')
             ->andWhere('c.nom <> :colonneTerminees')
-            ->orderBy('t.dateEcheance', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('t.dateEcheance', \SortDirection::Ascending)
+            ->addOrderBy('t.id', \SortDirection::Ascending)
             ->setMaxResults($limit)
             ->setParameter('colonneTerminees', $colonneTerminees);
 

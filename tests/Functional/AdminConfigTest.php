@@ -789,8 +789,11 @@ final class AdminConfigTest extends WebTestCase
         $this->logout();
         $this->login($membre->getEmail(), self::PASSWORD);
 
-        foreach (['/home', '/kanban'] as $chemin) {
+        foreach (['/home/dashboard', '/home/kanban'] as $chemin) {
             $crawler = $this->client->request('GET', $chemin);
+            while ($this->client->getResponse()->isRedirect()) {
+                $crawler = $this->client->followRedirect();
+            }
             $this->assertResponseIsSuccessful();
             $this->assertSame('dark', $crawler->filter('body')->attr('data-bs-theme'), $chemin);
             $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
@@ -862,10 +865,10 @@ final class AdminConfigTest extends WebTestCase
 
     private function logout(): void
     {
-        // /home redirige vers le premier projet actif du compte; le bouton de
-        // déconnexion est dans le layout, donc présent sur la page cible aussi.
-        $crawler = $this->client->request('GET', '/home');
-        if ($this->client->getResponse()->isRedirection()) {
+        // Le dashboard peut rediriger vers un projet; le bouton de
+        // déconnexion est dans le layout, suivi de la redirection.
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
             $crawler = $this->client->followRedirect();
         }
         $this->assertResponseIsSuccessful();

@@ -5,32 +5,299 @@
 
 {% block body %}
     <h1>Sprints</h1>
-    <p class="page-subtitle">Le plan des sprints et des tâches par itération.</p>
-    <div class="sprint-board">
-        {% for column in columns %}
-            <section class="column">
-                <header>
-                    <h2>{{ column.name }}</h2>
-                    <span class="col-count">{{ column.tasks|length }}</span>
-                </header>
-                <div class="col-cards">
-                    {% for task in column.tasks %}
-                        <article class="col-card">
-                            <h3>{{ task.title }}</h3>
-                            <div>
-                                <span class="assignee">{{ task.assignee }}</span>
-                                <span class="tag tag--{{ task.priority }}">
-                                    {{ task.priority|capitalize }}
-                                </span>
-                            </div>
-                        </article>
-                    {% endfor %}
-                </div>
+    <p class="page-subtitle">{{ projet ? projet.nom ~ ': ' }}Le plan des sprints et des tâches par itération.</p>
 
-                    <button type="button" class="col-add" aria-label="Ajouter une tâche dans {{ column.name }}">
-                        <i class="bi bi-plus-lg"></i>
+    {% if projet is null %}
+        {# Compte sans projet actif : état vide, pas de projet-id dans l'URL. #}
+        <div class="dashboard-empty" role="status">
+            <h2>Aucun projet actif</h2>
+            <p>Vous n'êtes membre d'aucun projet actif. Créez votre premier projet pour planifier ici ses sprints.</p>
+            <a href="{{ path('app_gestion_projets') }}" class="btn btn-primary">Créer un projet</a>
+        </div>
+    {% else %}
+        {# Progression du projet : tâches par statut (colonne Terminés,
+           En cours, le reste), style compteurs du dashboard, un coloris
+           et une icône par statut. #}
+        <div class="dashboard-counters sprint-counters">
+            <div class="card dashboard-counter sprint-counter sprint-counter--total">
+                <div class="card-header dashboard-counter-label"><i class="bi bi-flag" aria-hidden="true"></i>Total</div>
+                <div class="card-body">
+                    <span class="dashboard-counter-value">{{ compteurs.total }}</span>
+                </div>
+            </div>
+            <div class="card dashboard-counter sprint-counter sprint-counter--afaire">
+                <div class="card-header dashboard-counter-label"><i class="bi bi-arrow-right" aria-hidden="true"></i>À faire</div>
+                <div class="card-body">
+                    <span class="dashboard-counter-value">{{ compteurs.aFaire }}</span>
+                </div>
+            </div>
+            <div class="card dashboard-counter sprint-counter sprint-counter--encours">
+                <div class="card-header dashboard-counter-label"><i class="bi bi-clock" aria-hidden="true"></i>En cours</div>
+                <div class="card-body">
+                    <span class="dashboard-counter-value">{{ compteurs.enCours }}</span>
+                </div>
+            </div>
+            <div class="card dashboard-counter sprint-counter sprint-counter--fait">
+                <div class="card-header dashboard-counter-label"><i class="bi bi-check-lg" aria-hidden="true"></i>Terminé</div>
+                <div class="card-body">
+                    <span class="dashboard-counter-value">{{ compteurs.fait }}</span>
+                </div>
+            </div>
+            <div class="card dashboard-counter sprint-counter sprint-counter--retard">
+                <div class="card-header dashboard-counter-label"><i class="bi bi-exclamation" aria-hidden="true"></i>En retard</div>
+                <div class="card-body">
+                    <span class="dashboard-counter-value">{{ compteurs.enRetard }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if lignes|length == 0 %}
+            <p class="page-subtitle">Aucun sprint sur ce projet.</p>
+        {% endif %}
+
+        <div class="sprint-board">
+            {% for ligne in lignes %}
+                {% set idSprint = ligne.sprint.id %}
+                <section class="column sprint-col" id="sprint-ligne-{{ idSprint }}">
+                    <header class="sprint-col-header">
+                        <h2>{{ ligne.sprint.nom }}</h2>
+                        <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}</span>
+                        <div class="sprint-col-meta">
+                            <span>Du {{ ligne.sprint.dateDebut|date('d/m/Y') }} au {{ ligne.sprint.dateFin|date('d/m/Y') }}</span>
+                            {% if ligne.sprint.objectif %}
+                                <span class="sprint-col-objectif">Objectif: {{ ligne.sprint.objectif }}</span>
+                            {% endif %}
+                        </div>
+                        {% if peutGerer %}
+                            {# Actions en icônes, boutons d'action du site. #}
+                            <div class="sprint-col-actions">
+                                <button type="button" class="btn btn-sm btn-warning sprint-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-modifier" title="Modifier le sprint {{ ligne.sprint.nom }}" aria-label="Modifier le sprint {{ ligne.sprint.nom }}">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger sprint-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-supprimer" title="Supprimer le sprint {{ ligne.sprint.nom }}" aria-label="Supprimer le sprint {{ ligne.sprint.nom }}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        {% endif %}
+                    </header>
+                    <div class="col-cards">
+                        {% for tache in tachesParSprint[idSprint]|default([]) %}
+                            <article class="col-card" id="tache-sprint-{{ tache.id }}">
+                                <h3>{{ tache.titre }}</h3>
+                                <div>
+                                    <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
+                                    <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                </div>
+                                {% if tache.id in peutModifier or tache.id in peutSupprimer %}
+                                    {# Actions en icônes, mêmes gardes et style que
+                                       les cartes du kanban. #}
+                                    <div class="tache-actions">
+                                        {% if tache.id in peutModifier %}
+                                            <button type="button" class="btn btn-sm btn-warning tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </button>
+                                        {% endif %}
+                                        {% if tache.id in peutSupprimer %}
+                                            <button type="button" class="btn btn-sm btn-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer" title="Supprimer la tâche {{ tache.titre }}" aria-label="Supprimer la tâche {{ tache.titre }}">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </article>
+                        {% else %}
+                            <p class="text-muted col-vide">Aucune tâche.</p>
+                        {% endfor %}
+                    </div>
+
+                    <button type="button" class="col-add" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-tache" aria-label="Ajouter une tâche dans {{ ligne.sprint.nom }}">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     </button>
-            </section>
+                </section>
+            {% endfor %}
+
+            {# Création d'un sprint : bandeau en bout de board (même style que
+               le kanban), modale de création (pattern G1). #}
+            {% if peutGerer %}
+                <button type="button" class="col-add-col sprint-creer-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-creer" aria-label="Ajouter un sprint">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter un sprint
+                </button>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if projet is not null %}
+        {% if peutGerer %}
+            {# Modale de création d'un sprint. #}
+            <div class="modal fade sprint-creer-modal" id="modal-sprint-creer" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Nouveau sprint</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="sprint-creer-form" id="sprint-creer">
+                                {% include 'home/_sprint_form_champs.html.twig' with {
+                                    'form': forms.creer,
+                                    'idPrefixe': 'sprint-creer',
+                                    'nomForm': 'sprint_creer',
+                                    'classeErreurs': 'sprints-action-error'
+                                } %}
+                                {{ form_widget(forms.creer._csrf_token) }}
+                                <button type="submit" class="btn btn-primary sprint-creer-submit">Créer le sprint</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        {% for ligne in lignes %}
+            {% set idSprint = ligne.sprint.id %}
+            {% set nbTachesSprint = ligne.terminees + ligne.enCours + ligne.aFaire %}
+
+            {# Modale de modification du sprint. #}
+            {% if peutGerer %}
+            <div class="modal fade sprint-modifier-modal" id="modal-sprint-{{ idSprint }}-modifier" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Modifier le sprint {{ ligne.sprint.nom }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="sprint-modifier-form" id="sprint-{{ idSprint }}-modifier">
+                                {% include 'home/_sprint_form_champs.html.twig' with {
+                                    'form': forms[idSprint].modifier,
+                                    'idPrefixe': 'sprint-' ~ idSprint ~ '-modifier',
+                                    'nomForm': 'sprint_' ~ idSprint ~ '_modifier',
+                                    'classeErreurs': 'sprints-action-error'
+                                } %}
+                                {{ form_widget(forms[idSprint].modifier._csrf_token) }}
+                                <button type="submit" class="btn btn-primary sprint-modifier-submit">Enregistrer</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {# Modale de suppression du sprint : confirmation avec le nombre
+               de tâches orphelines (pattern G1). #}
+            {% if peutGerer %}
+            <div class="modal fade sprint-delete-modal" id="modal-sprint-{{ idSprint }}-supprimer" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Supprimer ?</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">Supprimer le sprint <strong>{{ ligne.sprint.nom }}</strong> ? Cette action est irréversible:
+                                {% if nbTachesSprint > 0 %}
+                                    ses {{ nbTachesSprint }} {{ nbTachesSprint > 1 ? 'tâches restent' : 'tâche reste' }} dans le projet, sans sprint (orphelines).
+                                {% else %}
+                                    ce sprint est vide, aucune tâche n'est affectée.
+                                {% endif %}
+                            </p>
+                            {% for error in forms[idSprint].supprimer.vars.errors %}
+                                <div class="alert alert-danger py-1 sprints-action-error" role="alert">{{ error.message }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-secondary sprint-delete-cancel" data-bs-dismiss="modal">Non</button>
+                            <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" class="m-0 sprint-delete-form" id="sprint-{{ idSprint }}-delete">
+                                {{ form_widget(forms[idSprint].supprimer._csrf_token) }}
+                                <button type="submit" class="btn btn-sm btn-danger sprint-delete-confirm">Supprimer le sprint</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {# Modale de création d'une tâche dans le sprint (bouton + de la
+               colonne), sprint présélectionné. #}
+            <div class="modal fade tache-creer-modal" id="modal-sprint-{{ idSprint }}-tache" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Nouvelle tâche dans {{ ligne.sprint.nom }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="tache-creer-form" id="tache-creer-sprint-{{ idSprint }}">
+                                {% include 'home/_tache_form_champs.html.twig' with {
+                                    'form': forms.tacheCreer[idSprint],
+                                    'idPrefixe': 'tache-creer-sprint-' ~ idSprint,
+                                    'nomForm': 'tache_creer_sprint_' ~ idSprint,
+                                    'classeErreurs': 'sprints-action-error'
+                                } %}
+                                {{ form_widget(forms.tacheCreer[idSprint]._csrf_token) }}
+                                <button type="submit" class="btn btn-primary tache-creer-submit">Créer la tâche</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
         {% endfor %}
-    </div>
+
+        {% for tache in taches %}
+            {# Modale de modification de la tâche (pattern kanban): le
+               sélecteur de colonne est affiché, on peut la déplacer d'une
+               colonne à l'autre. #}
+            {% if tache.id in peutModifier %}
+            <div class="modal fade tache-modifier-modal" id="modal-tache-{{ tache.id }}-modifier" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Modifier la tâche {{ tache.titre }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="tache-modifier-form" id="tache-{{ tache.id }}-modifier">
+                                {% include 'home/_tache_form_champs.html.twig' with {
+                                    'form': forms.tache[tache.id].modifier,
+                                    'idPrefixe': 'tache-' ~ tache.id ~ '-modifier',
+                                    'nomForm': 'tache_' ~ tache.id ~ '_modifier',
+                                    'classeErreurs': 'sprints-action-error'
+                                } %}
+                                {{ form_widget(forms.tache[tache.id].modifier._csrf_token) }}
+                                <button type="submit" class="btn btn-primary tache-modifier-submit">Enregistrer</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {# Modale de suppression de la tâche (pattern G1). #}
+            {% if tache.id in peutSupprimer %}
+            <div class="modal fade tache-delete-modal" id="modal-tache-{{ tache.id }}-supprimer" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Supprimer ?</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">Supprimer la tâche <strong>{{ tache.titre }}</strong> ? Cette action est irréversible.</p>
+                            {% for error in forms.tache[tache.id].supprimer.vars.errors %}
+                                <div class="alert alert-danger py-1 sprints-action-error" role="alert">{{ error.message }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-secondary tache-delete-cancel" data-bs-dismiss="modal">Non</button>
+                            <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" class="m-0 tache-delete-form" id="tache-{{ tache.id }}-delete">
+                                {{ form_widget(forms.tache[tache.id].supprimer._csrf_token) }}
+                                <button type="submit" class="btn btn-sm btn-danger tache-delete-confirm">Supprimer la tâche</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
 {% endblock %}

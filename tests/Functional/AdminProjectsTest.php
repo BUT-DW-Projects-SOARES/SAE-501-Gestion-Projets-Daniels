@@ -189,7 +189,7 @@ final class AdminProjectsTest extends WebTestCase
 
     public function testArchiveTogglesTheMarkerAndTheDashboardCountersBothWays(): void
     {
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $actifsAvant = $this->counterValue($crawler, '#admin-count-projets-actifs');
         $archivesAvant = $this->counterValue($crawler, '#admin-count-projets-archives');
@@ -211,7 +211,7 @@ final class AdminProjectsTest extends WebTestCase
         // Le compteur "Actifs" de /admin suit (−1), "Archivés" (+1).
         $this->admin = $this->refind($this->admin);
         $this->assertSame(true, $this->refind($projet)->isArchive());
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertSame($actifsAvant, $this->counterValue($crawler, '#admin-count-projets-actifs'));
         $this->assertSame($archivesAvant + 1, $this->counterValue($crawler, '#admin-count-projets-archives'));
@@ -228,7 +228,7 @@ final class AdminProjectsTest extends WebTestCase
 
         $this->admin = $this->refind($this->admin);
         $this->assertSame(false, $this->refind($projet)->isArchive());
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertSame($actifsAvant + 1, $this->counterValue($crawler, '#admin-count-projets-actifs'));
         $this->assertSame($archivesAvant, $this->counterValue($crawler, '#admin-count-projets-archives'));
@@ -282,7 +282,7 @@ final class AdminProjectsTest extends WebTestCase
             $this->projectRowsText($crawler),
         );
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertStringNotContainsString('Fixtures Vide '.$this->runId, $this->projectRowsText($crawler));
     }
@@ -350,7 +350,7 @@ final class AdminProjectsTest extends WebTestCase
 
         $this->assertSame(0, $crawler->filter('#admin-project-'.$projetId)->count());
         $this->assertStringNotContainsString('Fixtures Taches '.$this->runId, $this->projectRowsText($crawler));
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertStringNotContainsString('Fixtures Taches '.$this->runId, $this->projectRowsText($crawler));
     }
@@ -600,10 +600,10 @@ final class AdminProjectsTest extends WebTestCase
 
     private function logout(): void
     {
-        // /home redirige vers le premier projet actif du compte; le bouton de
-        // déconnexion est dans le layout, sur la page cible comme sur /home.
-        $crawler = $this->client->request('GET', '/home');
-        if ($this->client->getResponse()->isRedirection()) {
+        // Le dashboard peut rediriger vers un projet; le bouton de
+        // déconnexion est dans le layout, suivi de la redirection.
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
             $crawler = $this->client->followRedirect();
         }
         $this->assertResponseIsSuccessful();

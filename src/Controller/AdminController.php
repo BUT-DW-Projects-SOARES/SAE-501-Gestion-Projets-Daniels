@@ -23,8 +23,12 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class AdminController extends AbstractController
 {
-    #[Route('/admin', name: 'app_admin_index')]
-    public function index(AdminDashboardService $dashboard): Response
+    /**
+     * Dashboard admin : /admin n'existe plus (404), la racine de la section
+     * est directement /admin/dashboard.
+     */
+    #[Route('/admin/dashboard', name: 'app_admin_dashboard')]
+    public function dashboard(AdminDashboardService $dashboard): Response
     {
         return $this->render('admin/index.html.twig', [
             'donnees' => $dashboard->getDashboardData(),

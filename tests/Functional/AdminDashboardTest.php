@@ -87,7 +87,7 @@ final class AdminDashboardTest extends WebTestCase
 
     public function testProjectWithMembersAndProgressionAppearsInTheProjectsTable(): void
     {
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $tachesTermineesAvant = $this->counterValue($crawler, '#admin-count-taches-terminees');
         $tachesTotalAvant = $this->counterValue($crawler, '#admin-count-taches-total');
@@ -126,7 +126,7 @@ final class AdminDashboardTest extends WebTestCase
         $this->createTache($arrondiAFaire, 'Tache arrondi 2 '.$this->runId, $this->admin, $membre2);
         $this->createTache($arrondiTerminees, 'Tache arrondi 3 '.$this->runId, $this->admin, $chef);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $lignes = $this->projectRows($crawler, 'Fixtures Dashboard '.$this->runId);
@@ -174,7 +174,7 @@ final class AdminDashboardTest extends WebTestCase
 
     public function testArchivedProjectIsMarkedAndNotCountedAsActive(): void
     {
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $actifsAvant = $this->counterValue($crawler, '#admin-count-projets-actifs');
         $archivesAvant = $this->counterValue($crawler, '#admin-count-projets-archives');
@@ -184,7 +184,7 @@ final class AdminDashboardTest extends WebTestCase
         $this->createProjet('Fixtures Actif '.$this->runId, $this->admin);
         $this->createProjet('Fixtures Archive '.$this->runId, $this->admin, true);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $lignes = $this->projectRows($crawler, 'Fixtures Archive '.$this->runId);
@@ -216,7 +216,7 @@ final class AdminDashboardTest extends WebTestCase
             $this->createTache($aFaire, sprintf('Tache retard %d %s', $i, $this->runId), $this->admin, $this->admin, $echeance);
         }
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $items = $crawler->filter('tr.admin-overdue-task');
@@ -235,7 +235,7 @@ final class AdminDashboardTest extends WebTestCase
 
     public function testOnlyOverdueTasksOutsideTheFinishedColumnAreListed(): void
     {
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $retardAvant = $this->counterValue($crawler, '#admin-count-taches-retard');
 
@@ -257,7 +257,7 @@ final class AdminDashboardTest extends WebTestCase
         // Sans échéance (NULL) : jamais en retard.
         $this->createTache($aFaire, 'Tache sans echeance '.$this->runId, $this->admin, $chef, null);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $textes = $crawler->filter('tr.admin-overdue-task')->each(fn (Crawler $item): string => $item->text());
@@ -281,12 +281,14 @@ final class AdminDashboardTest extends WebTestCase
 
     public function testRoleAndSprintCountersAreDrivenByTheDatabase(): void
     {
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
         $sprintsAvant = [
+            'total' => $this->counterValue($crawler, '#admin-count-sprints-total'),
+            'afaire' => $this->counterValue($crawler, '#admin-count-sprints-afaire'),
             'cours' => $this->counterValue($crawler, '#admin-count-sprints-cours'),
-            'planifies' => $this->counterValue($crawler, '#admin-count-sprints-planifies'),
             'finis' => $this->counterValue($crawler, '#admin-count-sprints-finis'),
+            'retard' => $this->counterValue($crawler, '#admin-count-sprints-retard'),
         ];
         $rolesAvant = [
             'admin' => $this->counterValue($crawler, '#admin-count-role-admin'),
@@ -314,19 +316,22 @@ final class AdminDashboardTest extends WebTestCase
         $this->createSprint($projet, 'Sprint termine '.$this->runId, $aujourdhui->modify('-20 days'), $aujourdhui->modify('-10 days'));
         $this->createSprint($projet, 'Sprint invalide '.$this->runId, $aujourdhui->modify('+4 days'), $aujourdhui->modify('+1 day'));
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $this->assertSame($rolesAvant['admin'] + 2, $this->counterValue($crawler, '#admin-count-role-admin'));
         $this->assertSame($rolesAvant['chef'] + 2, $this->counterValue($crawler, '#admin-count-role-chef-projet'));
         $this->assertSame($rolesAvant['membre'] + 3, $this->counterValue($crawler, '#admin-count-role-membre'));
 
-        // Le sprint invalide n'entre dans aucun compteur (sans garde, il gonflerait "planifiés").
+        // Le sprint invalide n'entre dans aucun compteur ; les 3 valides se
+        // répartissent : 1 à faire, 1 en cours, 1 terminé, 0 en retard.
+        $this->assertSame($sprintsAvant['total'] + 3, $this->counterValue($crawler, '#admin-count-sprints-total'));
+        $this->assertSame($sprintsAvant['afaire'] + 1, $this->counterValue($crawler, '#admin-count-sprints-afaire'));
         $this->assertSame($sprintsAvant['cours'] + 1, $this->counterValue($crawler, '#admin-count-sprints-cours'));
-        $this->assertSame($sprintsAvant['planifies'] + 1, $this->counterValue($crawler, '#admin-count-sprints-planifies'));
         $this->assertSame($sprintsAvant['finis'] + 1, $this->counterValue($crawler, '#admin-count-sprints-finis'));
+        $this->assertSame($sprintsAvant['retard'], $this->counterValue($crawler, '#admin-count-sprints-retard'));
 
-        // Message "Aucune donnée." : ne se déclenche que si les 3 compteurs sont à 0.
+        // Message "Aucune donnée." : ne se déclenche que si les 5 compteurs sont à 0.
         $carteSprints = $crawler->filter('.card')->reduce(
             fn (Crawler $carte): bool => str_contains((string) $carte->html(), 'admin-count-sprints-cours')
         );
@@ -353,7 +358,7 @@ final class AdminDashboardTest extends WebTestCase
             );
         }
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $items = $crawler->filter('tr.admin-recent-user');
@@ -377,15 +382,19 @@ final class AdminDashboardTest extends WebTestCase
     {
         $this->deleteDomainRows();
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/dashboard');
         $this->assertResponseIsSuccessful();
 
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-projets-actifs'));
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-projets-archives'));
+        $this->assertSame(0, $this->counterValue($crawler, '#admin-count-sprints-total'));
+        $this->assertSame(0, $this->counterValue($crawler, '#admin-count-sprints-afaire'));
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-sprints-cours'));
-        $this->assertSame(0, $this->counterValue($crawler, '#admin-count-sprints-planifies'));
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-sprints-finis'));
+        $this->assertSame(0, $this->counterValue($crawler, '#admin-count-sprints-retard'));
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-taches-total'));
+        $this->assertSame(0, $this->counterValue($crawler, '#admin-count-taches-afaire'));
+        $this->assertSame(0, $this->counterValue($crawler, '#admin-count-taches-cours'));
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-taches-terminees'));
         $this->assertSame(0, $this->counterValue($crawler, '#admin-count-taches-retard'));
 

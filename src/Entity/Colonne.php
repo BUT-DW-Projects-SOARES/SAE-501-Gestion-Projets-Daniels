@@ -28,6 +28,12 @@ class Colonne
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $couleur = null;
 
+    /**
+     * Nom d'icône Bootstrap (ex. "bi-check-lg"), choisi à la création.
+     */
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $icone = null;
+
     // NOT NULL en base : dans l'ORM 3, nullable vaut true par défaut sans
     // l'option explicite.
     #[ORM\ManyToOne]
@@ -73,6 +79,39 @@ class Colonne
         $this->couleur = $couleur;
 
         return $this;
+    }
+
+    public function getIcone(): ?string
+    {
+        return $this->icone;
+    }
+
+    public function setIcone(?string $icone): static
+    {
+        $this->icone = $icone;
+
+        return $this;
+    }
+
+    /**
+     * Style inline de l'en-tête de la colonne : couleur en fond, texte au
+     * contraste lisible (luminance), vide si pas de couleur (repli sur la
+     * classe kb-tag--* de la tête, style commun au kanban et au dashboard).
+     */
+    public function styleEntete(): string
+    {
+        // Ne pas faire confiance au setter: hors format #rrggbb, pas de
+        // style (repli sur la classe kb-tag--* de la tête).
+        if (null === $this->couleur || !preg_match('/^#[0-9a-fA-F]{6}$/', $this->couleur)) {
+            return '';
+        }
+
+        $hex = ltrim($this->couleur, '#');
+        $luminance = 0.299 * hexdec(substr($hex, 0, 2))
+            + 0.587 * hexdec(substr($hex, 2, 2))
+            + 0.114 * hexdec(substr($hex, 4, 2));
+
+        return 'background: ' . $this->couleur . '; color: ' . ($luminance >= 146 ? '#111' : '#fff');
     }
 
     public function getProjet(): Projet

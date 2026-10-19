@@ -11,7 +11,7 @@
             <div class="dashboard-empty" role="status">
                 <h2>Aucun projet actif</h2>
                 <p>Vous n'êtes membre d'aucun projet actif. Créez votre premier projet pour afficher ici colonnes, tâches, membres et retards.</p>
-                <a href="{{ path('app_projets') }}" class="btn btn-primary">Créer un projet</a>
+                <a href="{{ path('app_gestion_projets') }}" class="btn btn-primary">Créer un projet</a>
             </div>
         </div>
     {% else %}
@@ -37,36 +37,76 @@
             <section class="dashboard-section" aria-label="Compteurs du projet">
                 <h2>Statistiques</h2>
                 <div class="dashboard-counters">
-                    <div class="card dashboard-counter">
-                        <div class="card-header dashboard-counter-label">Tâches</div>
+                    <div class="card dashboard-counter dashboard-counter--taches">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-list-ul" aria-hidden="true"></i>Tâches</div>
                         <div class="card-body">
                             <span class="dashboard-counter-value">{{ compteurs.total }}</span>
                         </div>
                     </div>
-                    <div class="card dashboard-counter dashboard-counter--terminees">
-                        <div class="card-header dashboard-counter-label">Terminées</div>
+                    <div class="card dashboard-counter dashboard-counter--afaire">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-arrow-right" aria-hidden="true"></i>À faire</div>
                         <div class="card-body">
-                            <span class="dashboard-counter-value">{{ compteurs.terminees }}</span>
+                            <span class="dashboard-counter-value">{{ compteurs.aFaire }}</span>
                         </div>
                     </div>
                     <div class="card dashboard-counter dashboard-counter--encours">
-                        <div class="card-header dashboard-counter-label">Non terminées</div>
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-clock" aria-hidden="true"></i>En cours</div>
                         <div class="card-body">
                             <span class="dashboard-counter-value">{{ compteurs.enCours }}</span>
                         </div>
                     </div>
+                    <div class="card dashboard-counter dashboard-counter--terminees">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-check-lg" aria-hidden="true"></i>Terminées</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteurs.terminees }}</span>
+                        </div>
+                    </div>
                     <div class="card dashboard-counter dashboard-counter--retard">
-                        <div class="card-header dashboard-counter-label">En retard</div>
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-exclamation" aria-hidden="true"></i>En retard</div>
                         <div class="card-body">
                             <span class="dashboard-counter-value">{{ compteurs.enRetard }}</span>
                         </div>
                     </div>
                 </div>
+                <div class="dashboard-counters">
+                    <div class="card dashboard-counter dashboard-counter--sprints">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-flag" aria-hidden="true"></i>Sprints</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteursSprints.total }}</span>
+                        </div>
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--afaire">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-arrow-right" aria-hidden="true"></i>À faire</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteursSprints.aFaire }}</span>
+                        </div>
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--encours">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-clock" aria-hidden="true"></i>En cours</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteursSprints.enCours }}</span>
+                        </div>
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--terminees">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-check-lg" aria-hidden="true"></i>Terminés</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteursSprints.termines }}</span>
+                        </div>
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--retard">
+                        <div class="card-header dashboard-counter-label"><i class="bi bi-exclamation" aria-hidden="true"></i>En retard</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteursSprints.enRetard }}</span>
+                        </div>
+                    </div>
+                </div>
             </section>
 
-            {# Têtes colorées d'origine, mappées par le nom de colonne :
-               les colonnes inconnues gardent une tête neutre sans icône. #}
+            {# Couleurs et icônes d'origine, mappées par le nom de colonne,
+               seulement en repli: la couleur et l'icône de la colonne sont
+               la source de vérité (même rendu que le kanban). #}
             {% set tetes = {
+                'À faire': { 'classe': 'kb-tag--todo', 'icone': 'bi-arrow-right' },
                 'A faire': { 'classe': 'kb-tag--todo', 'icone': 'bi-arrow-right' },
                 'En cours': { 'classe': 'kb-tag--doing', 'icone': 'bi-clock' },
                 'Terminés': { 'classe': 'kb-tag--done', 'icone': 'bi-check-lg' }
@@ -81,10 +121,8 @@
                         {% for colonne in colonnes %}
                             {% set tete = tetes[colonne.nom] ?? null %}
                             <section class="column db-column">
-                                <header{% if tete %} class="{{ tete.classe }}"{% endif %}>
-                                    {% if tete %}
-                                        <i class="bi {{ tete.icone }}"></i>
-                                    {% endif %}
+                                <header class="{{ tete ? tete.classe : '' }}"{% if colonne.styleEntete() %} style="{{ colonne.styleEntete() }}"{% endif %}>
+                                    <i class="bi {{ colonne.icone ?? (tete ? tete.icone : 'bi-list') }}" aria-hidden="true"></i>
                                     <h2>{{ colonne.nom }}</h2>
                                     <span class="col-count">{{ tachesParColonne[colonne.id]|default([])|length }}</span>
                                 </header>
@@ -95,6 +133,47 @@
                                             <div>
                                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
                                                 <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                            </div>
+                                        </article>
+                                    {% else %}
+                                        <p class="text-muted col-vide">Aucune tâche.</p>
+                                    {% endfor %}
+                                </div>
+                            </section>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+
+            {# Board des sprints du projet, copie en lecture seule de la page
+               /home/sprints : mêmes colonnes (nom, compteur, dates, objectif,
+               cartes tâches), sans les actions ni le bandeau d'ajout. #}
+            <section class="dashboard-section">
+                <h2>Sprints</h2>
+                {% if sprints|length == 0 %}
+                    <p class="text-muted">Aucun sprint planifié.</p>
+                {% else %}
+                    <div class="dashboard-sprints" data-scroll-drag>
+                        {% for sprint in sprints %}
+                            {% set idSprint = sprint.id %}
+                            <section class="column sprint-col db-column">
+                                <header class="sprint-col-header">
+                                    <h2>{{ sprint.nom }}</h2>
+                                    <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}</span>
+                                    <div class="sprint-col-meta">
+                                        <span>Du {{ sprint.dateDebut|date('d/m/Y') }} au {{ sprint.dateFin|date('d/m/Y') }}</span>
+                                        {% if sprint.objectif %}
+                                            <span class="sprint-col-objectif">Objectif: {{ sprint.objectif }}</span>
+                                        {% endif %}
+                                    </div>
+                                </header>
+                                <div class="col-cards">
+                                    {% for tache in tachesParSprint[idSprint]|default([]) %}
+                                        <article class="col-card">
+                                            <h3>{{ tache.titre }}</h3>
+                                            <div>
+                                                <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
+                                                <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                                             </div>
                                         </article>
                                     {% else %}
@@ -145,6 +224,9 @@
 
             <section class="dashboard-section">
                 <h2>Retards</h2>
+                {# Carte et tableau uniquement s'il y a au moins une tache en
+                   retard, sinon etat vide discret comme les autres sections. #}
+                {% if retards|length > 0 %}
                 <div class="card">
                     <div class="card-header db-delay-header">
                         <span>Retard cumulé</span>
@@ -167,16 +249,15 @@
                                             <td>{{ retard.responsable ? retard.responsable : 'Non assignée' }}</td>
                                             <td>{{ retard.heures }}h</td>
                                         </tr>
-                                    {% else %}
-                                        <tr>
-                                            <td colspan="3" class="text-center text-muted">Aucune donnée.</td>
-                                        </tr>
                                     {% endfor %}
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
+                {% else %}
+                <p class="text-muted">Aucune donnée.</p>
+                {% endif %}
             </section>
 
             {# Burndown et exports : vitrine de l'ancien design en données en

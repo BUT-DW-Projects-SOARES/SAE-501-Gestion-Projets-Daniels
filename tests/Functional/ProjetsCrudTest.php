@@ -12,7 +12,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * CRUD projets (/projets) : création (chef automatique), modification, archivage,
+ * CRUD projets (/home/gestion-projets) : création (chef automatique), modification,
+ * archivage,
  * suppression, 403 du non-chef, CSRF, action falsifiée, POST périmé, visibilité.
  */
 final class ProjetsCrudTest extends WebTestCase
@@ -35,7 +36,7 @@ final class ProjetsCrudTest extends WebTestCase
     {
         $this->logout();
 
-        $this->client->request('GET', '/projets');
+        $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseRedirects();
         $this->assertStringContainsString('/connexion', (string) $this->client->getResponse()->headers->get('Location'));
     }
@@ -44,7 +45,7 @@ final class ProjetsCrudTest extends WebTestCase
     {
         $nom = 'Projet Crud A '.$this->runId;
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSame(2, $crawler->filter('.projets-empty')->count());
         $this->assertSame('Aucun projet', $this->selectorText($crawler));
@@ -57,7 +58,7 @@ final class ProjetsCrudTest extends WebTestCase
             'projet_creer[dateDebut]' => '2026-09-01',
             'projet_creer[dateFinPrevue]' => '2026-12-01',
         ]);
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
         $projet = $this->entityManager()->getRepository(Projet::class)->findOneBy(['nom' => $nom]);
         $this->assertNotNull($projet);
@@ -65,7 +66,7 @@ final class ProjetsCrudTest extends WebTestCase
         // nettoyage en fin de test, sinon il bloque la suppression du compte.
         $this->fixtureIds['projets'][] = $projet->getId();
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', sprintf('Le projet %s a été créé: vous en êtes le chef de projet.', $nom));
         $this->assertSame(1, $this->sectionCount($crawler, 'Actifs'));
@@ -82,7 +83,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(0, $ligne->filter('.projets-archived')->count());
 
         // Le sélecteur sidebar pointe vers le dashboard du projet.
-        $lien = $crawler->filter('.project-dropdown a[href="/home/'.$projet->getId().'"]');
+        $lien = $crawler->filter('.project-dropdown a[href="/home/dashboard/projet-'.$projet->getId().'"]');
         $this->assertSame(1, $lien->count());
         $this->assertStringContainsString($nom, $lien->text());
 
@@ -104,9 +105,47 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame($this->chef->getId(), $membres[0]->getUtilisateur()->getId());
     }
 
+    /**
+     * Colonnes par défaut du kanban: la création d'un projet alimente
+     * "À faire", "En cours" et "Terminés" (ordre 1, 2, 3), seed de données
+     * sans migration, les projets existants ne sont pas touchés.
+     */
+    public function testCreateSeedsTheDefaultKanbanColumns(): void
+    {
+        $nom = 'Projet Crud Colonnes '.$this->runId;
+
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
+        $this->assertResponseIsSuccessful();
+        $form = $crawler->filter('#projet-creer')->form();
+        $this->client->submit($form, ['projet_creer[nom]' => $nom]);
+        $this->assertResponseRedirects('/home/gestion-projets');
+
+        $projet = $this->entityManager()->getRepository(Projet::class)->findOneBy(['nom' => $nom]);
+        $this->assertNotNull($projet);
+        // Créé par l'application (pas par un fixture) : le suivre pour le
+        // nettoyage en fin de test, sinon il bloque la suppression du compte.
+        $this->fixtureIds['projets'][] = $projet->getId();
+
+        $colonnes = $this->entityManager()
+            ->createQuery('SELECT c FROM App\Entity\Colonne c WHERE c.projet = :projetId ORDER BY c.ordre ASC')
+            ->setParameter('projetId', $projet->getId())
+            ->getResult();
+
+        $this->assertCount(3, $colonnes);
+        $this->assertSame(['À faire', 'En cours', 'Terminés'], array_map(fn (Colonne $c): string => $c->getNom(), $colonnes));
+        $this->assertSame([1, 2, 3], array_map(fn (Colonne $c): int => $c->getOrdre(), $colonnes));
+
+        // Le kanban du projet affiche les trois colonnes d'origine, vides.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(3, $crawler->filter('.kb-column')->count());
+        $this->assertSame(['À faire', 'En cours', 'Terminés'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column header h2'), false)));
+        $this->assertSame(['0', '0', '0'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column .col-count'), false)));
+    }
+
     public function testCreateWithEmptyNomIsRejectedWith422(): void
     {
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('#projet-creer')->form();
@@ -123,7 +162,7 @@ final class ProjetsCrudTest extends WebTestCase
 
     public function testCreateWithNomTooLongIsRejectedWith422(): void
     {
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('#projet-creer')->form();
@@ -139,7 +178,7 @@ final class ProjetsCrudTest extends WebTestCase
 
     public function testCreateWithInvalidCouleurIsRejectedWith422(): void
     {
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('#projet-creer')->form();
@@ -162,7 +201,7 @@ final class ProjetsCrudTest extends WebTestCase
      */
     public function testCreateWithInvertedDatesIsRejectedWith422(): void
     {
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('#projet-creer')->form();
@@ -194,14 +233,14 @@ final class ProjetsCrudTest extends WebTestCase
         $this->logout();
         $this->login($membre->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $ligne = $crawler->filter('#projet-ligne-'.$id);
         $this->assertSame(1, $ligne->count());
         $this->assertSame(0, $ligne->filter('form')->count());
         $this->assertSame(0, $ligne->filter('button.projets-modifier-btn, button.projets-archive-btn, button.projets-delete-btn')->count());
 
-        $this->client->request('POST', '/projets', [
+        $this->client->request('POST', '/home/gestion-projets', [
             'projet_'.$id.'_modifier' => [
                 'nom' => 'Nom falsifié',
                 'description' => '',
@@ -213,10 +252,10 @@ final class ProjetsCrudTest extends WebTestCase
         ]);
         $this->assertResponseStatusCodeSame(403);
 
-        $this->client->request('POST', '/projets', ['projet_'.$id.'_archive' => ['_csrf_token' => 'csrf-token']]);
+        $this->client->request('POST', '/home/gestion-projets', ['projet_'.$id.'_archive' => ['_csrf_token' => 'csrf-token']]);
         $this->assertResponseStatusCodeSame(403);
 
-        $this->client->request('POST', '/projets', ['projet_'.$id.'_supprimer' => ['_csrf_token' => 'csrf-token']]);
+        $this->client->request('POST', '/home/gestion-projets', ['projet_'.$id.'_supprimer' => ['_csrf_token' => 'csrf-token']]);
         $this->assertResponseStatusCodeSame(403);
 
         $projet = $this->refind($projet);
@@ -230,7 +269,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->createMembreProjet($this->chef, $projet, 'chef_projet');
         $id = $projet->getId();
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $form = $crawler->filter('#projet-'.$id.'-modifier')->form();
         $valeurs = $form->getPhpValues();
@@ -241,9 +280,9 @@ final class ProjetsCrudTest extends WebTestCase
         $valeurs['projet_'.$id.'_modifier']['dateFinPrevue'] = '2026-11-30';
 
         $this->client->submit($form, $valeurs);
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Projet Modif '.$this->runId.' a été modifié.');
 
@@ -255,12 +294,12 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame('2026-11-30', $projet->getDateFinPrevue()->format('Y-m-d'));
 
         // Vider les dates : les colonnes repartent à NULL, pas à la date du jour.
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $valeurs = $crawler->filter('#projet-'.$id.'-modifier')->form()->getPhpValues();
         $valeurs['projet_'.$id.'_modifier']['dateDebut'] = '';
         $valeurs['projet_'.$id.'_modifier']['dateFinPrevue'] = '';
         $this->client->submit($crawler->filter('#projet-'.$id.'-modifier')->form(), $valeurs);
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
         $projet = $this->refind($projet);
         $this->assertSame(null, $projet->getDateDebut());
@@ -278,18 +317,18 @@ final class ProjetsCrudTest extends WebTestCase
         $id = $projet->getId();
         $nom = 'Projet Archive '.$this->runId;
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSame(1, $this->sectionCount($crawler, 'Actifs'));
         $this->assertSame($nom, $this->selectorText($crawler));
 
-        $this->client->request('GET', '/home/'.$id);
+        $this->client->request('GET', '/home/dashboard/projet-'.$id);
         $this->assertResponseIsSuccessful();
 
         $this->client->submit($crawler->filter('#projet-'.$id.'-archive')->form());
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet '.$nom.' a été archivé.');
         $this->assertSame(0, $this->sectionCount($crawler, 'Actifs'));
@@ -300,22 +339,22 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(1, $ligne->filter('button.projets-unarchive-btn')->count());
         $this->assertSame('Aucun projet', $this->selectorText($crawler));
 
-        $this->client->request('GET', '/home/'.$id);
+        $this->client->request('GET', '/home/dashboard/projet-'.$id);
         $this->assertResponseStatusCodeSame(404);
         $this->assertStringNotContainsString($nom, (string) $this->client->getResponse()->getContent());
 
-        // /home passe en état vide avec l'appel à créer un projet.
-        $crawler = $this->client->request('GET', '/home');
+        // /home/dashboard passe en état vide avec l'appel à créer un projet.
+        $crawler = $this->client->request('GET', '/home/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.dashboard-empty', 'Aucun projet actif');
-        $this->assertSame(1, $crawler->filter('.dashboard-empty a[href="/projets"]')->count());
+        $this->assertSame(1, $crawler->filter('.dashboard-empty a[href="/home/gestion-projets"]')->count());
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->client->submit($crawler->filter('#projet-'.$id.'-archive')->form());
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet '.$nom.' a été déarchivé.');
         $this->assertSame(1, $this->sectionCount($crawler, 'Actifs'));
@@ -324,7 +363,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(1, $crawler->filter('#projet-ligne-'.$id.' button.projets-archive-btn')->count());
         $this->assertSame($nom, $this->selectorText($crawler));
 
-        $this->client->request('GET', '/home/'.$id);
+        $this->client->request('GET', '/home/dashboard/projet-'.$id);
         $this->assertResponseIsSuccessful();
     }
 
@@ -344,7 +383,7 @@ final class ProjetsCrudTest extends WebTestCase
         $id = $projet->getId();
         $nom = 'Projet Suppr '.$this->runId;
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $modale = $crawler->filter('#modal-supprimer-'.$id);
         $this->assertSame(1, $modale->count());
@@ -352,9 +391,9 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertStringContainsString($nom, $modale->filter('.modal-body')->text());
 
         $this->client->submit($crawler->filter('#projet-'.$id.'-delete')->form());
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet '.$nom.' a été supprimé, ainsi que ses 3 tâches.');
         $this->assertSame(0, $crawler->filter('#projet-ligne-'.$id)->count());
@@ -391,7 +430,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->logout();
         $this->login($admin->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSame(1, $crawler->filter('#projet-ligne-'.$projetA->getId())->count());
         $this->assertSame(1, $crawler->filter('#projet-ligne-'.$projetB->getId())->count());
@@ -406,21 +445,21 @@ final class ProjetsCrudTest extends WebTestCase
         foreach ($items as $node) {
             $paires[$node->getAttribute('href')] = trim((string) $node->nodeValue);
         }
-        $this->assertSame('Projet Admin A '.$this->runId, $paires['/home/'.$projetA->getId()]);
-        $this->assertSame('Projet Admin B '.$this->runId, $paires['/home/'.$projetB->getId()]);
+        $this->assertSame('Projet Admin A '.$this->runId, $paires['/home/dashboard/projet-'.$projetA->getId()]);
+        $this->assertSame('Projet Admin B '.$this->runId, $paires['/home/dashboard/projet-'.$projetB->getId()]);
 
         $this->client->submit($crawler->filter('#projet-'.$projetA->getId().'-archive')->form());
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Projet Admin A '.$this->runId.' a été archivé.');
         $this->assertSame(1, $crawler->filter('#projet-ligne-'.$projetA->getId().' .projets-archived')->count());
 
         $this->client->submit($crawler->filter('#projet-'.$projetB->getId().'-delete')->form());
-        $this->assertResponseRedirects('/projets');
+        $this->assertResponseRedirects('/home/gestion-projets');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Projet Admin B '.$this->runId.' a été supprimé, ainsi que sa tâche.');
         $this->assertSame(null, $this->entityManager()->find(Projet::class, $projetB->getId()));
@@ -439,11 +478,11 @@ final class ProjetsCrudTest extends WebTestCase
         $tache = $this->createTache($colonne, 'Tache Forge A '.$this->runId, $this->chef);
         $id = $projet->getId();
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $valeurs = $crawler->filter('#projet-'.$id.'-delete')->form()->getPhpValues();
 
-        $this->client->request('POST', '/projets', $valeurs, [], ['HTTP_REFERER' => 'https://site-malveillante.example/attaque']);
+        $this->client->request('POST', '/home/gestion-projets', $valeurs, [], ['HTTP_REFERER' => 'https://site-malveillante.example/attaque']);
         $this->assertResponseStatusCodeSame(422);
         $this->assertGreaterThanOrEqual(1, $this->client->getCrawler()->filter('#projet-ligne-'.$id.' .projets-action-error')->count());
 
@@ -464,12 +503,12 @@ final class ProjetsCrudTest extends WebTestCase
         $tache = $this->createTache($colonne, 'Tache Forge B '.$this->runId, $this->chef);
         $id = $projet->getId();
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $valeurs = $crawler->filter('#projet-'.$id.'-archive')->form()->getPhpValues();
         $valeurs['projet_'.$id.'_archive']['action'] = 'supprimer';
 
-        $this->client->request('POST', '/projets', $valeurs);
-        $this->assertResponseRedirects('/projets');
+        $this->client->request('POST', '/home/gestion-projets', $valeurs);
+        $this->assertResponseRedirects('/home/gestion-projets');
 
         $projet = $this->refind($projet);
         $this->assertSame(true, $projet->isArchive());
@@ -488,7 +527,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->createTache($colonne, 'Tache Stale '.$this->runId, $this->chef);
         $id = $projet->getId();
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $valeurs = $crawler->filter('#projet-'.$id.'-archive')->form()->getPhpValues();
 
         // Suppression DQL dans l'ordre FK du schéma : tâches, colonnes, projet.
@@ -504,7 +543,7 @@ final class ProjetsCrudTest extends WebTestCase
             ->execute();
         $em->clear();
 
-        $this->client->request('POST', '/projets', $valeurs);
+        $this->client->request('POST', '/home/gestion-projets', $valeurs);
         $this->assertResponseIsSuccessful();
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
         $crawler = $this->client->getCrawler();
@@ -531,7 +570,7 @@ final class ProjetsCrudTest extends WebTestCase
         $p4 = $this->createProjet('Projet Visib 4 '.$this->runId, $bob);
         $this->createMembreProjet($bob, $p4, 'chef_projet');
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSame(2, $this->sectionCount($crawler, 'Actifs'));
         $this->assertSame(1, $this->sectionCount($crawler, 'Archivés'));
@@ -544,7 +583,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->logout();
         $this->login($bob->getEmail(), self::PASSWORD);
 
-        $crawler = $this->client->request('GET', '/projets');
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
         $this->assertSame(1, $this->sectionCount($crawler, 'Actifs'));
         $this->assertSame(0, $this->sectionCount($crawler, 'Archivés'));
@@ -563,7 +602,8 @@ final class ProjetsCrudTest extends WebTestCase
     }
 
     /**
-     * Nombre de projets de la section " Actifs " ou " Archivés " de /projets.
+     * Nombre de projets de la section " Actifs " ou " Archivés " de
+     * /home/gestion-projets.
      */
     private function sectionCount(Crawler $crawler, string $nom): int
     {

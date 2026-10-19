@@ -69,8 +69,8 @@ class UtilisateurRepository extends ServiceEntityRepository
     public function findAllTriee(): array
     {
         return $this->createQueryBuilder('u')
-            ->orderBy('u.dateInscription', 'DESC')
-            ->addOrderBy('u.id', 'DESC')
+            ->orderBy('u.dateInscription', \SortDirection::Descending)
+            ->addOrderBy('u.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -81,8 +81,8 @@ class UtilisateurRepository extends ServiceEntityRepository
     public function findRecent(int $limit): array
     {
         return $this->createQueryBuilder('u')
-            ->orderBy('u.dateInscription', 'DESC')
-            ->addOrderBy('u.id', 'DESC')
+            ->orderBy('u.dateInscription', \SortDirection::Descending)
+            ->addOrderBy('u.id', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

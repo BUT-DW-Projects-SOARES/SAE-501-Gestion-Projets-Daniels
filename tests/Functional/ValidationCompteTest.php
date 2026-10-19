@@ -168,7 +168,7 @@ final class ValidationCompteTest extends WebTestCase
         ['email' => $email, 'user' => $user] = $this->register('Confiné', 'Page');
 
         // Non validé : toute page ramène à l'attente, y compris /admin et les pages publiques.
-        foreach (['/home', '/kanban', '/sprints', '/roadmap', '/sitemap', '/mentions-legales', '/connexion', '/mot-de-passe-oublie', '/admin'] as $chemin) {
+        foreach (['/home/dashboard', '/home/kanban', '/home/sprints', '/home/roadmap', '/home/gestion-projets', '/sitemap', '/mentions-legales', '/connexion', '/mot-de-passe-oublie', '/admin/dashboard'] as $chemin) {
             $this->client->request('GET', $chemin);
             $this->assertResponseRedirects('/attente-validation', message: sprintf('"%s" doit ramener à la page d\'attente.', $chemin));
         }
@@ -185,7 +185,7 @@ final class ValidationCompteTest extends WebTestCase
         ]);
         // Le compte non validé est connectable, mais toute requête ramène à l'attente.
         $this->assertResponseRedirects();
-        $this->client->request('GET', '/home');
+        $this->client->request('GET', '/home/dashboard');
         $this->assertResponseRedirects('/attente-validation');
         $crawler = $this->client->request('GET', '/attente-validation');
         $this->assertResponseIsSuccessful();
@@ -200,9 +200,9 @@ final class ValidationCompteTest extends WebTestCase
         ['user' => $user, 'token' => $token] = $this->register('Valide', 'Compte');
 
         $this->client->request('GET', '/valider/'.$token);
-        $this->assertResponseRedirects('/home');
+        $this->assertResponseRedirects('/home/dashboard');
 
-        $crawler = $this->client->request('GET', '/home');
+        $crawler = $this->client->request('GET', '/home/dashboard');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.user-name', 'Valide Compte');
 
@@ -212,8 +212,8 @@ final class ValidationCompteTest extends WebTestCase
         $this->assertNull($user->getTokenValidation());
 
         $this->client->request('GET', '/valider/'.$token);
-        $this->assertResponseRedirects('/home');
-        $crawler = $this->client->request('GET', '/home');
+        $this->assertResponseRedirects('/home/dashboard');
+        $crawler = $this->client->request('GET', '/home/dashboard');
         $this->assertSelectorTextContains('.flash-message', 'invalide');
     }
 
@@ -261,7 +261,7 @@ final class ValidationCompteTest extends WebTestCase
         $this->entityManager()->flush();
 
         // Purge de secours à l'accès.
-        $this->client->request('GET', '/home');
+        $this->client->request('GET', '/home/dashboard');
         $this->assertResponseRedirects('/inscription');
         $crawler = $this->client->request('GET', '/inscription');
         $this->assertSelectorTextContains('.flash-message', 'supprimé');

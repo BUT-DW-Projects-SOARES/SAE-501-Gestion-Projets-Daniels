@@ -14,7 +14,7 @@
             <div class="card projets-card h-100">
                 <div class="card-header fw-semibold">Nouveau projet</div>
                 <div class="card-body">
-                    <form action="{{ path('app_projets') }}" method="post" novalidate class="projets-create-form" id="projet-creer">
+                    <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-create-form" id="projet-creer">
                         {% for error in forms.creer.vars.errors %}
                             <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
@@ -95,7 +95,7 @@
                                                 <div class="projets-row-actions">
                                                     <div class="d-flex flex-wrap align-items-center gap-2">
                                                         <button type="button" class="btn btn-sm btn-secondary projets-modifier-btn" data-bs-toggle="collapse" data-bs-target="#modifier-{{ id }}" aria-expanded="false" aria-controls="modifier-{{ id }}">Modifier</button>
-                                                        <form action="{{ path('app_projets') }}" method="post" class="m-0 projets-archive-form" id="projet-{{ id }}-archive">
+                                                        <form action="{{ path('app_gestion_projets') }}" method="post" class="m-0 projets-archive-form" id="projet-{{ id }}-archive">
                                                             {{ form_widget(forms[id].archive._csrf_token) }}
                                                             <button type="submit" class="btn btn-sm {{ section.nom == 'Archivés' ? 'btn-success projets-unarchive-btn' : 'btn-warning projets-archive-btn' }}">
                                                                 {{ section.nom == 'Archivés' ? 'Restaurer' : 'Archiver' }}
@@ -122,7 +122,7 @@
 
                                         {% if id in gerables %}
                                             <div class="collapse projets-modifier" id="modifier-{{ id }}">
-                                                <form action="{{ path('app_projets') }}" method="post" novalidate class="projets-modifier-form" id="projet-{{ id }}-modifier">
+                                                <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-modifier-form" id="projet-{{ id }}-modifier">
                                                     {# Même agencement que la création : champs pleine largeur
                                                        empilés (pattern des formulaires /admin/config). #}
                                                     <div class="mb-3">
@@ -173,7 +173,7 @@
                                                         </div>
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-sm btn-secondary projets-delete-cancel" data-bs-dismiss="modal">Non</button>
-                                                            <form action="{{ path('app_projets') }}" method="post" class="m-0 projets-delete-form" id="projet-{{ id }}-delete">
+                                                            <form action="{{ path('app_gestion_projets') }}" method="post" class="m-0 projets-delete-form" id="projet-{{ id }}-delete">
                                                                 {{ form_widget(forms[id].supprimer._csrf_token) }}
                                                                 <button type="submit" class="btn btn-sm btn-danger projets-delete-confirm">Supprimer le projet</button>
                                                             </form>

@@ -53,28 +53,26 @@ trait ProjetTestFixturesTrait
 
     private function tearDownProjetFixtures(): void
     {
-        // Ordre FK : taches, colonnes, sprints, membres de chaque projet, projets, utilisateurs;
-        // les id déjà supprimés par les actions testées ne matchent plus (DELETE sans effet).
+        // Ordre FK par projet: taches d'abord (y compris celles créées par
+        // l'app, hors fixtureIds; tache.id_colonne est RESTRICT), puis
+        // sprints, colonnes, membres, projet, et enfin les utilisateurs.
         $em = $this->entityManager();
 
-        foreach ($this->fixtureIds['taches'] as $id) {
-            $em->createQuery('DELETE FROM App\Entity\Tache t WHERE t.id = :id')
-                ->setParameter('id', $id)
-                ->execute();
-        }
-        foreach ($this->fixtureIds['colonnes'] as $id) {
-            $em->createQuery('DELETE FROM App\Entity\Colonne c WHERE c.id = :id')
-                ->setParameter('id', $id)
-                ->execute();
-        }
-        foreach ($this->fixtureIds['sprints'] as $id) {
-            $em->createQuery('DELETE FROM App\Entity\Sprint s WHERE s.id = :id')
-                ->setParameter('id', $id)
-                ->execute();
-        }
         foreach ($this->fixtureIds['projets'] as $id) {
-            // Pas de cascade en base vers membre_projet (FK restrict); les lignes
-            // créées par l'app ne sont pas dans fixtureIds, on vide tout par projet.
+            $idsColonnes = $em->createQuery('SELECT c.id FROM App\Entity\Colonne c WHERE c.projet = :id')
+                ->setParameter('id', $id)
+                ->getSingleColumnResult();
+            if ([] !== $idsColonnes) {
+                $em->createQuery('DELETE FROM App\Entity\Tache t WHERE t.colonne IN (:ids)')
+                    ->setParameter('ids', $idsColonnes)
+                    ->execute();
+            }
+            $em->createQuery('DELETE FROM App\Entity\Sprint s WHERE s.projet = :id')
+                ->setParameter('id', $id)
+                ->execute();
+            $em->createQuery('DELETE FROM App\Entity\Colonne c WHERE c.projet = :id')
+                ->setParameter('id', $id)
+                ->execute();
             $em->createQuery('DELETE FROM App\Entity\MembreProjet mp WHERE mp.projet = :id')
                 ->setParameter('id', $id)
                 ->execute();
@@ -107,8 +105,8 @@ trait ProjetTestFixturesTrait
 
     private function logout(): void
     {
-        // /home redirigerait si le compte a un projet actif; /projets ne le fait pas.
-        $crawler = $this->client->request('GET', '/projets');
+        // /home/gestion-projets ne redirige pas, quel que soit l'état des projets.
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
         $this->assertResponseIsSuccessful();
 
         $this->client->submit($crawler->selectButton('Se déconnecter')->form());
@@ -187,7 +185,7 @@ trait ProjetTestFixturesTrait
         return $membre;
     }
 
-    private function createColonne(Projet $projet, string $nom, int $ordre): Colonne
+    private function createColonne(Projet $projet, string $nom, int $ordre, ?string $couleur = null, ?string $icone = null): Colonne
     {
         $em = $this->entityManager();
 
@@ -195,6 +193,8 @@ trait ProjetTestFixturesTrait
         $colonne->setProjet($projet);
         $colonne->setNom($nom);
         $colonne->setOrdre($ordre);
+        $colonne->setCouleur($couleur);
+        $colonne->setIcone($icone);
         $em->persist($colonne);
         $em->flush();
         $this->fixtureIds['colonnes'][] = $colonne->getId();

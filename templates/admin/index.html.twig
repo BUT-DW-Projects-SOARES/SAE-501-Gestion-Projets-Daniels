@@ -10,7 +10,7 @@
     <div class="row g-3 mb-3">
         <div class="col-12 col-md-6 col-xl-3">
             <div class="card admin-card h-100">
-                <div class="card-header fw-semibold">Utilisateurs</div>
+                <div class="card-header fw-semibold"><i class="bi bi-people" aria-hidden="true"></i>Utilisateurs</div>
                 <div class="card-body">
                     <ul class="list-unstyled mb-0">
                         <li class="d-flex justify-content-between align-items-center mb-1">
@@ -32,7 +32,7 @@
 
         <div class="col-12 col-md-6 col-xl-3">
             <div class="card admin-card h-100">
-                <div class="card-header fw-semibold">Projets</div>
+                <div class="card-header fw-semibold"><i class="bi bi-briefcase" aria-hidden="true"></i>Projets</div>
                 <div class="card-body">
                     <ul class="list-unstyled mb-0">
                         <li class="d-flex justify-content-between align-items-center mb-1">
@@ -50,24 +50,32 @@
 
         <div class="col-12 col-md-6 col-xl-3">
             <div class="card admin-card h-100">
-                <div class="card-header fw-semibold">Sprints</div>
+                <div class="card-header fw-semibold"><i class="bi bi-flag" aria-hidden="true"></i>Sprints</div>
                 <div class="card-body">
                     <ul class="list-unstyled mb-0">
                         <li class="d-flex justify-content-between align-items-center mb-1">
-                            <span>En cours</span>
-                            <span class="badge text-bg-success" id="admin-count-sprints-cours">{{ donnees.sprintsEnCours }}</span>
+                            <span>Total</span>
+                            <span class="badge admin-badge admin-badge--total" id="admin-count-sprints-total">{{ donnees.sprintsTotal }}</span>
                         </li>
                         <li class="d-flex justify-content-between align-items-center mb-1">
-                            <span>Planifiés</span>
-                            <span class="badge text-bg-info" id="admin-count-sprints-planifies">{{ donnees.sprintsPlanifies }}</span>
+                            <span>À faire</span>
+                            <span class="badge admin-badge admin-badge--afaire" id="admin-count-sprints-afaire">{{ donnees.sprintsAFaire }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>En cours</span>
+                            <span class="badge admin-badge admin-badge--cours" id="admin-count-sprints-cours">{{ donnees.sprintsEnCours }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>Terminés</span>
+                            <span class="badge admin-badge admin-badge--finis" id="admin-count-sprints-finis">{{ donnees.sprintsFinis }}</span>
                         </li>
                         <li class="d-flex justify-content-between align-items-center">
-                            <span>Terminés</span>
-                            <span class="badge text-bg-secondary" id="admin-count-sprints-finis">{{ donnees.sprintsFinis }}</span>
+                            <span>En retard</span>
+                            <span class="badge admin-badge admin-badge--retard" id="admin-count-sprints-retard">{{ donnees.sprintsEnRetard }}</span>
                         </li>
                     </ul>
-                    {# Le message "Aucune donnée." ne se déclenche que si les trois compteurs sont à 0 (aucun sprint en base). #}
-                    {% if donnees.sprintsEnCours == 0 and donnees.sprintsPlanifies == 0 and donnees.sprintsFinis == 0 %}
+                    {# Le message "Aucune donnée." ne se déclenche que si le total est à 0 (aucun sprint en base). #}
+                    {% if donnees.sprintsTotal == 0 %}
                         <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
                     {% endif %}
                 </div>
@@ -76,20 +84,28 @@
 
         <div class="col-12 col-md-6 col-xl-3">
             <div class="card admin-card h-100">
-                <div class="card-header fw-semibold">Tâches</div>
+                <div class="card-header fw-semibold"><i class="bi bi-list-check" aria-hidden="true"></i>Tâches</div>
                 <div class="card-body">
                     <ul class="list-unstyled mb-0">
                         <li class="d-flex justify-content-between align-items-center mb-1">
                             <span>Total</span>
-                            <span class="badge text-bg-primary" id="admin-count-taches-total">{{ donnees.tachesTotal }}</span>
+                            <span class="badge admin-badge admin-badge--total" id="admin-count-taches-total">{{ donnees.tachesTotal }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>À faire</span>
+                            <span class="badge admin-badge admin-badge--afaire" id="admin-count-taches-afaire">{{ donnees.tachesAFaire }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>En cours</span>
+                            <span class="badge admin-badge admin-badge--encours" id="admin-count-taches-cours">{{ donnees.tachesEnCours }}</span>
                         </li>
                         <li class="d-flex justify-content-between align-items-center mb-1">
                             <span>Terminées</span>
-                            <span class="badge text-bg-success" id="admin-count-taches-terminees">{{ donnees.tachesTerminees }}</span>
+                            <span class="badge admin-badge admin-badge--terminees" id="admin-count-taches-terminees">{{ donnees.tachesTerminees }}</span>
                         </li>
                         <li class="d-flex justify-content-between align-items-center">
                             <span>En retard</span>
-                            <span class="badge text-bg-danger" id="admin-count-taches-retard">{{ donnees.tachesEnRetard }}</span>
+                            <span class="badge admin-badge admin-badge--retard" id="admin-count-taches-retard">{{ donnees.tachesEnRetard }}</span>
                         </li>
                     </ul>
                     {% if donnees.tachesTotal == 0 %}

@@ -15,6 +15,10 @@ final class AdminDashboardService
 {
     public const COLONNE_TERMINEES = 'Terminés';
 
+    public const COLONNE_EN_COURS = 'En cours';
+
+    public const COLONNE_A_FAIRE = 'À faire';
+
     public function __construct(
         private readonly UtilisateurRepository $utilisateurs,
         private readonly ProjetRepository $projets,
@@ -33,11 +37,18 @@ final class AdminDashboardService
             'projetsActifs' => $this->projets->countActifs(),
             'projetsArchives' => $this->projets->countArchives(),
             'projets' => $this->buildProjets(),
+            'sprintsTotal' => $this->sprints->countTotal(),
+            'sprintsAFaire' => $this->sprints->countAFaire(),
             'sprintsEnCours' => $this->sprints->countEnCours(),
-            'sprintsPlanifies' => $this->sprints->countPlanifies(),
-            'sprintsFinis' => $this->sprints->countFinis(),
+            'sprintsFinis' => $this->sprints->countFinis(self::COLONNE_TERMINEES),
+            'sprintsEnRetard' => $this->sprints->countEnRetard(self::COLONNE_TERMINEES),
             'tachesTotal' => $this->taches->countTotal(),
-            'tachesTerminees' => $this->taches->countTerminees(self::COLONNE_TERMINEES),
+            // Statuts par colonne: les tâches hors des trois colonnes connues
+            // ne comptent que dans le total; En retard est un sous-ensemble
+            // de En cours + À faire (échéance dépassée), pas un 6e statut.
+            'tachesAFaire' => $this->taches->countParColonne(self::COLONNE_A_FAIRE),
+            'tachesEnCours' => $this->taches->countParColonne(self::COLONNE_EN_COURS),
+            'tachesTerminees' => $this->taches->countParColonne(self::COLONNE_TERMINEES),
             'tachesEnRetard' => $this->taches->countEnRetard(self::COLONNE_TERMINEES),
             'derniersInscrits' => $this->utilisateurs->findRecent(5),
             'tachesEnRetardListe' => $this->buildTachesEnRetard(),

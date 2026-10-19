@@ -56,7 +56,7 @@
                                             <td class="admin-project-actions">
                                                 {# Ordre : Archiver/Déarchiver → Supprimer (tout à droite, ouvre
                                                    la modale de confirmation). #}
-                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
                                                     <form action="{{ path('app_admin_projects') }}" method="post" class="admin-project-toggle-form m-0" id="admin-project-{{ id }}-toggle">
                                                         {{ form_widget(forms[id].toggle._csrf_token) }}
                                                         {% if projet.archive %}

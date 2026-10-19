@@ -25,8 +25,8 @@ class ColonneRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('c')
             ->andWhere('c.projet = :projetId')
-            ->orderBy('c.ordre', 'ASC')
-            ->addOrderBy('c.id', 'ASC')
+            ->orderBy('c.ordre', \SortDirection::Ascending)
+            ->addOrderBy('c.id', \SortDirection::Ascending)
             ->setParameter('projetId', $projetId)
             ->getQuery()
             ->getResult();

@@ -576,10 +576,10 @@ final class AdminUsersTest extends WebTestCase
 
     private function logout(): void
     {
-        // /home redirige vers le premier projet actif du compte; le bouton de
-        // déconnexion est dans le layout, donc présent sur la page cible aussi.
-        $crawler = $this->client->request('GET', '/home');
-        if ($this->client->getResponse()->isRedirection()) {
+        // Le dashboard peut rediriger vers un projet; le bouton de
+        // déconnexion est dans le layout, suivi de la redirection.
+        $crawler = $this->client->request('GET', '/home/dashboard');
+        while ($this->client->getResponse()->isRedirect()) {
             $crawler = $this->client->followRedirect();
         }
         $this->assertResponseIsSuccessful();
