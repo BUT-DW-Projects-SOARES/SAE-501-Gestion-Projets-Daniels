@@ -5,6 +5,7 @@
 
 {% block admin_body %}
     <h1>Tableau de bord admin</h1>
+    <p class="page-subtitle">Vue d'ensemble de la plateforme : utilisateurs, projets et tâches en retard.</p>
 
     <div class="row g-3 mb-3">
         <div class="col-12 col-md-6 col-xl-3">
@@ -159,15 +160,26 @@
             <div class="card admin-card h-100">
                 <div class="card-header fw-semibold">5 derniers inscrits</div>
                 <div class="card-body">
-                    <ul class="list-group admin-recent-users">
-                        {% for utilisateur in donnees.derniersInscrits %}
-                            <li class="list-group-item admin-recent-user">
-                                <div class="fw-semibold">{{ utilisateur.prenom }} {{ utilisateur.nom }}</div>
-                                <div class="text-muted">{{ utilisateur.email }}</div>
-                                <small class="text-muted">Inscrit le {{ utilisateur.dateInscription|date('d/m/Y') }}</small>
-                            </li>
-                        {% endfor %}
-                    </ul>
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle admin-recent-users">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Utilisateur</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col">Inscription</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for utilisateur in donnees.derniersInscrits %}
+                                    <tr class="admin-recent-user">
+                                        <td class="fw-semibold">{{ utilisateur.prenom }} {{ utilisateur.nom }}</td>
+                                        <td>{{ utilisateur.email }}</td>
+                                        <td>Inscrit le {{ utilisateur.dateInscription|date('d/m/Y') }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -179,16 +191,28 @@
                     {% if donnees.tachesEnRetardListe|length == 0 %}
                         <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
                     {% else %}
-                        <ul class="list-group admin-overdue-tasks">
-                            {% for tache in donnees.tachesEnRetardListe %}
-                                <li class="list-group-item admin-overdue-task">
-                                    <div class="fw-semibold">{{ tache.titre }}</div>
-                                    <div class="text-muted">Projet : {{ tache.projet }}</div>
-                                    <div class="text-muted">Responsable : {{ tache.responsable ?? '—' }}</div>
-                                    <div class="text-muted">Échéance : {{ tache.dateEcheance|date('d/m/Y H:i') }}</div>
-                                </li>
-                            {% endfor %}
-                        </ul>
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle admin-overdue-tasks">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Tâche</th>
+                                        <th scope="col">Projet</th>
+                                        <th scope="col">Responsable</th>
+                                        <th scope="col">Échéance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for tache in donnees.tachesEnRetardListe %}
+                                        <tr class="admin-overdue-task">
+                                            <td class="fw-semibold">{{ tache.titre }}</td>
+                                            <td>{{ tache.projet }}</td>
+                                            <td>{{ tache.responsable ?? '—' }}</td>
+                                            <td>{{ tache.dateEcheance|date('d/m/Y H:i') }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     {% endif %}
                 </div>
             </div>

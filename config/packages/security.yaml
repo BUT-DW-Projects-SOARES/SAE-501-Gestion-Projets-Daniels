@@ -45,7 +45,7 @@ security:
         - { path: ^/admin, roles: ROLE_ADMIN }
         # L'application exige d'être connecté; les pages publiques (plan du
         # site, mentions légales, connexion) ne sont pas couvertes: publiques.
-        - { path: ^/(home|kanban|sprints|roadmap), roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/(home|kanban|sprints|roadmap|projets), roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

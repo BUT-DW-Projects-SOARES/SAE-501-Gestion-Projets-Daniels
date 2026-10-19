@@ -1,7 +1,7 @@
 {% extends 'layout.html.twig' %}
 
 {% block menu %}
-	<a class="menu-item {{ current_route == 'app_home' ? 'active' : '' }}" href="{{ path('app_home') }}">
+	<a class="menu-item {{ current_route in ['app_home', 'app_home_project'] ? 'active' : '' }}" href="{{ path('app_home') }}">
 		<i class="bi bi-grid-1x2-fill"></i>
 		<span>Tableau de bord</span>
 	</a>
@@ -18,23 +18,54 @@
 		<span>Roadmap</span>
 	</a>
 	{% if is_granted('ROLE_ADMIN') %}
-	<a class="menu-item {{ current_route starts with 'app_admin_' ? 'active' : '' }}" href="{{ path('app_admin_index') }}">
-		<i class="bi bi-person-gear"></i>
-		<span>Admin</span>
-	</a>
+		<a class="menu-item {{ current_route starts with 'app_admin_' ? 'active' : '' }}" href="{{ path('app_admin_index') }}">
+			<i class="bi bi-person-gear"></i>
+			<span>Admin</span>
+		</a>
 	{% endif %}
 {% endblock %}
 
 {% block sidebar_extra %}
+	{# Sélecteur : projets actifs réels du compte (admin : tous),
+	   aucun projet ne figure ici tant qu'il n'est pas créé. #}
+	{% set projets = projets_actifs() %}
+	{% set idActif = app.request.attributes.get('id') %}
+	{% set projetAffiche = null %}
+	{% set projetDefaut = null %}
+	{% for projet in projets %}
+		{% if idActif is not null and projet.id == idActif %}
+			{% set projetAffiche = projet %}
+		{% endif %}
+		{# Id minimal : même cible que la redirection /home, quel que soit l'ordre du dropdown. #}
+		{% if projetDefaut is null or projet.id < projetDefaut.id %}
+			{% set projetDefaut = projet %}
+		{% endif %}
+	{% endfor %}
+	{% if projetAffiche is null %}
+		{% set projetAffiche = projetDefaut %}
+	{% endif %}
 	<div class="dropdown project-selector">
-		<button type="button" class="project-switcher dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
-			<i class="bi bi-chevron-down"></i>
-			<span>Projet 1</span>
+		<button
+			type="button"
+			class="project-switcher dropdown-toggle"
+			data-bs-toggle="dropdown"
+			aria-expanded="false"
+			aria-haspopup="true"
+			aria-label="Choisir un projet"
+		>
+			<i class="bi bi-chevron-down" aria-hidden="true"></i>
+			<span>{{ projetAffiche ? projetAffiche.nom : 'Aucun projet' }}</span>
 		</button>
 		<ul class="dropdown-menu project-dropdown">
-			<li><a class="dropdown-item" href="{{ path('app_home') }}">Projet 1</a></li>
-			<li><a class="dropdown-item" href="{{ path('app_home') }}">Projet 2</a></li>
-			<li><a class="dropdown-item" href="{{ path('app_home') }}">Projet 3</a></li>
+			{% for projet in projets %}
+				<li><a class="dropdown-item" href="{{ path('app_home_project', {id: projet.id}) }}">{{ projet.nom }}</a></li>
+			{% else %}
+				<li><span class="dropdown-item disabled" aria-disabled="true">Aucun projet actif</span></li>
+			{% endfor %}
 		</ul>
 	</div>
+	<a class="menu-item projet-gestion {{ current_route == 'app_projets' ? 'active' : '' }}" href="{{ path('app_projets') }}">
+		<i class="bi bi-folder-plus"></i>
+		<span>Gérer mes projets</span>
+	</a>
 {% endblock %}

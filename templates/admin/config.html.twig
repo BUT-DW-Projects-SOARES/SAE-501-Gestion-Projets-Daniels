@@ -4,6 +4,7 @@
 
 {% block admin_body %}
     <h1>Configuration</h1>
+    <p class="page-subtitle">Réglages de la plateforme : thème, apparence, validation des comptes.</p>
 
     <div class="row g-3">
         <div class="col-12 col-lg-6">
@@ -79,7 +80,7 @@
                         {% for error in forms.config_mail_test.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-outline-primary admin-config-mail-test-btn">Envoyer un e-mail de test</button>
+                        <button type="submit" class="btn btn-primary admin-config-mail-test-btn">Envoyer un e-mail de test</button>
                     </form>
                 </div>
             </div>

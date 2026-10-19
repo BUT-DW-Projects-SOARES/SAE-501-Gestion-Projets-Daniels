@@ -15,4 +15,22 @@ class MembreProjetRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, MembreProjet::class);
     }
+
+    /**
+     * Membres d'un projet (rôles inclus), triés par nom.
+     *
+     * @return list<MembreProjet>
+     */
+    public function findProjet(int $projetId): array
+    {
+        // Chemin multi-niveau interdit en ORDER BY DQL : jointure explicite.
+        return $this->createQueryBuilder('m')
+            ->join('m.utilisateur', 'u')
+            ->andWhere('m.projet = :projetId')
+            ->orderBy('u.nom', 'ASC')
+            ->addOrderBy('u.prenom', 'ASC')
+            ->setParameter('projetId', $projetId)
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -1,24 +1,6 @@
-/* Coquille : variables de couleurs
-   Toutes les couleurs de la coquille sont centralisées ici : les règles
-   ci-dessous composent ces variables, plus de valeurs hexadécimales en dur.
-   "bandeau" : bandeaux de marque (topbar, footer, boutons), fixes sur la
-   couleur principale (repli indigo hors du layout, texte blanc).
-   "page" : fond et texte de page, basculent avec le thème.
-   "surface" : surfaces de l'app (sidebar, cartes kanban et tableau de bord,
-   roadmap, page de connexion), basculent avec le thème.
-   "panneau" : panneaux profonds, fixes. "colonne" / "tag" : sémantique
-   kanban et priorités, fixes.
-   Thème sombre : posé globalement par layout.html.twig (attribut natif
-   data-bs-theme="dark" de <body>, réglage "theme" de /admin/config, pas de
-   toggle maison) : les variables "page" et "surface" sont surchargées
-   ci-dessous, les surfaces qui les composent basculent d'un coup, les
-   composants Bootstrap basculent nativement. La couleur principale
-   (--couleur-principale) est injectée par le <style> inline du layout,
-   jamais dupliquée ici : elle pilote boutons/liens/accents et les bandeaux
-   de marque, avec repli hors du layout. */
+/* Coquille : variables de couleurs */
 :root {
-    /* Bandeaux de marque : fixes, suivent la couleur principale (repli
-       indigo hors du layout, même convention que les hovers de boutons) */
+    /* Bandeaux de marque : fixes, suivent la couleur principale */
     --bandeau-fond: var(--couleur-principale, #3246a0);
     --bandeau-fond-sombre: color-mix(
         in srgb,
@@ -93,9 +75,10 @@ body {
 }
 
 body {
-    min-height: 100vh;
+    height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
 /* Header */
@@ -188,19 +171,41 @@ header {
 }
 
 /* Section principale et contenu page */
+/* Le panneau occupe exactement l'espace entre le header et le footer
+   (height: 80vh en dur laissait une bande vide sous lui, et la page
+   déborde sur les petits écrans), le contenu défile dedans. */
 .main-layout {
     flex: 1;
     display: flex;
     overflow: hidden;
+    min-height: 0;
 }
 
 .content-panel {
     padding: 30px 40px 50px 40px;
     width: 100%;
-    height: 80vh;
+    min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
+
+    /* Titre de page unifié (pattern roadmap : gros titre gras +
+       sous-titre léger en .{page}-subtitle) : appliqué à toutes les
+       pages, y compris admin / kanban / sprints qui en étaient dépourvues
+       (demande user, 2026-10-19). Les règles de page situées plus bas
+       dans le fichier (site, connexion) restent prioritaires. */
+    h1 {
+        margin: 0 0 4px;
+        font-size: 2.4rem;
+        font-weight: 800;
+    }
+
+    /* Sous-titre de page partagé (mêmes valeurs que .roadmap-subtitle
+       et consorts), pour les pages sans classe de sous-titre propre. */
+    .page-subtitle {
+        margin: 0 0 26px;
+        font-size: 1rem;
+    }
 
     @media (max-width: 420px) {
         padding: 10px 20px;
@@ -247,6 +252,14 @@ header {
     font-size: 1.02rem;
     font-weight: 500;
 
+    &:hover {
+        background: color-mix(
+            in srgb,
+            var(--surface-inverse-fond) 12%,
+            transparent
+        );
+    }
+
     &.active {
         background: var(--surface-inverse-fond);
         color: var(--surface-inverse-texte);
@@ -254,29 +267,118 @@ header {
     }
 }
 
+/* « Retour à l'accueil » du menu admin : même espacement que celui entre
+   le menu applicatif et le sélecteur de projet (20px au total) :
+   le gap flex de 6px du menu + 14px ici (demande user, 2026-10-19). */
+.menu-item.retour-accueil {
+    margin-top: 14px;
+}
+
+/* Cartes du site : design kanban (fond profond, titre en accent du site,
+   contenu collé a la carte), variables du theme au lieu de Bootstrap. */
+.card {
+    background: var(--panneau-profond);
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    /* Fond fixe sombre : texte secondaire/muet force en clair, lisible
+       aussi en theme clair (text-muted, form-text, ...). */
+    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+}
+
+.card > .card-header {
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
+    border: none;
+    padding: 12px 20px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    /* Bas arondi comme les tetes de colonnes kanban. */
+    border-radius: 0 0 10px 10px;
+}
+
+/* Le contenu est sur le fond de la carte (profond, fixe) : le cadre et le
+   rayon restent visibles, comme sur les colonnes kanban. */
+.card > .card-body {
+    color: var(--panneau-texte);
+    padding: 14px 20px;
+}
+
+/* Table dans une carte : le fond profond est fixe, les couleurs du
+   tableau le sont aussi ; pas de fond de rangee, juste les lignes. */
+.card .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--panneau-texte);
+    --bs-table-striped-color: var(--panneau-texte);
+    --bs-table-hover-color: var(--panneau-texte);
+    --bs-table-striped-bg: transparent;
+    --bs-table-hover-bg: transparent;
+    --bs-table-border-color: var(--bordure-grille);
+}
+
 /* Selecteur de projet */
 
 .project-selector {
     position: relative;
-    border-top: 2px solid var(--surface-bordure);
-    margin: 0 10px;
+    /* Même rythme que le menu: le lien " Gérer mes projets " suit à 6px. */
+    margin-bottom: 6px;
 }
 
+/* Le sélecteur se fond dans le menu: pleine largeur, même padding,
+   typographie et hover que les liens .menu-item au-dessus. */
 .project-switcher {
-    padding: 10px;
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 12px;
-    font-weight: 700;
+    padding: 10px 20px;
     color: var(--surface-texte);
+    font-size: 1.02rem;
+    font-weight: 500;
+    background: transparent;
     border: none;
+    cursor: pointer;
+    text-align: left;
+
+    &:hover {
+        background: color-mix(
+            in srgb,
+            var(--surface-inverse-fond) 12%,
+            transparent
+        );
+    }
 }
 
-/* Dropdown Bootstrap (data-bs-display="static") : le menu est positionné
-   en CSS par Bootstrap (top: 100%, left: 0), on l'aligne simplement
-   sur la largeur du sélecteur de projet. */
+/* Dropdown du sélecteur, positionné par Bootstrap (Popper) comme le menu
+   utilisateur du topbar : surface de l'app pour suivre le thème, largeur
+   bornée au sélecteur, marge au-dessus du lien " Gérer mes projets ",
+   hauteur plafonnée (la coquille coupe le débord de la sidebar). */
 .project-dropdown {
-    right: 0;
+    margin-top: 8px;
+    width: 100%;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--surface-elevee);
+    border: 1px solid var(--surface-bordure);
+    color: var(--surface-texte);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.project-dropdown .dropdown-item {
+    color: var(--surface-texte);
+    background: transparent;
+}
+
+.project-dropdown .dropdown-item:hover,
+.project-dropdown .dropdown-item:focus-visible,
+.project-dropdown .dropdown-item.active {
+    background: var(--surface-inverse-fond);
+    color: var(--surface-inverse-texte);
+}
+
+.project-dropdown .dropdown-item.disabled {
+    color: var(--surface-texte-attenue);
+    cursor: default;
 }
 
 /* Le bouton a déjà sa propre icône chevron : on masque le caret
@@ -588,6 +690,12 @@ footer {
             var(--tag-urgente-fonce) 8px 12px
         );
     }
+
+    /* Priorité par défaut de la BDD : tag neutre, sans remplissage. */
+    &.tag--normale {
+        color: var(--surface-texte);
+        background: transparent;
+    }
 }
 
 .col-add {
@@ -663,17 +771,6 @@ footer {
         var(--couleur-principale, #0d6efd) 85%,
         black
     );
-}
-
-.btn-outline-primary {
-    color: var(--couleur-principale, #0d6efd);
-    border-color: var(--couleur-principale, #0d6efd);
-}
-
-.btn-outline-primary:hover,
-.btn-outline-primary:focus {
-    background-color: var(--couleur-principale, #0d6efd);
-    border-color: var(--couleur-principale, #0d6efd);
 }
 
 .form-control:focus,
@@ -848,6 +945,20 @@ footer {
     flex: 0 0 280px;
 }
 
+/* Têtes de l'avancement global : mêmes couleurs que le kanban, mappées par
+   le nom de colonne dans le template (les autres colonnes restent neutres). */
+.dashboard-progress .db-column header {
+    &.kb-tag--todo {
+        background: var(--colonne-todo);
+    }
+    &.kb-tag--doing {
+        background: var(--colonne-doing);
+    }
+    &.kb-tag--done {
+        background: var(--colonne-done);
+    }
+}
+
 .dashboard-progressbar {
     margin-top: 24px;
     height: 8px;
@@ -862,73 +973,23 @@ footer {
     }
 }
 
-.dashboard-delay {
-    display: grid;
-    grid-template-columns: minmax(140px, 220px) 1fr;
-    gap: 40px;
-    align-items: start;
+.db-delay-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
 .dashboard-delay-total {
-    font-size: 4.5rem;
+    font-size: 1.5rem;
     font-weight: 800;
     line-height: 1;
 }
 
-.dashboard-delay-table {
+.db-chart svg {
+    display: block;
     width: 100%;
-    background: var(--surface-elevee);
-    color: var(--surface-texte);
-    border-radius: 10px;
-    padding: 8px 18px;
-    border-collapse: collapse;
-
-    th,
-    td {
-        padding: 12px 10px;
-        text-align: left;
-        font-size: 0.98rem;
-    }
-
-    th {
-        font-weight: 700;
-        border-bottom: 2px solid var(--bandeau-fond);
-    }
-
-    /* Deuxième et troisième colonnes décalées vers la droite, comme la
-       maquette : seule la première occupe le reste de la largeur. */
-    th:nth-child(2),
-    td:nth-child(2) {
-        padding-left: 48px;
-    }
-}
-
-/* Bas de page : burndown à gauche, export à droite. */
-.dashboard-bottom {
-    display: grid;
-    grid-template-columns: 1fr minmax(240px, 320px);
-    gap: 40px;
-    align-items: start;
-}
-
-.db-chart {
-    margin: 0;
-    background: var(--surface-elevee);
-    border-radius: 10px;
-    padding: 10px 14px 6px;
-
-    svg {
-        display: block;
-        width: 100%;
-        height: auto;
-    }
-}
-
-.db-chart-title {
-    margin-top: 6px;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--surface-texte);
+    height: auto;
 }
 
 .db-burndown-grid {
@@ -936,20 +997,23 @@ footer {
     stroke-width: 1;
 }
 
+/* Fond de carte fixe sombre, texte clair dans les deux themes. */
 .db-burndown-axis {
-    fill: var(--surface-texte);
+    fill: var(--panneau-texte);
     font-size: 11px;
 }
 
+/* Exports en bas de la carte burndown, alignes a gauche. */
 .dashboard-export {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 16px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    margin-top: 12px;
 
     h3 {
         margin: 0;
-        font-size: 1.2rem;
+        font-size: 1rem;
         font-weight: 700;
     }
 
@@ -974,17 +1038,147 @@ footer {
     }
 }
 
+/* Compteurs réels du dashboard (tâches / terminées / non terminées /
+   en retard), en plus du burndown vitrine. */
+.dashboard-counters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 20px;
+}
+
+/* Compteur : carte standard du site, seule la taille du chiffre est specifique. */
+.dashboard-counter .dashboard-counter-value {
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* État vide du dashboard : compte sans projet actif. Pas de carte : le
+   bloc est aligné sur la même verticale que le titre de page
+   (demande user, 2026-10-19). */
+.dashboard-empty {
+    max-width: 560px;
+    margin-top: 28px;
+    text-align: left;
+
+    h2 {
+        margin: 0 0 8px;
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+
+    p {
+        margin: 0 0 24px;
+        color: var(--surface-texte-attenue);
+    }
+}
+
+/* Colonne de couleur du projet (tête de dashboard, lignes /projets). */
+.projets-couleur {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.dashboard-couleur {
+    margin-right: 10px;
+}
+
+/* Tête des membres du dashboard : badge chef de projet. */
+.db-role-chef {
+    margin-left: 8px;
+    font-size: 0.72rem;
+}
+
+/* Ligne de colonne sans tâche, sur fond fixe sombre : texte force en clair. */
+.col-vide {
+    margin: 0;
+    font-size: 0.9rem;
+    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+}
+
+/* Page /projets (CRUD côté application). */
+.projets-section {
+    margin-bottom: 44px;
+
+    h2 {
+        margin: 0 0 20px;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+}
+
+.projets-empty {
+    font-size: 1rem;
+}
+
+.projets-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.projets-row-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.projets-row-titre {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+    font-weight: 700;
+
+    .projets-couleur {
+        margin-right: 8px;
+    }
+
+    .badge {
+        margin-left: 8px;
+        font-size: 0.75rem;
+    }
+}
+
+/* Cartes projets, fond fixe sombre : texte force en clair. */
+.projets-description {
+    margin: 0 0 6px;
+    font-size: 0.98rem;
+    color: rgba(245, 245, 245, 0.72);
+}
+
+.projets-meta {
+    margin: 0;
+    font-size: 0.9rem;
+    color: rgba(245, 245, 245, 0.72);
+}
+
+.projets-row-actions {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+
+    .btn {
+        white-space: nowrap;
+    }
+}
+
+.projets-modifier {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--surface-bordure);
+}
+
 /* Écrans étroits : les blocs empilent au lieu de tenir côte à côte. */
 @media (max-width: 900px) {
-    .dashboard-delay {
-        grid-template-columns: 1fr;
+    .projets-row {
+        flex-direction: column;
     }
 
-    .dashboard-bottom {
-        grid-template-columns: 1fr;
-    }
-
-    .dashboard-export {
+    .projets-row-actions {
         align-items: flex-start;
     }
 }

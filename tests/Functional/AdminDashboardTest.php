@@ -219,7 +219,7 @@ final class AdminDashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
-        $items = $crawler->filter('li.admin-overdue-task');
+        $items = $crawler->filter('tr.admin-overdue-task');
         $textes = $items->each(fn (Crawler $item): string => $item->text());
         $this->assertCount(5, $textes);
 
@@ -260,15 +260,18 @@ final class AdminDashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
-        $textes = $crawler->filter('li.admin-overdue-task')->each(fn (Crawler $item): string => $item->text());
+        $textes = $crawler->filter('tr.admin-overdue-task')->each(fn (Crawler $item): string => $item->text());
 
         $enRetard = $this->listItemContaining($textes, 'Tache en retard '.$this->runId);
         $this->assertStringContainsString('Fixtures Retards '.$this->runId, $enRetard);
         $this->assertStringContainsString('Omar Retard'.$this->runId, $enRetard);
         $this->assertStringContainsString($echeance->format('d/m/Y H:i'), $enRetard);
 
-        $orpheline = $this->listItemContaining($textes, 'Tache orpheline '.$this->runId);
-        $this->assertStringContainsString('Responsable : —', $orpheline);
+        // Sans responsable : la colonne est rendue en tiret.
+        $orpheline = $crawler->filter('tr.admin-overdue-task')->reduce(
+            fn (Crawler $row): bool => str_contains($row->text(), 'Tache orpheline '.$this->runId),
+        )->first();
+        $this->assertSame('—', $orpheline->filter('td')->eq(2)->text());
 
         $this->assertStringNotContainsString('Tache finie '.$this->runId, implode("\n", $textes));
         $this->assertStringNotContainsString('Tache sans echeance '.$this->runId, implode("\n", $textes));
@@ -353,7 +356,7 @@ final class AdminDashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
-        $items = $crawler->filter('li.admin-recent-user');
+        $items = $crawler->filter('tr.admin-recent-user');
         $this->assertSame(5, $items->count());
 
         foreach ($crees as $position => $utilisateur) {
@@ -389,7 +392,7 @@ final class AdminDashboardTest extends WebTestCase
         $this->assertSame(4, $crawler->filter('.admin-empty')->count());
 
         // Le widget utilisateurs est exempté : l'admin du test (inscrit à l'instant) est le plus récent.
-        $items = $crawler->filter('li.admin-recent-user');
+        $items = $crawler->filter('tr.admin-recent-user');
         $this->assertGreaterThan(0, $items->count());
         $this->assertStringContainsString('Admin Dashboard', $items->first()->text());
         $this->assertStringContainsString($this->admin->getEmail(), $items->first()->text());

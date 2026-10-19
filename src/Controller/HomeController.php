@@ -2,10 +2,24 @@
 
 namespace App\Controller;
 
+use App\Entity\Projet;
+use App\Entity\Utilisateur;
+use App\Repository\ColonneRepository;
+use App\Repository\MembreProjetRepository;
+use App\Repository\ProjetRepository;
+use App\Repository\TacheRepository;
+use App\Service\AdminDashboardService;
+use App\Service\ProjetService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
+/**
+ * Tableau de bord dynamique : /home redirige vers le premier projet actif
+ * du compte, /home/{id} affiche les données réelles du projet choisi
+ * (colonnes, tâches, membres, retards, compteurs) dans l'ancien design,
+ * burndown et exports en données en dur jusqu'au passage en réel.
+ */
 final class HomeController extends AbstractController
 {
     /**
@@ -19,113 +33,142 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * Tableau de bord (données de démonstration, remplacées par des
-     * requêtes Doctrine) : avancement, charge par membre, retards, burndown.
+     * Premier projet actif du compte (id croissant) : redirection; à défaut,
+     * état vide avec un appel à créer un projet.
      */
     #[Route('/home', name: 'app_home')]
-    public function index(): Response
+    public function index(ProjetRepository $projetRepository): Response
     {
-        $progress = [
-            [
-                'key' => 'todo',
-                'name' => 'A faire',
-                'icon' => 'bi-arrow-right',
-                'tasks' => [
-                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
-                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
-                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
-                ],
-            ],
-            [
-                'key' => 'doing',
-                'name' => 'En cours',
-                'icon' => 'bi-clock',
-                'tasks' => [],
-            ],
-            [
-                'key' => 'done',
-                'name' => 'Terminés',
-                'icon' => 'bi-check-lg',
-                'tasks' => [
-                    ['title' => 'Rédiger la spec fonctionnelle', 'assignee' => 'Daniels SOARES', 'priority' => 'urgente'],
-                    ['title' => "Configurer l'environnement de staging", 'assignee' => 'Léa MARTIN', 'priority' => 'moyenne'],
-                ],
-            ],
-        ];
+        $user = $this->getUser();
 
-        $total = 0;
-        $done = 0;
-        foreach ($progress as $column) {
-            $total += count($column['tasks']);
-            if ('done' === $column['key']) {
-                $done += count($column['tasks']);
-            }
+        if (!$user instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
         }
-        $progressPercent = $total > 0 ? (int) round($done * 100 / $total) : 0;
 
-        $members = [
-            [
-                'name' => 'Daniels SOARES',
-                'tasks' => [
-                    ['title' => 'Rédiger la spec fonctionnelle', 'assignee' => 'Daniels SOARES', 'priority' => 'urgente'],
-                    ['title' => "Corriger le bug d'affichage mobile", 'assignee' => 'Daniels SOARES', 'priority' => 'moyenne'],
-                    ['title' => 'Mettre à jour la documentation API', 'assignee' => 'Daniels SOARES', 'priority' => 'basse'],
-                ],
-            ],
-            [
-                'name' => 'Florian SEITZ',
-                'tasks' => [
-                    ['title' => 'Préparer la démo client', 'assignee' => 'Florian SEITZ', 'priority' => 'basse'],
-                    ['title' => 'Revoir les maquettes UI', 'assignee' => 'Florian SEITZ', 'priority' => 'moyenne'],
-                ],
-            ],
-            [
-                'name' => 'Thomas DUBOIS',
-                'tasks' => [
-                    ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'priority' => 'moyenne'],
-                ],
-            ],
-            [
-                'name' => 'Léa MARTIN',
-                'tasks' => [
-                    ['title' => "Configurer l'environnement de staging", 'assignee' => 'Léa MARTIN', 'priority' => 'moyenne'],
-                    ['title' => 'Écrire les tests du module paramétrique', 'assignee' => 'Léa MARTIN', 'priority' => 'basse'],
-                    ['title' => 'Optimiser les requêtes SQL', 'assignee' => 'Léa MARTIN', 'priority' => 'moyenne'],
-                ],
-            ],
-        ];
+        if (in_array(Utilisateur::ROLE_ADMIN, $user->getRoles(), true)) {
+            $actif = $projetRepository->createQueryBuilder('p')
+                ->andWhere('p.archive = :archive')
+                ->setParameter('archive', false)
+                ->orderBy('p.id', 'ASC')
+                ->setMaxResults(1)
+                ->getQuery()
+                ->getOneOrNullResult();
+        } else {
+            $actif = $projetRepository->findPremierActifUtilisateur($user->getId());
+        }
 
-        $delays = [
-            // Vitrine, remplacée par une requête SUM() quand les entités seront en place.
-            'total' => 90,
-            'items' => [
-                ['title' => 'Rédiger la spec fonctionnelle', 'assignee' => 'Daniels SOARES', 'delay' => 15],
-                ['title' => 'Revoir les maquettes UI', 'assignee' => 'Florian SEITZ', 'delay' => 15],
-                ['title' => 'Intégrer le paiement en ligne', 'assignee' => 'Thomas DUBOIS', 'delay' => 15],
-                ['title' => "Configurer l'environnement de staging", 'assignee' => 'Léa MARTIN', 'delay' => 15],
-                ['title' => 'Optimiser les requêtes SQL', 'assignee' => 'Léa MARTIN', 'delay' => 15],
-            ],
-        ];
+        if (null !== $actif) {
+            return $this->redirectToRoute('app_home_project', ['id' => $actif->getId()]);
+        }
 
         return $this->render('home/index.html.twig', [
-            'progress' => $progress,
-            'progressPercent' => $progressPercent,
-            'members' => $members,
-            'delays' => $delays,
+            'projet' => null,
+        ]);
+    }
+
+    /**
+     * Tableau de bord du projet : membres (tout rôle) et admin seulement,
+     * projet archivé ou inconnu en 404, projet d'autrui en 403.
+     */
+    #[Route('/home/{id}', name: 'app_home_project', requirements: ['id' => '\d+'])]
+    public function project(
+        Projet $projet,
+        ProjetService $projetService,
+        ColonneRepository $colonneRepository,
+        TacheRepository $tacheRepository,
+        MembreProjetRepository $membreProjetRepository,
+    ): Response {
+        $user = $this->getUser();
+
+        if (!$user instanceof Utilisateur) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (!$projetService->peutVoir($projet, $user)) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if ($projet->isArchive()) {
+            throw $this->createNotFoundException();
+        }
+
+        $colonneTerminees = AdminDashboardService::COLONNE_TERMINEES;
+        $taches = $tacheRepository->findProjet($projet->getId());
+
+        // Regroupement des tâches par colonne (une requête, pas une par colonne).
+        $tachesParColonne = [];
+        foreach ($taches as $tache) {
+            $tachesParColonne[$tache->getColonne()->getId()][] = $tache;
+        }
+
+        // Tâches par membre, pour la répartition de la charge.
+        $tachesParMembre = [];
+        foreach ($taches as $tache) {
+            if (null !== ($responsable = $tache->getResponsable()) && null !== $responsable->getId()) {
+                $tachesParMembre[$responsable->getId()][] = $tache;
+            }
+        }
+
+        // Retards en heures : différence de temps directe, aucun plancher
+        // journalier (une échéance dépassée de 5h affiche 5h, pas 0 j).
+        // Le tableau affiche les 10 plus en retard, le total porte sur
+        // l'intégralité des tâches en retard.
+        $retardsTous = $tacheRepository->findEnRetardProjet($projet->getId(), $colonneTerminees);
+        $retards = [];
+        $totalRetardHeures = 0;
+        $maintenant = new \DateTimeImmutable();
+        foreach ($retardsTous as $ligne) {
+            // dateEcheance arrive en string (requête scalaire), pas en DateTime.
+            $echeance = new \DateTimeImmutable((string) $ligne['dateEcheance']);
+            $heures = max(0, (int) round(($maintenant->getTimestamp() - $echeance->getTimestamp()) / 3600));
+            $totalRetardHeures += $heures;
+
+            if (count($retards) < 10) {
+                $retards[] = [
+                    'titre' => $ligne['titre'],
+                    'responsable' => null !== $ligne['responsablePrenom']
+                        ? $ligne['responsablePrenom'].' '.$ligne['responsableNom']
+                        : null,
+                    'heures' => $heures,
+                ];
+            }
+        }
+
+        $total = count($taches);
+        $terminees = $tacheRepository->countTermineesProjet($projet->getId(), $colonneTerminees);
+        $enRetard = $tacheRepository->countEnRetardProjet($projet->getId(), $colonneTerminees);
+
+        return $this->render('home/index.html.twig', [
+            'projet' => $projet,
+            'colonnes' => $colonneRepository->findProjet($projet->getId()),
+            'tachesParColonne' => $tachesParColonne,
+            'membres' => $membreProjetRepository->findProjet($projet->getId()),
+            'tachesParMembre' => $tachesParMembre,
+            'retards' => $retards,
+            'totalRetards' => count($retardsTous),
+            'totalRetardHeures' => $totalRetardHeures,
+            'compteurs' => [
+                'total' => $total,
+                'terminees' => $terminees,
+                'enCours' => $total - $terminees,
+                'enRetard' => $enRetard,
+            ],
             'burndown' => $this->burndown(),
         ]);
     }
 
     /**
-     * Diagramme de burndown : tâches restantes par jour converties en
+     * Diagramme de burndown en données en dur (vitrine de l'ancien design,
+     * passage en réel à venir) : tâches restantes par jour converties en
      * coordonnées du viewBox SVG.
      */
     private function burndown(): array
     {
         $width = 560;
         $height = 320;
+        // Marges laterales symetriques : le graphique est centre dans le viewBox.
         $left = 40;
-        $right = 12;
+        $right = 40;
         $top = 12;
         $bottom = 30;
         $plotW = $width - $left - $right;
