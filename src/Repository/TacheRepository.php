@@ -16,9 +16,6 @@ class TacheRepository extends ServiceEntityRepository
         parent::__construct($registry, Tache::class);
     }
 
-    /**
-     * Nombre total de tâches.
-     */
     public function countTotal(): int
     {
         return (int) $this->getEntityManager()
@@ -26,9 +23,6 @@ class TacheRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
-    /**
-     * Nombre de tâches terminées (tâches de la colonne « Terminés »).
-     */
     public function countTerminees(string $colonneTerminees): int
     {
         return (int) $this->getEntityManager()
@@ -38,9 +32,8 @@ class TacheRepository extends ServiceEntityRepository
     }
 
     /**
-     * Nombre de tâches en retard : échéance dépassée (référence temporelle :
-     * l'horloge de la base, côté SQL) et colonne autre que « Terminés ».
-     * Une tâche sans échéance (NULL) n'est jamais en retard.
+     * Tâches en retard : échéance dépassée et hors colonne " Terminés " ;
+     * sans échéance (NULL), jamais en retard.
      */
     public function countEnRetard(string $colonneTerminees): int
     {
@@ -54,19 +47,15 @@ class TacheRepository extends ServiceEntityRepository
     }
 
     /**
-     * Top des tâches en retard : les plus en retard d'abord (échéance la
-     * plus ancienne, égalité tranchée par l'identifiant), projet et
-     * responsable inclus (le responsable peut être NULL si le compte a été
-     * supprimé — jointure gauche).
+     * Top des tâches en retard, les plus en retard d'abord; responsable en
+     * jointure gauche (il peut être NULL, jamais supprimé : anonymisation RGPD).
      *
      * @return list<array<string, mixed>>
      */
     public function findTopEnRetard(string $colonneTerminees, int $limit = 5): array
     {
-        // select() remplace, addSelect() ajoute : sans addSelect, seule la
-        // dernière expression serait retenue dans le SELECT. Le chemin
-        // multi-niveaux c.projet.nom est interdit dans le SELECT DQL : on
-        // joint le projet de la colonne pour sélectionner son nom.
+        // addSelect() pour cumuler (select() remplace); le chemin c.projet.nom
+        // est interdit en DQL, d'où la jointure sur le projet.
         $qb = $this->createQueryBuilder('t')
             ->join('t.colonne', 'c')
             ->join('c.projet', 'pr')

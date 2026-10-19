@@ -6,12 +6,8 @@ use App\Repository\SprintRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Sprint d'un projet (table « sprint » du schéma BDD).
- *
- * Relation possédée uniquement (colonne « id_projet »). La colonne « statut »
- * n'est que mappée, jamais interrogée : la migration ne documente pas son
- * vocabulaire (default « planifie ») — les compteurs du dashboard s'appuient
- * uniquement sur les dates.
+ * Sprint d'un projet; la colonne " statut " n'est que mappée, jamais
+ * interrogée (les compteurs du dashboard s'appuient sur les dates).
  */
 #[ORM\Entity(repositoryClass: SprintRepository::class)]
 #[ORM\Table(name: 'sprint')]
@@ -29,7 +25,6 @@ class Sprint
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $objectif = null;
 
-    // Valeurs non documentées par la migration (default « planifie »).
     #[ORM\Column(length: 20, options: ['default' => 'planifie'])]
     private string $statut = 'planifie';
 
@@ -39,9 +34,7 @@ class Sprint
     #[ORM\Column(type: 'date_immutable')]
     private \DateTimeInterface $dateFin;
 
-    // Colonne NOT NULL de la BDD (dans l'ORM 3, « nullable » vaut true par
-    // défaut s'il n'est pas explicite). FK « ON DELETE CASCADE » de la
-    // migration commitée.
+    // " nullable " explicite : dans l'ORM 3 il vaudrait true par défaut.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_projet', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Projet $projet;

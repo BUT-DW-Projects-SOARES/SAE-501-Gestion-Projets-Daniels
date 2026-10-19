@@ -9,9 +9,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeController extends AbstractController
 {
     /**
-     * La racine du site redirige vers la page d'accueil : l'URL livrée
-     * (https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/) ne doit pas
-     * tomber sur un 404 Symfony.
+     * Redirection de la racine vers /home : l'URL livrée ne doit pas tomber
+     * sur un 404.
      */
     #[Route('/', name: 'app_root')]
     public function root(): Response
@@ -20,13 +19,8 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * Tableau de bord — vue d'ensemble du projet : avancement global des
-     * tâches (A faire / En cours / Terminés), répartition de la charge par
-     * membre, retards accumulés et diagramme de burndown du sprint.
-     *
-     * Données de démonstration : elles seront remplacées par des requêtes
-     * Doctrine (entités Project / Task du modèle de données dbdiagram) dès
-     * que les entités et migrations seront en place.
+     * Tableau de bord (données de démonstration, remplacées par des
+     * requêtes Doctrine) : avancement, charge par membre, retards, burndown.
      */
     #[Route('/home', name: 'app_home')]
     public function index(): Response
@@ -59,8 +53,6 @@ final class HomeController extends AbstractController
             ],
         ];
 
-        // Avancement global = tâches terminées / toutes les tâches du bloc
-        // « Avancement global », exprimé en pourcentage entier.
         $total = 0;
         $done = 0;
         foreach ($progress as $column) {
@@ -104,9 +96,7 @@ final class HomeController extends AbstractController
         ];
 
         $delays = [
-            // Somme des retards individuels, affichée en gros à gauche du
-            // tableau (remplacée par une requête SUM() quand les entités
-            // seront en place).
+            // Vitrine, remplacée par une requête SUM() quand les entités seront en place.
             'total' => 90,
             'items' => [
                 ['title' => 'Rédiger la spec fonctionnelle', 'assignee' => 'Daniels SOARES', 'delay' => 15],
@@ -127,14 +117,8 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * Diagramme de burndown (SVG) : les valeurs métier (tâches restantes par
-     * jour) sont converties en coordonnées du viewBox 0 0 560 320.
-     *
-     *  - grid   : lignes horizontales de repère (y = 0, 2, 4, 6, 8),
-     *  - days   : abscisses des libellés « Day 1 » … « Day 7 »,
-     *  - series : la charge idéale (décroissance linéaire) et la charge
-     *             réelle, chacune avec ses points [x, y] et sa chaîne de
-     *             points pour le <polyline>.
+     * Diagramme de burndown : tâches restantes par jour converties en
+     * coordonnées du viewBox SVG.
      */
     private function burndown(): array
     {

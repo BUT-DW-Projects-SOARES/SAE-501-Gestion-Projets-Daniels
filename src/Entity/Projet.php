@@ -6,9 +6,9 @@ use App\Repository\ProjetRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Projet (table « projet » du schéma BDD).
+ * Projet (table " projet " du schéma BDD).
  *
- * Relation possédée uniquement (colonne « id_createur ») : l'entité
+ * Relation possédée uniquement (colonne " id_createur ") : l'entité
  * Utilisateur n'est pas modifiée, il n'existe pas de relation inverse.
  */
 #[ORM\Entity(repositoryClass: ProjetRepository::class)]
@@ -31,12 +31,12 @@ class Projet
     private ?string $couleur = null;
 
     // Colonne TINYINT(1) de la BDD (le type boolean de DBAL 4 rend
-    // « TINYINT » sans la largeur d'affichage, équivalent fonctionnel).
+    // " TINYINT " sans la largeur d'affichage, équivalent fonctionnel).
     #[ORM\Column(type: 'boolean', options: ['default' => 0])]
     private bool $archive = false;
 
-    // Colonne DATETIME de la BDD ; type explicite requis (sans `type:`,
-    // Doctrine inférerait « string » pour un DateTimeInterface).
+    // Colonne DATETIME de la BDD; type explicite requis (sans `type:`,
+    // Doctrine inférerait " string " pour un DateTimeInterface).
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateCreation;
 
@@ -46,7 +46,7 @@ class Projet
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeInterface $dateFinPrevue = null;
 
-    // Colonne NOT NULL de la BDD (dans l'ORM 3, « nullable » vaut true par
+    // Colonne NOT NULL de la BDD (dans l'ORM 3, " nullable " vaut true par
     // défaut s'il n'est pas explicite).
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_createur', referencedColumnName: 'id', nullable: false)]

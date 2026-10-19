@@ -39,7 +39,7 @@ class ProjetRepository extends ServiceEntityRepository
     /**
      * Tous les projets (y compris archivés), du plus récent au plus ancien,
      * avec le nombre de membres et la progression des tâches (terminées =
-     * tâches de la colonne « Terminés », passée en paramètre).
+     * tâches de la colonne " Terminés ", passée en paramètre).
      *
      * @return list<array<string, mixed>>
      */

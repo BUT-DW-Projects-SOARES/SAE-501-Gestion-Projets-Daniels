@@ -1,31 +1,27 @@
 doctrine:
     dbal:
-        # Pas de préfixe « resolve: » : il ferait traiter les caractères
-        # % du DATABASE_URL (mots de passe encodés, ex. %23 pour « # »)
-        # comme des paramètres du conteneur et casserait le boot en prod.
+        # Pas de préfixe "resolve:" : il ferait traiter les % du DATABASE_URL
+        # (mots de passe encodés, ex. %23 pour "#") comme paramètres du
+        # conteneur, et casserait le boot en prod.
         url: '%env(DATABASE_URL)%'
 
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)
         #server_version: '16'
 
-        # use_savepoints retiré : obsolète avec DBAL 4 (toujours actif) —
-        # sa présence déclenchait un User Deprecated au boot (log prod 21/09).
+        # use_savepoints retiré : obsolète avec DBAL 4 (toujours actif), sa
+        # présence déclenchait un User Deprecated au boot (log prod 21/09).
         profiling_collect_backtrace: '%kernel.debug%'
 
-        # Tables d'extension du schéma commité sans entité Doctrine : sans ce
-        # filtre, `doctrine:migrations:diff` proposerait leur suppression (et
-        # celle de leurs FK), car l'ORM ne les connaît pas. Sémantique du
-        # filtre : la regex doit matcher les tables À GARDER, non celles à
-        # exclure — d'où la négation des 9 noms. Retirer une table de la
-        # liste dès que son entité est créée, et relire chaque migration
-        # générée avant de l'exécuter.
+        # Tables sans entité Doctrine: sans ce filtre, migrations:diff proposerait
+        # leur suppression. La regex matche les tables À GARDER (négation des 9
+        # noms); retirer une table dès que son entité est créée.
         schema_filter: '~^(?!invitation_projet$|notification$|etiquette$|tache_etiquette$|dependance_tache$|commentaire$|piece_jointe$|preference_notification$|historique_activite$)~'
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true
         # report_fields_where_declared retiré : obsolète avec ORM 3
-        # (toujours true) — même raison.
+        # (toujours true), même raison.
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         identity_generation_preferences:

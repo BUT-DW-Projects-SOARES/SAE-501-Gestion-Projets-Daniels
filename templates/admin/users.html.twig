@@ -55,11 +55,11 @@
                                                 {% endif %}
                                             </td>
                                             <td class="admin-user-actions">
-                                                {# Compte anonymisé (supprimé) : aucun bouton — rien n'est
+                                                {# Compte anonymisé (supprimé) : aucun bouton, rien n'est
                                                    possible dessus (ni récupérable, ni débloquable, ni
                                                    ré-anonymisable) ; la ligne reste listée pour la
                                                    traçabilité (décision groupe 24/09). #}
-                                                {# Marqueur d'anonymisation : le domaine « sae501.local » (le
+                                                {# Marqueur d'anonymisation : le domaine "sae501.local" (le
                                                    domaine .local est hors scope des inscriptions réelles). #}
                                                 {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
                                                     {# Ordre : Bloquer/Débloquer → Réinitialiser → Supprimer
@@ -96,8 +96,8 @@
                                                     {% endfor %}
 
                                                     {# Modale de confirmation de la suppression (Bootstrap 5
-                                                       natif, data-bs-* — pas de JS maison) : « Supprimer ? »
-                                                       + « Non » (ferme) / « Supprimer le compte » (soumet le
+                                                       natif, data-bs-*, pas de JS maison) : "Supprimer ?"
+                                                       + "Non" (ferme) / "Supprimer le compte" (soumet le
                                                        POST). Le formulaire de suppression vit dedans. #}
                                                     <div class="modal fade admin-user-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
                                                         <div class="modal-dialog modal-dialog-centered">

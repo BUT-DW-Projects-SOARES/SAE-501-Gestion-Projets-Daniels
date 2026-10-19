@@ -69,7 +69,7 @@
                                                 </div>
 
                                                 {# Erreurs des 2 formulaires de la ligne (token CSRF
-                                                   invalide) — le seul type d'erreur possible ici : un
+                                                   invalide) : le seul type d'erreur possible ici ; un
                                                    POST périmé (ligne supprimée entre le rendu et la
                                                    soumission) est ignoré silencieusement. #}
                                                 {% for formLigne in [forms[id].toggle, forms[id].supprimer] %}
@@ -84,8 +84,8 @@
                                                 {% endfor %}
 
                                                 {# Modale de confirmation de la suppression (Bootstrap 5 natif,
-                                                   data-bs-* — pas de JS maison) : « Supprimer ? » + « Non »
-                                                   (ferme) / « Supprimer le projet » (soumet le POST). Le
+                                                   data-bs-*, pas de JS maison) : "Supprimer ?" + "Non"
+                                                   (ferme) / "Supprimer le projet" (soumet le POST). Le
                                                    formulaire de suppression vit dedans. L'option B (décision
                                                    groupe 25/09) est rappelée : le projet part avec ses tâches. #}
                                                 <div class="modal fade admin-project-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">

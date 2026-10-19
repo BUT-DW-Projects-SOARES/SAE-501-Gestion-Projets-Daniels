@@ -5,8 +5,8 @@
 		<title>Test d'envoi d'e-mail</title>
 	</head>
 	<body>
-		{# Même gueule que les e-mails de l'application : en-tête avec le
-		   logo et la couleur principale de la config (spec-admin-config). #}
+		{# Même apparence que les e-mails de l'application : en-tête avec le
+		   logo et la couleur principale de la config. #}
 		{% set logo = platform_logo() %}
 		<div style="background: {{ platform_color() }}; padding: 12px 20px;">
 			<img src="{{ absolute_url(logo starts with 'http' ? logo : asset(logo)) }}" alt="{{ platform_name() }}" height="34">

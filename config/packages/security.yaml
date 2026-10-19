@@ -22,7 +22,7 @@ security:
             user_checker: App\Security\CompteChecker
 
             # Connexion par formulaire (parcours n°1 du CDC). Le token CSRF
-            # est l'identifiant stateless « authenticate » (config/packages/csrf.yaml).
+            # est l'identifiant stateless "authenticate" (config/packages/csrf.yaml).
             form_login:
                 login_path: app_security_login
                 check_path: app_security_login
@@ -33,20 +33,18 @@ security:
                 username_parameter: email
                 password_parameter: password
 
-            # Déconnexion (token CSRF stateless « logout »).
+            # Déconnexion (token CSRF stateless "logout").
             logout:
                 path: app_security_logout
                 target: app_security_login
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        # L'administration exige le rôle admin (le reste des rôles app
-        # — chef de projet / membre — n'y a pas accès).
+        # L'administration exige le rôle admin (les autres rôles app, chef
+        # de projet / membre, n'y ont pas accès).
         - { path: ^/admin, roles: ROLE_ADMIN }
-        # L'application (accueil, kanban, sprints, roadmap) exige d'être
-        # connecté. Les pages publiques (plan du site, mentions légales,
-        # connexion) ne sont pas couvertes par une règle : elles restent
-        # accessibles sans compte.
+        # L'application exige d'être connecté; les pages publiques (plan du
+        # site, mentions légales, connexion) ne sont pas couvertes: publiques.
         - { path: ^/(home|kanban|sprints|roadmap), roles: IS_AUTHENTICATED_FULLY }
 
 when@test:

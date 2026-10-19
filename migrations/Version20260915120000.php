@@ -8,12 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Socle de la base de données — SAE 501 (Gestion de projets collaboratifs).
- *
- * Tables créées : utilisateur, projet, membre_projet, sprint, colonne, tache.
- * Les tables d'extension (étiquette, commentaire, pièce jointe, notification,
- * historique, dépendance entre tâches) seront ajoutées dans une migration
- * ultérieure, au fur et à mesure du développement des fonctionnalités bonus.
+ * Socle : utilisateur, projet, membre_projet, sprint, colonne, tache; les tables d'extension
+ * arriveront dans une migration ultérieure, avec les fonctionnalités bonus.
  */
 final class Version20260915120000 extends AbstractMigration
 {

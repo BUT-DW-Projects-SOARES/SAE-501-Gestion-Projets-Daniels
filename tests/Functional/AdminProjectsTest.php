@@ -14,22 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Admin — gestion des projets (/admin/projects) : listing de tous les
- * projets (archivés inclus, progression, tri dateCreation DESC, id DESC),
- * 2 actions POST par ligne (archiver/déarchiver, supprimer = cascade
- * complète, option B — flash et modale au singulier pour une tâche),
- * POST forgé cross-site refusé, 403 non-admin (GET et POST destructif),
- * base vide (vraie demande HTTP), POST périmé sur une ligne disparue
- * ignoré silencieusement.
- *
- * La base app_test persiste entre exécututions : les fixtures portent des
- * identifiants uniques par run, les assertions sont en delta et le
- * tearDown nettoie ses propres fixtures dans l'ordre des FK.
- *
- * À chaque demande HTTP, le kernel réinitialise les services ResetInterface
- * (dont le Registry Doctrine, qui vide l'EntityManager) avant de la traiter :
- * toute fixture créée avant une demande doit donc être rechargée par
- * refind() avant d'être réutilisée.
+ * Admin, gestion des projets (/admin/projects) : listing, 2 actions POST par ligne, CSRF cross-site, 403, base vide, POST périmé.
+ * Fixtures rechargées par refind() avant chaque demande HTTP (le kernel réinitialise le Registry Doctrine).
  */
 final class AdminProjectsTest extends WebTestCase
 {
@@ -39,16 +25,9 @@ final class AdminProjectsTest extends WebTestCase
 
     private Utilisateur $admin;
 
-    /**
-     * Identifiant de run : identifiants uniques par exécution.
-     */
     private string $runId;
 
     /**
-     * Ids des fixtures ORM créées par ce test, nettoyés en tearDown
-     * (ordre FK : taches, colonnes, sprints, projets, utilisateurs —
-     * membre_projet est en cascade).
-     *
      * @var array<string, list<int>>
      */
     private array $fixtureIds = [
@@ -60,8 +39,7 @@ final class AdminProjectsTest extends WebTestCase
     ];
 
     /**
-     * Lignes insérées en SQL brut (tables sans entité ORM), nettoyées en
-     * tearDown avant les suppressions DQL.
+     * Lignes SQL brut (tables sans entité ORM), nettoyées avant les entités.
      *
      * @var array<string, list<int|array{0: int, 1: int}>>
      */
@@ -79,16 +57,12 @@ final class AdminProjectsTest extends WebTestCase
     {
         self::ensureKernelShutdown();
         $this->client = self::createClient();
-        // Sans ça, le client relancerait le kernel avant chaque demande à
-        // partir de la seconde : le conteneur (et l'EntityManager) seraient
-        // reconstruits, les fixtures créées ici deviendraient inatteignables.
+        // Sans ça, le kernel relancé à la 2e demande reconstruirait l'EntityManager : les fixtures seraient inatteignables.
         $this->client->disableReboot();
         $this->runId = bin2hex(random_bytes(4));
 
         $this->admin = $this->createUser('Admin', 'Projects'.$this->runId, [Utilisateur::ROLE_ADMIN]);
         $this->login($this->admin->getEmail(), self::PASSWORD);
-        // Les deux demandes de connexion ont vidé l'EntityManager :
-        // on recharge l'admin avant de le réutiliser dans les fixtures.
         $this->admin = $this->refind($this->admin);
     }
 
@@ -97,8 +71,7 @@ final class AdminProjectsTest extends WebTestCase
         $em = $this->entityManager();
         $connection = $em->getConnection();
 
-        // Lignes brutes (tables sans entité ORM) d'abord : elles
-        // référencent taches/projets, supprimés ensuite en DQL.
+        // Lignes brutes d'abord : elles référencent taches/projets.
         foreach ($this->fixtureRawRows['commentaire'] as $id) {
             $connection->executeStatement('DELETE FROM commentaire WHERE id = ?', [$id]);
         }
@@ -121,9 +94,8 @@ final class AdminProjectsTest extends WebTestCase
             $connection->executeStatement('DELETE FROM invitation_projet WHERE id = ?', [$id]);
         }
 
-        // Ordre FK : taches → colonnes → sprints → projets (membre_projet
-        // en cascade) → utilisateurs. Les id déjà supprimés par les actions
-        // testées ne matching plus de ligne (DELETE sans effet).
+        // Ordre FK : taches, colonnes, sprints, projets (membre_projet en cascade), utilisateurs; les id déjà supprimés
+        // par les actions testées ne matchent plus (DELETE sans effet).
         foreach ($this->fixtureIds['taches'] as $id) {
             $em->createQuery('DELETE FROM App\Entity\Tache t WHERE t.id = :id')
                 ->setParameter('id', $id)
@@ -157,8 +129,7 @@ final class AdminProjectsTest extends WebTestCase
     {
         $membre = $this->createUser('Alice', 'Projects'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
 
-        // Projet A : actif, créé en premier — 1 membre, dates renseignées,
-        // 2 tâches dont 1 en « Terminés » (progression 1/2 = 50 %).
+        // Projet A : actif, 1 membre, dates renseignées, 2 tâches dont 1 terminée (progression 50 %).
         $projetA = $this->createProjet('Fixtures Projects A '.$this->runId, $this->admin);
         $projetA->setDateDebut(new \DateTimeImmutable('-5 days'));
         $projetA->setDateFinPrevue(new \DateTimeImmutable('+10 days'));
@@ -170,18 +141,14 @@ final class AdminProjectsTest extends WebTestCase
         $this->createTache($aFaire, 'Tache en cours '.$this->runId, $this->admin, $membre);
         $this->createTache($terminees, 'Tache terminee '.$this->runId, $this->admin, $membre);
 
-        // Projet B : archivé, créé en second, sans tâche.
         $projetB = $this->createProjet('Fixtures Projects B '.$this->runId, $this->admin, true);
 
-        // Projet C : actif, créé en dernier, sans tâche ni dates.
         $projetC = $this->createProjet('Fixtures Projects C '.$this->runId, $this->admin);
 
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $this->assertSame(0, $crawler->filter('.admin-empty')->count());
 
-        // Ligne A : nom, créateur, 1 membre, dates d/m/Y, progression 1/2
-        // (barre à 50 %), pas de marqueur « Archivé », bouton « Archiver ».
         $ligneA = $crawler->filter('#admin-project-'.$projetA->getId());
         $this->assertSame(1, $ligneA->count());
         $this->assertStringContainsString('Fixtures Projects A '.$this->runId, $ligneA->text());
@@ -194,22 +161,17 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(0, $ligneA->filter('.admin-project-archived')->count());
         $this->assertSame(1, $ligneA->filter('button.admin-project-archive-btn')->count());
 
-        // Ligne B : archivé inclus dans le listing, marqueur « Archivé »,
-        // bouton « Déarchiver », progression « — » (aucune tâche).
         $ligneB = $crawler->filter('#admin-project-'.$projetB->getId());
         $this->assertSame(1, $ligneB->count());
         $this->assertStringContainsString('Archivé', $ligneB->filter('.admin-project-archived')->text());
         $this->assertSame(1, $ligneB->filter('button.admin-project-unarchive-btn')->count());
         $this->assertSame('—', $ligneB->filter('.admin-project-progress')->text());
 
-        // Ligne C : sans dates → « — ».
         $ligneC = $crawler->filter('#admin-project-'.$projetC->getId());
         $this->assertSame(1, $ligneC->count());
         $this->assertSame('—', $ligneC->filter('.admin-project-debut')->text());
         $this->assertSame('—', $ligneC->filter('.admin-project-fin')->text());
 
-        // Chaque ligne porte ses 2 formulaires et sa modale de
-        // confirmation (bouton « Supprimer » qui l'ouvre).
         foreach ([$ligneA, $ligneB, $ligneC] as $ligne) {
             $this->assertSame(1, $ligne->filter('form.admin-project-toggle-form')->count());
             $this->assertSame(1, $ligne->filter('form.admin-project-delete-form')->count());
@@ -217,8 +179,7 @@ final class AdminProjectsTest extends WebTestCase
             $this->assertSame(1, $ligne->filter('.admin-project-delete-modal')->count());
         }
 
-        // Tri dateCreation DESC, id DESC : C (créé en dernier) précède B
-        // qui précède A.
+        // Tri dateCreation DESC, id DESC : C précède B, B précède A.
         $positionA = $this->rowPosition($crawler, $projetA->getId());
         $positionB = $this->rowPosition($crawler, $projetB->getId());
         $positionC = $this->rowPosition($crawler, $projetC->getId());
@@ -233,16 +194,13 @@ final class AdminProjectsTest extends WebTestCase
         $actifsAvant = $this->counterValue($crawler, '#admin-count-projets-actifs');
         $archivesAvant = $this->counterValue($crawler, '#admin-count-projets-archives');
 
-        // La demande a vidé l'EntityManager : on recharge l'admin.
         $this->admin = $this->refind($this->admin);
         $projet = $this->createProjet('Fixtures Archive '.$this->runId, $this->admin);
 
-        // Archiver : POST du formulaire de la ligne…
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->submitProjectForm($crawler, $projet->getId(), 'toggle');
         $this->assertResponseRedirects('/admin/projects');
 
-        // …PRG + flash, marqueur « Archivé » affiché, bouton « Déarchiver ».
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Fixtures Archive '.$this->runId.' a été archivé.');
@@ -250,8 +208,7 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertStringContainsString('Archivé', $ligne->filter('.admin-project-archived')->text());
         $this->assertSame(1, $ligne->filter('button.admin-project-unarchive-btn')->count());
 
-        // La colonne « archive » est posée en base, et le compteur
-        // « Actifs » de /admin suit (−1), « Archivés » aussi (+1).
+        // Le compteur "Actifs" de /admin suit (−1), "Archivés" (+1).
         $this->admin = $this->refind($this->admin);
         $this->assertSame(true, $this->refind($projet)->isArchive());
         $crawler = $this->client->request('GET', '/admin');
@@ -259,8 +216,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame($actifsAvant, $this->counterValue($crawler, '#admin-count-projets-actifs'));
         $this->assertSame($archivesAvant + 1, $this->counterValue($crawler, '#admin-count-projets-archives'));
 
-        // Déarchiver : le marqueur disparaît et le compteur « Actifs »
-        // remonte (+1), « Archivés » redescend.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->submitProjectForm($crawler, $projet->getId(), 'toggle');
         $this->assertResponseRedirects('/admin/projects');
@@ -284,10 +239,7 @@ final class AdminProjectsTest extends WebTestCase
         $membre = $this->createUser('Bob', 'Projects'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         $projet = $this->createProjet('Fixtures Vide '.$this->runId, $this->admin);
 
-        // Tout ce que le schéma attache au projet, sans aucune tâche :
-        // colonnes (CASCADE), sprint (CASCADE), membre (CASCADE), et une
-        // invitation insérée en SQL brut (invitation_projet, CASCADE —
-        // pas d'entité ORM).
+        // Tout ce que le schéma attache au projet (CASCADE), sans tâche, dont une invitation en SQL brut (pas d'entité ORM).
         $this->createColonne($projet, 'A faire', 1);
         $this->createColonne($projet, 'Terminés', 2);
         $aujourdhui = new \DateTimeImmutable();
@@ -295,9 +247,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->createMembreProjet($membre, $projet, 'chef_projet');
         $this->insertInvitationProjet($projet->getId(), $this->admin->getId());
 
-        // La confirmation de la suppression est la modale (pas de case en
-        // ligne) : titre « Supprimer ? », nom du projet, boutons « Non » /
-        // « Supprimer le projet ».
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $modale = $crawler->filter('#modal-supprimer-'.$projet->getId());
@@ -307,19 +256,15 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(1, $modale->filter('.admin-project-delete-cancel')->count());
         $this->assertSame(1, $modale->filter('.admin-project-delete-confirm')->count());
 
-        // Soumission du formulaire de la modale : suppression physique.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->submitProjectForm($crawler, $projet->getId(), 'delete');
         $this->assertResponseRedirects('/admin/projects');
 
-        // PRG + flash (projet sans tâche : aucun nombre de tâches cité).
+        // Sans tâche, le flash ne cite aucun nombre de tâches.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Fixtures Vide '.$this->runId.' a été supprimé.');
 
-        // Projet, colonnes, sprint, membre et invitation disparus —
-        // aucune erreur FK (toutes les contraintes entrantes sont en
-        // CASCADE DB).
         $projetId = $projet->getId();
         $this->assertSame(null, $this->entityManager()->find(Projet::class, $projetId));
         $this->assertSame(0, $this->countByProjetId(Colonne::class, $projetId));
@@ -331,15 +276,12 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(0, (int) $this->entityManager()->getConnection()
             ->fetchOne('SELECT COUNT(*) FROM invitation_projet WHERE id_projet = ?', [$projetId]));
 
-        // Plus listé sur la page (si la liste est vide, le message
-        // « Aucune donnée. » s'affiche à la place de la table).
         $this->assertSame(0, $crawler->filter('#admin-project-'.$projetId)->count());
         $this->assertStringNotContainsString(
             'Fixtures Vide '.$this->runId,
             $this->projectRowsText($crawler),
         );
 
-        // Le dashboard ne le compte plus non plus.
         $crawler = $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
         $this->assertStringNotContainsString('Fixtures Vide '.$this->runId, $this->projectRowsText($crawler));
@@ -353,11 +295,8 @@ final class AdminProjectsTest extends WebTestCase
         $terminees = $this->createColonne($projet, 'Terminés', 2);
         $sprint = $this->createSprint($projet, 'Sprint taches '.$this->runId, (new \DateTimeImmutable())->modify('-2 days'), (new \DateTimeImmutable())->modify('+3 days'));
 
-        // 3 tâches (le sprint est rattaché à l'une d'elles, FK SET NULL) —
-        // plus toute leur sous-arborescence en SQL brut : commentaire sur
-        // tâche + commentaire sur projet, notification, pièce jointe,
-        // dépendance entre tâches, étiquette + tache_etiquette (tout en
-        // CASCADE DB).
+        // 3 tâches (sprint rattaché à l'une, FK SET NULL) + sous-arborescence SQL brut (commentaires, notification,
+        // pièce jointe, dépendance, étiquette), tout en CASCADE DB.
         $tache1 = $this->createTache($aFaire, 'Tache 1 '.$this->runId, $this->admin, $membre);
         $tache2 = $this->createTache($aFaire, 'Tache 2 '.$this->runId, $this->admin, $membre);
         $tache3 = $this->createTache($terminees, 'Tache 3 '.$this->runId, $this->admin, $membre);
@@ -373,26 +312,21 @@ final class AdminProjectsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
 
-        // Le corps de la modale mentionne le nombre de tâches (option B).
         $modale = $crawler->filter('#modal-supprimer-'.$projet->getId());
         $this->assertStringContainsString('ses 3 tâches', $modale->filter('.modal-body')->text());
 
-        // Soumission du formulaire de la modale : cascade complète.
         $this->submitProjectForm($crawler, $projet->getId(), 'delete');
         $this->assertResponseRedirects('/admin/projects');
 
-        // PRG + flash mentionnant le nombre de tâches supprimées.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Fixtures Taches '.$this->runId.' a été supprimé, ainsi que ses 3 tâches.');
 
-        // Projet et ses tâches disparus…
         $projetId = $projet->getId();
         $tacheIds = [$tache1->getId(), $tache2->getId(), $tache3->getId()];
         $this->assertSame(null, $this->entityManager()->find(Projet::class, $projetId));
         $this->assertSame(0, $this->countTachesByIds($tacheIds));
 
-        // …ainsi que colonnes, sprint, membres…
         $this->assertSame(0, $this->countByProjetId(Colonne::class, $projetId));
         $this->assertSame(0, $this->countByProjetId(Sprint::class, $projetId));
         $this->assertSame(0, (int) $this->entityManager()
@@ -400,8 +334,6 @@ final class AdminProjectsTest extends WebTestCase
             ->setParameter('projetId', $projetId)
             ->getSingleScalarResult());
 
-        // …et la sous-arborescence des tâches (CASCADE DB) : commentaires,
-        // notifications, pièces jointes, dépendances, étiquettes.
         $in = implode(',', $tacheIds);
         $this->assertSame(0, (int) $this->entityManager()->getConnection()
             ->fetchOne('SELECT COUNT(*) FROM commentaire WHERE id_projet = ? OR id_tache IN ('.$in.')', [$projetId]));
@@ -416,8 +348,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(0, (int) $this->entityManager()->getConnection()
             ->fetchOne('SELECT COUNT(*) FROM etiquette WHERE id_projet = ?', [$projetId]));
 
-        // Plus listé sur la page ni sur le dashboard (liste éventuellement
-        // vide : « Aucune donnée. »).
         $this->assertSame(0, $crawler->filter('#admin-project-'.$projetId)->count());
         $this->assertStringNotContainsString('Fixtures Taches '.$this->runId, $this->projectRowsText($crawler));
         $crawler = $this->client->request('GET', '/admin');
@@ -426,9 +356,7 @@ final class AdminProjectsTest extends WebTestCase
     }
 
     /**
-     * Suppression d'un projet avec exactement UNE tâche : le corps de la
-     * modale et le flash passent au singulier (« sa tâche ? » / « sa
-     * tâche. »), et la cascade emporte bien la tâche.
+     * Une tâche : la modale et le flash passent au singulier, la cascade emporte la tâche.
      */
     public function testDeleteProjectWithSingleTaskUsesSingularWording(): void
     {
@@ -439,36 +367,24 @@ final class AdminProjectsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
 
-        // Corps de la modale au singulier (ni « ses … tâches », ni la
-        // variante « sans tâche »).
         $modale = $crawler->filter('#modal-supprimer-'.$projet->getId());
         $this->assertStringContainsString(', ainsi que sa tâche ?', $modale->filter('.modal-body')->text());
         $this->assertStringNotContainsString('ses ', $modale->filter('.modal-body')->text());
 
-        // Soumission du formulaire de la modale : cascade complète.
         $this->submitProjectForm($crawler, $projet->getId(), 'delete');
         $this->assertResponseRedirects('/admin/projects');
 
-        // PRG + flash au singulier.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.flash-message', 'Le projet Fixtures Une '.$this->runId.' a été supprimé, ainsi que sa tâche.');
 
-        // Projet et tâche disparus.
         $this->assertSame(null, $this->entityManager()->find(Projet::class, $projet->getId()));
         $this->assertSame(null, $this->entityManager()->find(Tache::class, $tache->getId()));
     }
 
     /**
-     * POST forgé cross-site : l'application utilise le CSRF stateless
-     * « same-origin » (SameOriginCsrfTokenManager, token id « submit ») —
-     * la valeur du champ token est un double-submit factice, la protection
-     * réelle est l'origine de la demande (Sec-Fetch-Site / Origin /
-     * Referer). Le client de test renvoie automatiquement en Referer
-     * l'URI de la demande précédente (same-origin : toujours valide) ; on
-     * forge donc une vraie requête cross-site (Referer externe) : le
-     * formulaire est refusé, aucune action, une erreur de formulaire
-     * s'affiche sur la ligne.
+     * CSRF "same-origin" : la valeur du token est factice, la protection réelle est l'origine de la demande (Referer);
+     * le client renvoie toujours un Referer same-origin valide, on forge donc une vraie requête cross-site.
      */
     public function testForgedCrossSitePostChangesNothingAndShowsAFormError(): void
     {
@@ -479,11 +395,6 @@ final class AdminProjectsTest extends WebTestCase
 
         $idSupprime = $projetTaches->getId();
 
-        // Valeurs du formulaire « supprimer » de la ligne B rendues par la
-        // page (token « submit »), resoumises avec un Referer cross-site :
-        // l'origine ne correspond pas à l'application, la validation
-        // CSRF échoue, le formulaire est invalide, rien n'est exécuté,
-        // l'erreur s'affiche sur la ligne B.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $valeurs = $crawler->filter('#admin-project-'.$idSupprime.'-delete')->form()->getPhpValues();
@@ -492,7 +403,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertGreaterThanOrEqual(1, $this->client->getCrawler()->filter('#admin-project-'.$idSupprime.' .admin-project-action-error')->count());
 
-        // Aucun effet : B n'est pas supprimé (ni sa tâche), A non plus.
         $this->admin = $this->refind($this->admin);
         $this->assertNotNull($this->entityManager()->find(Projet::class, $idSupprime));
         $this->assertNotNull($this->entityManager()->find(Projet::class, $projetVide->getId()));
@@ -500,11 +410,8 @@ final class AdminProjectsTest extends WebTestCase
     }
 
     /**
-     * L'action exécutée est déduite de l'identité du formulaire soumis,
-     * jamais de la valeur d'un champ « action » : un POST falsifié (champ
-     * « action » forgé à « supprimer » + une « confirmation », sous le nom
-     * du formulaire d'archivage de la ligne, avec le token CSRF valide du
-     * formulaire rendu) ne déclenche que l'archivage — pas la suppression.
+     * L'action est déduite de l'identité du formulaire soumis, jamais du champ "action" : un POST falsifié
+     * ne déclenche que l'archivage, pas la suppression.
      */
     public function testForgedActionFieldCannotTriggerTheDeleteAction(): void
     {
@@ -514,10 +421,8 @@ final class AdminProjectsTest extends WebTestCase
 
         $id = $projet->getId();
 
-        // POST falsifié : les valeurs du formulaire d'archivage rendu
-        // (token CSRF « submit » valide) + un champ « action » forgé et une
-        // « confirmation » sous le même nom de formulaire — ce que ferait
-        // un attaquant reprenant le formulaire d'une page rendue.
+        // POST falsifié : valeurs du formulaire d'archivage (token "submit" valide) + champ "action" forgé
+        // sous le même nom de formulaire.
         $crawler = $this->client->request('GET', '/admin/projects');
         $valeurs = $crawler->filter('#admin-project-'.$id.'-toggle')->form()->getPhpValues();
         $valeurs['projet_'.$id.'_toggle']['action'] = 'supprimer';
@@ -526,13 +431,9 @@ final class AdminProjectsTest extends WebTestCase
         $this->client->request('POST', '/admin/projects', $valeurs);
         $this->assertResponseRedirects('/admin/projects');
 
-        // L'exécuté reste l'archivage (identité du formulaire soumis) :
-        // PRG + projet archivé…
         $projet = $this->refind($projet);
         $this->assertSame(true, $projet->isArchive());
 
-        // …et le projet n'est PAS supprimé : toujours en base, sa tâche
-        // aussi.
         $this->assertSame('Fixtures Forge C '.$this->runId, $projet->getNom());
         $this->assertNotNull($this->entityManager()->find(Tache::class, $tache->getId()));
     }
@@ -549,12 +450,8 @@ final class AdminProjectsTest extends WebTestCase
     }
 
     /**
-     * 403 non-admin sur un POST destructif (la page est en 403, donc le
-     * formulaire n'est pas rendu : le POST est forgé à la main, sous le
-     * nom du formulaire « supprimer » d'une ligne, avec la valeur du token
-     * « submit » stateless — la valeur n'est pas la borne de sécurité,
-     * c'est le contrôle d'origine ; l'access control court-circuite avant
-     * le controller). Rien n'est exécuté.
+     * POST destructif forgé à la main (la page en 403 ne rend pas le formulaire) : l'access control court-circuite
+     * avant le controller, rien n'est exécuté.
      */
     public function testNonAdminDestructivePostGets403AndChangesNothing(): void
     {
@@ -573,20 +470,13 @@ final class AdminProjectsTest extends WebTestCase
         ]);
         $this->assertResponseStatusCodeSame(403);
 
-        // Aucun effet : le projet et sa tâche sont toujours en base.
         $this->assertNotNull($this->entityManager()->find(Projet::class, $id));
         $this->assertNotNull($this->entityManager()->find(Tache::class, $tache->getId()));
     }
 
     /**
-     * POST périmé : les valeurs du formulaire toggle d'une ligne sont
-     * capturées sur une page rendue, le projet disparaît (suppression DQL,
-     * même mécanique que l'action), puis les valeurs capturées sont
-     * resoumises. La ligne n'existe plus dans la liste de source unique
-     * (buildProjets) : aucun formulaire de la page rendue ne correspond au
-     * POST — il est ignoré silencieusement (pas d'action, pas de
-     * redirection, pas de flash, pas d'erreur de formulaire, rien n'est
-     * modifié).
+     * POST périmé : le projet disparaît entre le rendu et la soumission; aucun formulaire de la page rendue ne
+     * correspond au POST, il est ignoré silencieusement (pas d'action, pas de redirection, pas de flash).
      */
     public function testStalePostOnVanishedRowIsSilentlyIgnored(): void
     {
@@ -595,13 +485,11 @@ final class AdminProjectsTest extends WebTestCase
         $tache = $this->createTache($colonne, 'Tache stale '.$this->runId, $this->admin);
         $id = $projet->getId();
 
-        // Valeurs du formulaire « toggle » de la ligne telles que rendues.
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
         $valeurs = $crawler->filter('#admin-project-'.$id.'-toggle')->form()->getPhpValues();
 
-        // Le projet disparaît entre le rendu et la soumission (DQL, dans
-        // l'ordre FK imposé par le schéma — tâches d'abord, puis projet).
+        // Suppression DQL dans l'ordre FK du schéma : tâches d'abord, puis projet.
         $em = $this->entityManager();
         $em->createQuery('DELETE FROM App\Entity\Tache t WHERE t.colonne IN (SELECT c FROM App\Entity\Colonne c WHERE c.projet = :projetId)')
             ->setParameter('projetId', $id)
@@ -611,9 +499,6 @@ final class AdminProjectsTest extends WebTestCase
             ->execute();
         $em->clear();
 
-        // Resoumission des valeurs capturées : 200 (pas de redirection
-        // PRG — aucune action exécutée), page rendue, pas de flash, pas
-        // d'erreur sur la ligne (la ligne n'existe plus), plus de projet.
         $this->client->request('POST', '/admin/projects', $valeurs);
         $this->assertResponseIsSuccessful();
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
@@ -622,19 +507,13 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(0, $crawler->filter('#admin-project-'.$id.' .admin-project-action-error')->count());
         $this->assertSame(0, $crawler->filter('#admin-project-'.$id)->count());
 
-        // Rien n'a été modifié par le POST : le projet (déjà supprimé par
-        // le DQL) n'est pas réapparu, la tâche non plus.
         $this->assertSame(null, $this->entityManager()->find(Projet::class, $id));
         $this->assertSame(null, $this->entityManager()->find(Tache::class, $tache->getId()));
     }
 
     public function testEmptyBaseShowsNoDataMessage(): void
     {
-        // Base sans aucun projet (les fixtures des autres tests sont
-        // nettoyées par leur propre tearDown) : l'admin connecté obtient
-        // la page réelle (pas de redirection — le provider rechargé par le
-        // firewall paresseux trouve le compte créé en setUp), sans table,
-        // avec le message « Aucune donnée. ».
+        // Base sans projet : l'admin connecté obtient la page réelle (le provider trouve le compte créé en setUp), pas de redirection.
         $this->assertSame(0, (int) $this->entityManager()
             ->createQuery('SELECT COUNT(p.id) FROM App\Entity\Projet p')
             ->getSingleScalarResult());
@@ -646,12 +525,8 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame('Aucune donnée.', $crawler->filter('.admin-empty')->text());
     }
 
-    // --- Helpers ----------------------------------------------------------
+    // Helpers
 
-    /**
-     * Le texte de toutes les lignes « Tous les projets » de la page
-     * (vide si la liste est vide — message « Aucune donnée. »).
-     */
     private function projectRowsText(Crawler $crawler): string
     {
         $textes = $crawler->filter('tr.admin-project-row')->each(static fn (Crawler $ligne): string => $ligne->text());
@@ -659,9 +534,6 @@ final class AdminProjectsTest extends WebTestCase
         return implode("\n", $textes);
     }
 
-    /**
-     * Soumet l'un des 2 formulaires d'une ligne du tableau.
-     */
     private function submitProjectForm(Crawler $crawler, int $projectId, string $formType): void
     {
         $suffixe = ['toggle' => 'toggle', 'delete' => 'delete'][$formType];
@@ -670,9 +542,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->client->submit($form);
     }
 
-    /**
-     * L'index (0-based) de la ligne du projet portant l'id donné.
-     */
     private function rowPosition(Crawler $crawler, int $projectId): int
     {
         $lignes = $crawler->filter('tr.admin-project-row');
@@ -685,9 +554,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->fail(sprintf('Aucune ligne du tableau ne porte l\'id « admin-project-%d ».', $projectId));
     }
 
-    /**
-     * Nombre de lignes de l'entité donnée rattachées au projet par id.
-     */
     private function countByProjetId(string $entite, int $projetId): int
     {
         return (int) $this->entityManager()
@@ -697,8 +563,6 @@ final class AdminProjectsTest extends WebTestCase
     }
 
     /**
-     * Nombre de tâches parmi les ids donnés (0 si toutes supprimées).
-     *
      * @param list<int> $ids
      */
     private function countTachesByIds(array $ids): int
@@ -712,9 +576,6 @@ final class AdminProjectsTest extends WebTestCase
         return (int) $this->entityManager()->getConnection()->fetchOne('SELECT COUNT(*) FROM tache WHERE id IN ('.$in.')');
     }
 
-    /**
-     * L'identifiant de la tâche portant le titre donné (fixtures du test).
-     */
     private function tacheIdByTitle(string $titre): int
     {
         return (int) $this->entityManager()
@@ -723,9 +584,6 @@ final class AdminProjectsTest extends WebTestCase
             ->getSingleScalarResult();
     }
 
-    /**
-     * Connecte l'utilisateur donné avec le formulaire de /connexion.
-     */
     private function login(string $email, string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
@@ -740,9 +598,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertStringContainsString('home', $this->client->getResponse()->headers->get('Location'));
     }
 
-    /**
-     * Déconnecte via le formulaire du header (token CSRF « logout »).
-     */
     private function logout(): void
     {
         $crawler = $this->client->request('GET', '/home');
@@ -758,17 +613,8 @@ final class AdminProjectsTest extends WebTestCase
     }
 
     /**
-     * Recharge une fixture par son identifiant dans l'EntityManager courant.
-     *
-     * Chaque demande HTTP vide l'EntityManager (réinitialisation des services
-     * ResetInterface — dont le Registry Doctrine — au boot de la demande) :
-     * une entité créée avant une demande doit être rechargée avant d'être
-     * réutilisée en référence d'association.
-     *
      * @template T of object
-     *
      * @param T $entite
-     *
      * @return T
      */
     private function refind(object $entite): object
@@ -783,9 +629,6 @@ final class AdminProjectsTest extends WebTestCase
         return $retrouvee;
     }
 
-    /**
-     * Lit la valeur d'un compteur du dashboard par son id de hook.
-     */
     private function counterValue(Crawler $crawler, string $id): int
     {
         $this->assertSame(1, $crawler->filter($id)->count(), sprintf('Le compteur %s est absent du rendu.', $id));
@@ -796,12 +639,10 @@ final class AdminProjectsTest extends WebTestCase
         return (int) $matches[0];
     }
 
-    // --- Fixtures ORM -----------------------------------------------------
+    // Fixtures ORM
 
     /**
-     * Utilisateur de test (email unique par run), enregistré dans les ids à
-     * nettoyer. Le mot de passe commun suffit : seuls certains comptes sont
-     * connectés via /connexion, les autres ne servent que de données.
+     * Utilisateur de test (email unique par run).
      */
     private function createUser(string $prenom, string $nom, array $roles): Utilisateur
     {
@@ -901,11 +742,8 @@ final class AdminProjectsTest extends WebTestCase
         return $tache;
     }
 
-    // --- Fixtures SQL brut (tables sans entité ORM) -----------------------
+    // Fixtures SQL brut (tables sans entité ORM)
 
-    /**
-     * Commentaire (sur tâche ou sur projet), en CASCADE DB vers les deux.
-     */
     private function insertCommentaire(int $projetId, ?int $tacheId): void
     {
         $connection = $this->entityManager()->getConnection();
@@ -957,10 +795,6 @@ final class AdminProjectsTest extends WebTestCase
         $this->fixtureRawRows['dependance_tache'][] = [$tacheId, $tacheDependanceId];
     }
 
-    /**
-     * Étiquette du projet + rattachement à la tâche (toutes deux en
-     * CASCADE DB).
-     */
     private function insertEtiquette(int $projetId, int $tacheId): void
     {
         $connection = $this->entityManager()->getConnection();

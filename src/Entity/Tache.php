@@ -6,12 +6,8 @@ use App\Repository\TacheRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Tâche (table « tache » du schéma BDD).
- *
- * Relations possédées uniquement. La tâche est rattachée à un projet par sa
- * colonne (« id_colonne » NOT NULL, « colonne.id_projet » NOT NULL : une
- * tâche a toujours un projet) ; le sprint est optionnel et le responsable
- * peut avoir été supprimé (FK « ON DELETE SET NULL »).
+ * Tâche : toujours rattachée à un projet (via sa colonne, NOT NULL); le
+ * responsable est optionnel et sa FK restrictive (suppression = anonymisation RGPD).
  */
 #[ORM\Entity(repositoryClass: TacheRepository::class)]
 #[ORM\Table(name: 'tache')]
@@ -32,26 +28,21 @@ class Tache
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
 
-    // Valeurs non documentées par la migration (default « normale »).
     #[ORM\Column(length: 20, options: ['default' => 'normale'])]
     private string $priorite = 'normale';
 
-    // Position de la tâche dans sa colonne.
     #[ORM\Column(options: ['default' => 0])]
     private int $ordre = 0;
 
-    // Colonne DATETIME de la BDD ; type explicite requis (sans `type:`,
-    // Doctrine inférerait « string » pour un DateTimeInterface).
+    // Type explicite requis : sans lui, Doctrine inférerait " string " pour un DateTimeInterface.
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateCreation;
 
-    // Tâche sans échéance (NULL) : jamais « en retard ».
+    // Tâche sans échéance (NULL) : jamais " en retard ".
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeInterface $dateEcheance = null;
 
-    // « nullable » est explicite sur chaque jointure : dans l'ORM 3, il vaut
-    // true par défaut s'il n'est pas défini, ce qui divergerait du schéma commité.
-    // FK « ON DELETE SET NULL » de la migration commitée.
+    // " nullable " explicite : dans l'ORM 3 il vaudrait true par défaut.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_sprint', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Sprint $sprint = null;
@@ -60,9 +51,10 @@ class Tache
     #[ORM\JoinColumn(name: 'id_colonne', referencedColumnName: 'id', nullable: false)]
     private Colonne $colonne;
 
-    // FK « ON DELETE SET NULL » : NULL si le responsable a été supprimé.
+    // FK restrictive (RGPD) : NULL = jamais assignée, un compte référencé n'est
+    // jamais supprimé physiquement.
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'id_responsable', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'id_responsable', referencedColumnName: 'id', nullable: true)]
     private ?Utilisateur $responsable = null;
 
     #[ORM\ManyToOne]

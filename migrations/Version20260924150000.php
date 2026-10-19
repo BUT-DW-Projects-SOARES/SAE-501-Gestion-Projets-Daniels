@@ -8,14 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Administration — configuration de l'application (spec-admin-config).
- *
- * Table clé/valeur « parametre » : un réglage par ligne (« cle » UNIQUE /
- * « valeur ») — expéditeur des e-mails, longueur minimale du mot de passe,
- * rôle par défaut des inscriptions, nom de la plateforme. La valeur
- * effective d'un réglage = la valeur en base si elle existe, sinon le
- * défaut d'env/config (service « App\Service\AdminConfigService ») : une
- * seule couche de surcharge, l'écriture va en base, jamais dans les .env.
+ * Table clé/valeur "parametre" : valeur effective = valeur en base si elle existe, sinon défaut d'env/config;
+ * une seule couche de surcharge, l'écriture va en base, jamais dans les .env.
  */
 final class Version20260924150000 extends AbstractMigration
 {

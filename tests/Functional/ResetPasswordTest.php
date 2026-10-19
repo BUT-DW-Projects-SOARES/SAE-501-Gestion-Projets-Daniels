@@ -9,14 +9,8 @@ use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Auto-service « mot de passe oublié » (/mot-de-passe-oublie +
- * /reset-mot-de-passe/{token}) : e-mail de réinitialisation (token 1 h,
- * usage unique, lien absolu), nouveau mot de passe ≥ 8 posé par
- * l'utilisateur, réponse toujours générique (aucune révélation d'existence
- * de compte — compte inconnu ou bloqué : même message, aucun e-mail).
- *
- * La base app_test persiste entre exécututions : les fixtures portent des
- * identifiants uniques par run et le tearDown nettoie ses propres comptes.
+ * "Mot de passe oublié" : e-mail de réinitialisation (token 1 h, usage unique, lien absolu),
+ * réponse toujours générique (compte inconnu ou bloqué : aucun e-mail).
  */
 final class ResetPasswordTest extends WebTestCase
 {
@@ -29,14 +23,9 @@ final class ResetPasswordTest extends WebTestCase
 
     private Utilisateur $user;
 
-    /**
-     * Identifiant de run : identifiants uniques par exécution.
-     */
     private string $runId;
 
     /**
-     * Ids des comptes créés par ce test (cleanup en tearDown).
-     *
      * @var list<int>
      */
     private array $userIds = [];
@@ -45,9 +34,7 @@ final class ResetPasswordTest extends WebTestCase
     {
         self::ensureKernelShutdown();
         $this->client = self::createClient();
-        // Sans ça, le client relancerait le kernel avant chaque demande à
-        // partir de la seconde : le conteneur (et l'EntityManager) seraient
-        // reconstruits, les fixtures créées ici deviendraient inatteignables.
+        // Sans ça, le kernel relancé à la 2e demande reconstruirait l'EntityManager : les fixtures seraient inatteignables.
         $this->client->disableReboot();
         $this->runId = bin2hex(random_bytes(4));
 
@@ -79,34 +66,24 @@ final class ResetPasswordTest extends WebTestCase
         ]);
         $this->assertResponseRedirects('/mot-de-passe-oublie');
 
-        // L'e-mail est parti avec le lien : l'assert se fait avant la
-        // moindre nouvelle demande HTTP — avant chaque requête, le kernel
-        // relance ses services tagués kernel.reset, et le listener
-        // MailerAssertions y perd ses e-mails enregistrés.
+        // Assert avant toute nouvelle demande HTTP : le kernel.reset entre les requêtes vide le journal du mailer.
         self::assertEmailCount(1);
         $mail = self::getMailerMessage(0);
         self::assertEmailAddressContains($mail, 'to', $this->user->getEmail());
         self::assertEmailSubjectContains($mail, 'Réinitialisation de votre mot de passe — SAE501');
-        // Le lien est absolu (http(s)://…) : le regex exige donc le schéma —
-        // le groupe « lien » capture l'URL complète, le groupe « token » le
-        // token (32 octets = 64 hex).
         $this->assertTrue(
             preg_match('~(?P<lien>https?://\S+reset-mot-de-passe/(?P<token>[a-f0-9]{64}))~', (string) $mail->getTextBody(), $matches) > 0,
             'L\'e-mail de réinitialisation ne contient pas un lien absolu.',
         );
 
-        // Message générique affiché.
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
         $this->assertSelectorTextContains('.flash-message', 'Si un compte existe pour cette adresse');
 
-        // Le token du lien est celui posé en base, expiration ≈ +1 h.
         $this->user = $this->refind($this->user);
         $this->assertSame($matches['token'], $this->user->getTokenReinitialisation());
         $expiration = $this->user->getDateReinitialisationExpiration();
         $this->assertNotNull($expiration);
-        // DateInterval::format('%s') ne rend que la composante secondes
-        // (0-59), pas la durée totale : la différence en secondes se
-        // calcule sur les timestamps.
+        // DateInterval::format('%s') rend la composante secondes (0-59), pas la durée totale : on compare les timestamps.
         $ecart = $expiration->getTimestamp() - (new \DateTimeImmutable())->getTimestamp();
         $this->assertGreaterThan(3540, $ecart, 'Le token expire trop tôt.');
         $this->assertLessThan(3660, $ecart, 'Le token expire trop tard.');
@@ -116,21 +93,16 @@ final class ResetPasswordTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
 
-        // E-mail inconnu : message générique, aucun e-mail, aucun compte
-        // créé.
         $this->client->submit($crawler->selectButton("Recevoir l'e-mail de réinitialisation")->form(), [
             'email' => 'inconnu.'.$this->runId.'@example.com',
         ]);
         $this->assertResponseRedirects('/mot-de-passe-oublie');
-        // Avant toute nouvelle demande (le kernel reset entre les
-        // requêtes) : si un e-mail avait été envoyé, il serait ici.
+        // Avant toute nouvelle demande : le kernel.reset viderait le journal du mailer.
         self::assertEmailCount(0);
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
         $this->assertSelectorTextContains('.flash-message', 'Si un compte existe pour cette adresse');
         $this->assertNull($this->entityManager()->getRepository(Utilisateur::class)->findOneByEmail('inconnu.'.$this->runId.'@example.com'));
 
-        // Compte bloqué : même message générique, aucun e-mail, aucun
-        // token posé.
         $bloque = $this->createUser();
         $bloque->setBloque(true);
         $this->entityManager()->flush();
@@ -153,9 +125,7 @@ final class ResetPasswordTest extends WebTestCase
             'email' => 'pas-un-email',
         ]);
 
-        // Le format est refusé avant toute consultation de la base : erreur
-        // de champ affichée (422 — Turbo jette les réponses 200 des
-        // soumissions non GET sans redirection), aucun e-mail envoyé.
+        // Refus avant toute consultation de la base (422 : Turbo jette les 200 de soumission non GET).
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', "L'adresse e-mail n'est pas valide.");
         self::assertEmailCount(0);
@@ -165,13 +135,10 @@ final class ResetPasswordTest extends WebTestCase
     {
         $token = $this->requestResetEmail();
 
-        // Le lien valide affiche le formulaire « nouveau mot de passe ».
         $crawler = $this->client->request('GET', '/reset-mot-de-passe/'.$token);
         $this->assertResponseIsSuccessful();
         $this->assertSame(2, $crawler->filter('form input[type="password"]')->count());
 
-        // Le nouveau mot de passe (≥ 8) est posé, le token est vidé,
-        // redirection /connexion + flash.
         $this->client->submit($crawler->filter('form')->form(), [
             'plainPassword' => ['first' => self::NEW_PASSWORD, 'second' => self::NEW_PASSWORD],
         ]);
@@ -183,11 +150,9 @@ final class ResetPasswordTest extends WebTestCase
         $this->assertNull($this->user->getTokenReinitialisation());
         $this->assertNull($this->user->getDateReinitialisationExpiration());
 
-        // L'ancien mot de passe est refusé, le nouveau est accepté.
         $this->login($this->user->getEmail(), self::PASSWORD, refuse: true);
         $this->login($this->user->getEmail(), self::NEW_PASSWORD);
 
-        // Usage unique : le lien d'origine est désormais mort.
         $this->logout();
         $crawler = $this->client->request('GET', '/reset-mot-de-passe/'.$token);
         $this->assertResponseIsSuccessful();
@@ -199,20 +164,14 @@ final class ResetPasswordTest extends WebTestCase
     {
         $token = $this->requestResetEmail();
 
-        // Le token est consommé : le nouveau mot de passe est posé via le
-        // formulaire du lien.
         $crawler = $this->client->request('GET', '/reset-mot-de-passe/'.$token);
         $this->client->submit($crawler->filter('form')->form(), [
             'plainPassword' => ['first' => self::NEW_PASSWORD, 'second' => self::NEW_PASSWORD],
         ]);
         $this->assertResponseRedirects('/connexion');
 
-        // Re-validation du token au POST : POST direct sur le lien déjà
-        // consommé, avec un payload de formulaire valide et le token CSRF
-        // « submit » lu sur la page « mot de passe oublié » (token id
-        // partagé par tous les formulaires). La re-vérification du token
-        // doit rejeter le POST avant toute écriture, même si le
-        // formulaire est valide.
+        // POST direct sur le lien consommé, payload valide + token CSRF "submit" lu sur la page "mot de passe oublié"
+        // (id partagé par tous les formulaires) : le token doit être re-vérifié avant toute écriture.
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
         $valeurs = $crawler->filter('form')->form()->getPhpValues();
         $valeurs['plainPassword'] = ['first' => 'attaquant-nouveau-1', 'second' => 'attaquant-nouveau-1'];
@@ -222,9 +181,6 @@ final class ResetPasswordTest extends WebTestCase
         $this->assertSelectorTextContains('.login-error', 'invalide, expiré ou déjà utilisé');
         $this->assertSame(0, $crawler->filter('form input[type="password"]')->count());
 
-        // Aucun mot de passe n'a changé : le payload d'attaquant n'a pas
-        // été posé, le mot de passe défini via le token consommé est
-        // toujours en vigueur.
         $this->user = $this->refind($this->user);
         $this->assertSame(self::NEW_PASSWORD, $this->comparePassword($this->user));
     }
@@ -238,10 +194,7 @@ final class ResetPasswordTest extends WebTestCase
             'plainPassword' => ['first' => 'court-7', 'second' => 'court-7'],
         ]);
 
-        // Repli doux sur la page du lien avec l'erreur de champ ; le
-        // compte n'a pas changé. Code 422 : Turbo jette les réponses 200
-        // des soumissions non GET sans redirection, l'erreur serait
-        // invisible (cf. contrôleur).
+        // 422 : Turbo jette les réponses 200 des soumissions non GET sans redirection.
         $this->assertResponseIsUnprocessable();
         $this->assertSelectorTextContains('.invalid-feedback', '8 caractères');
         $this->assertSame(self::PASSWORD, $this->comparePassword($this->refind($this->user)));
@@ -251,7 +204,6 @@ final class ResetPasswordTest extends WebTestCase
     {
         $token = $this->requestResetEmail();
 
-        // Le token est expiré (expiration passée en base).
         $this->user = $this->refind($this->user);
         $this->user->setDateReinitialisationExpiration(new \DateTimeImmutable('-1 minute'));
         $this->entityManager()->flush();
@@ -266,15 +218,13 @@ final class ResetPasswordTest extends WebTestCase
     {
         $token = $this->requestResetEmail();
 
-        // Token inconnu : lien refusé, sans formulaire.
         $inconnu = bin2hex(random_bytes(32));
         $crawler = $this->client->request('GET', '/reset-mot-de-passe/'.$inconnu);
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.login-error', 'invalide, expiré ou déjà utilisé');
         $this->assertSame(0, $crawler->filter('form input[type="password"]')->count());
 
-        // Le token valide n'a pas été consommé par la requête précédente :
-        // après usage, il est refusé comme le cas « expiré ».
+        // Le token valide est refusé après usage, comme l'expiré.
         $crawler = $this->client->request('GET', '/reset-mot-de-passe/'.$token);
         $this->assertResponseIsSuccessful();
         $this->client->submit($crawler->filter('form')->form(), [
@@ -291,7 +241,6 @@ final class ResetPasswordTest extends WebTestCase
     {
         $token = $this->requestResetEmail();
 
-        // Le compte est bloqué après l'envoi : le lien est refusé.
         $this->user = $this->refind($this->user);
         $this->user->setBloque(true);
         $this->entityManager()->flush();
@@ -302,12 +251,8 @@ final class ResetPasswordTest extends WebTestCase
         $this->assertSame(0, $crawler->filter('form input[type="password"]')->count());
     }
 
-    // --- Helpers ----------------------------------------------------------
+    // Helpers
 
-    /**
-     * Déclenche l'envoi de l'e-mail de réinitialisation du compte de test
-     * et renvoie le token posé en base.
-     */
     private function requestResetEmail(): string
     {
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
@@ -324,10 +269,7 @@ final class ResetPasswordTest extends WebTestCase
     }
 
     /**
-     * Connecte l'utilisateur donné avec le formulaire de /connexion.
-     *
-     * @param bool $refuse si true, le login doit être refusé (repli sur
-     *                     /connexion avec le message d'erreur)
+     * @param bool $refuse si true, le login doit être refusé (repli sur /connexion)
      */
     private function login(string $email, string $password, bool $refuse = false): void
     {
@@ -355,9 +297,6 @@ final class ResetPasswordTest extends WebTestCase
         $this->assertStringContainsString('home', $location);
     }
 
-    /**
-     * Déconnecte via le formulaire du header (token CSRF « logout »).
-     */
     private function logout(): void
     {
         $crawler = $this->client->request('GET', '/home');
@@ -367,11 +306,6 @@ final class ResetPasswordTest extends WebTestCase
         $this->assertResponseRedirects();
     }
 
-    /**
-     * Le mot de passe en clair compatible avec le hash stocké (ou null si
-     * aucun des deux ne correspond) — sert à vérifier qu'aucun mdp n'a
-     * été changé.
-     */
     private function comparePassword(Utilisateur $user): ?string
     {
         $hasher = self::getContainer()->get('security.user_password_hasher');
@@ -392,12 +326,8 @@ final class ResetPasswordTest extends WebTestCase
     }
 
     /**
-     * Recharge une fixture par son identifiant dans l'EntityManager courant.
-     *
      * @template T of object
-     *
      * @param T $entite
-     *
      * @return T
      */
     private function refind(object $entite): object

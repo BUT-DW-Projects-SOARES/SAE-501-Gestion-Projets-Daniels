@@ -17,7 +17,7 @@ class ParametreRepository extends ServiceEntityRepository
     }
 
     /**
-     * Le réglage portant la clé, null si la table « parametre » n'en
+     * Le réglage portant la clé, null si la table " parametre " n'en
      * compte pas (la valeur effective retombe alors sur son défaut
      * d'env/config).
      */

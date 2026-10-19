@@ -8,17 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Bonus — SAE 501 (Gestion de projets collaboratifs).
- *
- * Tables créées : etiquette, tache_etiquette, dependance_tache, commentaire,
- * piece_jointe, preference_notification, historique_activite.
- * Correspond aux fonctionnalités "pour aller plus loin" du sujet
- * (US2.7, US2.8/2.9 exclus car sans table dédiée, US4.4, US5.1, US5.2, US5.3).
- * À exécuter au fur et à mesure du développement de ces fonctionnalités (S3).
- *
- * commentaire porte sur le projet (id_projet) et, optionnellement, sur une
- * tâche de ce projet (id_tache) — sujet §« Collaboration enrichie » :
- * « Commentaires sur les tâches et projets ».
+ * Bonus : etiquette, tache_etiquette, dependance_tache, commentaire, piece_jointe, preference_notification,
+ * historique_activite; "commentaire" porte sur le projet et, optionnellement, sur une tâche de ce projet.
  */
 final class Version20260915120200 extends AbstractMigration
 {

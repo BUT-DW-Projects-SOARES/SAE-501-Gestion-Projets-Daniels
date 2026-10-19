@@ -8,12 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Collaboration — SAE 501 (Gestion de projets collaboratifs).
- *
- * Tables créées : invitation_projet (US1.4/1.5), notification (US4.1/4.2).
- * Ces deux tables font partie du minimum du sujet (pas du bonus) mais
- * arrivent dans une 2e migration car elles ne sont pas nécessaires pour
- * démarrer le développement (users/projets/sprints/tâches/Kanban).
+ * Collaboration : invitation_projet, notification; partie du minimum du sujet, mise en 2e migration
+ * car non nécessaire au démarrage du développement (users/projets/sprints/tâches/Kanban).
  */
 final class Version20260915120100 extends AbstractMigration
 {

@@ -1,9 +1,7 @@
 framework:
     messenger:
-        # Pas de failure_transport / transport « failed » (cf 25/09/2026) :
-        # les e-mails partent en synchrone (sync://, cf .env) ; un transport
-        # d'échec doctrine:// ferait créer la table messenger_messages par la
-        # prochaine `make:migration` — inutile en prod comme en CI.
+        # Pas de failure_transport: en synchrone (sync://), un transport d'échec
+        # doctrine:// ferait créer messenger_messages par la prochaine migration.
         transports:
             # https://symfony.com/doc/current/messenger.html#transport-configuration
             async:

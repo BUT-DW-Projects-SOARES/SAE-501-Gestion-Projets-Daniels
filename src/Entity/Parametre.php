@@ -6,11 +6,11 @@ use App\Repository\ParametreRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Réglage de l'application (table « parametre » du schéma BDD) : une ligne
+ * Réglage de l'application (table " parametre " du schéma BDD) : une ligne
  * par réglage, clé/valeur.
  *
  * La valeur effective d'un réglage = la valeur en base si elle existe,
- * sinon le défaut d'env/config (service « App\Service\AdminConfigService »,
+ * sinon le défaut d'env/config (service " App\Service\AdminConfigService ",
  * source unique de la configuration) : une seule couche de surcharge,
  * l'écriture va en base, jamais dans les .env.
  */
