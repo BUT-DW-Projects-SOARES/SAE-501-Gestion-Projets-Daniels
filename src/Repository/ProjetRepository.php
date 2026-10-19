@@ -37,6 +37,51 @@ class ProjetRepository extends ServiceEntityRepository
     }
 
     /**
+     * Projets de l'utilisateur (créateur OU membre) selon l'état d'archivage,
+     * du plus récent au plus ancien.
+     *
+     * @return list<Projet>
+     */
+    public function findUtilisateur(int $utilisateurId, bool $archive): array
+    {
+        return $this->qbUtilisateur($utilisateurId, $archive)
+            ->orderBy('p.dateCreation', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Premier projet actif de l'utilisateur, id croissant (cible du
+     * redirigeur /home).
+     */
+    public function findPremierActifUtilisateur(int $utilisateurId): ?Projet
+    {
+        return $this->qbUtilisateur($utilisateurId, false)
+            ->orderBy('p.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * Rôle de l'utilisateur dans le projet (ligne membre_projet) :
+     * " chef_projet ", " membre ", null s'il n'est pas membre.
+     */
+    public function findRoleUtilisateur(int $utilisateurId, int $projetId): ?string
+    {
+        // requête scalaire : getScalarResult() renvoie une liste de tableaux,
+        // pas un scalar (getOneOrNullResult() donnerait une ligne array).
+        $lignes = $this->getEntityManager()
+            ->createQuery('SELECT mp.role FROM App\Entity\MembreProjet mp WHERE mp.utilisateur = :utilisateurId AND mp.projet = :projetId')
+            ->setParameter('utilisateurId', $utilisateurId)
+            ->setParameter('projetId', $projetId)
+            ->getScalarResult();
+
+        return [] === $lignes ? null : (string) $lignes[0]['role'];
+    }
+
+    /**
      * Tous les projets (y compris archivés), du plus récent au plus ancien,
      * avec le nombre de membres et la progression des tâches (terminées =
      * tâches de la colonne " Terminés ", passée en paramètre).
@@ -66,5 +111,22 @@ class ProjetRepository extends ServiceEntityRepository
             ->setParameter('colonneTerminees', $colonneTerminees);
 
         return $qb->getQuery()->getScalarResult();
+    }
+
+    /**
+     * Condition commune aux finders utilisateur : créateur du projet ou
+     * ligne membre_projet (jointure gauche, le créateur n'a pas
+     * obligatoirement de ligne de membre). La table a une clé primaire
+     * composite (pas de champ " id "), on teste une FK NOT NULL pour
+     * détecter la ligne trouvée par la jointure.
+     */
+    private function qbUtilisateur(int $utilisateurId, bool $archive): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('p')
+            ->leftJoin('App\Entity\MembreProjet', 'mp', 'WITH', 'mp.projet = p.id AND mp.utilisateur = :utilisateurId')
+            ->andWhere('p.createur = :utilisateurId OR mp.utilisateur IS NOT NULL')
+            ->andWhere('p.archive = :archive')
+            ->setParameter('utilisateurId', $utilisateurId)
+            ->setParameter('archive', $archive);
     }
 }

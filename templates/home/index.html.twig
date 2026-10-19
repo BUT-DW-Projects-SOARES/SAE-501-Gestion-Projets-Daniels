@@ -1,117 +1,216 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Tableau de bord
-{% endblock %}
+{% block title %}Tableau de bord{% endblock %}
 
 {% block body %}
-    <div class="dashboard-page">
-        <h1>Tableau de bord</h1>
-        <p class="dashboard-subtitle">Vue d'ensemble du projet : avancement des tâches, répartition de la charge et suivi des retards.</p>
+    {% if projet is null %}
+        {# Compte sans projet actif : état vide, pas de données en dur. #}
+        <div class="dashboard-page">
+            <h1>Tableau de bord</h1>
+            <p class="dashboard-subtitle">Suivi de l'avancement du projet : colonnes, tâches, membres et retards.</p>
+            <div class="dashboard-empty" role="status">
+                <h2>Aucun projet actif</h2>
+                <p>Vous n'êtes membre d'aucun projet actif. Créez votre premier projet pour afficher ici colonnes, tâches, membres et retards.</p>
+                <a href="{{ path('app_projets') }}" class="btn btn-primary">Créer un projet</a>
+            </div>
+        </div>
+    {% else %}
+        <div class="dashboard-page">
+            <h1>
+                {% if projet.couleur %}
+                    <span class="projets-couleur dashboard-couleur" style="background: {{ projet.couleur }};" aria-hidden="true"></span>
+                {% endif %}
+                {{ projet.nom }}
+            </h1>
+            {% if projet.description %}
+                <p class="dashboard-subtitle">{{ projet.description }}</p>
+            {% else %}
+                <p class="dashboard-subtitle">
+                    {% if projet.dateDebut %}Début le {{ projet.dateDebut|date('d/m/Y') }}{% endif %}
+                    {% if projet.dateDebut and projet.dateFinPrevue %} · {% endif %}
+                    {% if projet.dateFinPrevue %}Fin prévue le {{ projet.dateFinPrevue|date('d/m/Y') }}{% endif %}
+                    {% if not projet.dateDebut and not projet.dateFinPrevue %}Aucune date renseignée sur ce projet.{% endif %}
+                </p>
+            {% endif %}
 
-        <section class="dashboard-section">
-            <h2>Avancement global</h2>
-            <div class="dashboard-progress" data-scroll-drag>
-                {% for column in progress %}
-                    <section class="column db-column">
-                        <header class="kb-tag--{{ column.key }}">
-                            <i class="bi {{ column.icon }}"></i>
-                            <h2>{{ column.name }}</h2>
-                            <span class="col-count">{{ column.tasks|length }}</span>
-                        </header>
-                        <div class="col-cards">
-                            {% for task in column.tasks %}
-                                <article class="col-card">
-                                    <h3>{{ task.title }}</h3>
-                                    <div>
-                                        <span class="assignee">{{ task.assignee }}</span>
-                                        <span class="tag tag--{{ task.priority }}">{{ task.priority|capitalize }}</span>
-                                    </div>
-                                </article>
-                            {% endfor %}
+            {# Compteurs réels du projet (pas de burndown factice). #}
+            <section class="dashboard-section" aria-label="Compteurs du projet">
+                <h2>Statistiques</h2>
+                <div class="dashboard-counters">
+                    <div class="card dashboard-counter">
+                        <div class="card-header dashboard-counter-label">Tâches</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteurs.total }}</span>
                         </div>
-                    </section>
-                {% endfor %}
-            </div>
-        </section>
-
-        <section class="dashboard-section">
-            <h2>Répartition des tâches par membres</h2>
-            <div class="dashboard-members" data-scroll-drag>
-                {% for member in members %}
-                    <section class="column db-column">
-                        <header>
-                            <h2>{{ member.name }}</h2>
-                            <span class="col-count">{{ member.tasks|length }}</span>
-                        </header>
-                        <div class="col-cards">
-                            {% for task in member.tasks %}
-                                <article class="col-card">
-                                    <h3>{{ task.title }}</h3>
-                                    <div>
-                                        <span class="assignee">{{ task.assignee }}</span>
-                                        <span class="tag tag--{{ task.priority }}">{{ task.priority|capitalize }}</span>
-                                    </div>
-                                </article>
-                            {% endfor %}
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--terminees">
+                        <div class="card-header dashboard-counter-label">Terminées</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteurs.terminees }}</span>
                         </div>
-                    </section>
-                {% endfor %}
-            </div>
-        </section>
-
-        <section class="dashboard-section">
-            <h2>Retard cumulé</h2>
-            <div class="dashboard-delay">
-                <div class="dashboard-delay-total" aria-label="Retard cumulé au total">{{ delays.total }}h</div>
-                <table class="dashboard-delay-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Tâches</th>
-                            <th scope="col">Personne associé</th>
-                            <th scope="col">Temps de retard</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in delays.items %}
-                            <tr>
-                                <td>{{ item.title }}</td>
-                                <td>{{ item.assignee }}</td>
-                                <td>{{ item.delay }}h</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section class="dashboard-section">
-            <div class="dashboard-bottom">
-                <figure class="db-chart">
-                    <svg viewBox="0 0 560 320" role="img" aria-label="Diagramme de burndown sur 7 jours">
-                        {% for line in burndown.grid %}
-                            <line x1="40" y1="{{ line.y }}" x2="548" y2="{{ line.y }}" class="db-burndown-grid"></line>
-                            <text x="32" y="{{ line.y + 4 }}" class="db-burndown-axis" text-anchor="end">{{ line.label }}</text>
-                        {% endfor %}
-                        {% for day in burndown.days %}
-                            <text x="{{ day.x }}" y="{{ burndown.dayLabelY }}" class="db-burndown-axis" text-anchor="middle">{{ day.label }}</text>
-                        {% endfor %}
-                        {% for series in burndown.series %}
-                            <polyline points="{{ series.line }}" fill="none" stroke="{{ series.color }}" stroke-width="3"></polyline>
-                            {% for point in series.points %}
-                                <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="4" fill="{{ series.color }}"></circle>
-                            {% endfor %}
-                        {% endfor %}
-                    </svg>
-                    <figcaption class="db-chart-title">Diagramme de Burndown</figcaption>
-                </figure>
-                <div class="dashboard-export">
-                    <h3>Exporter les données</h3>
-                    <div>
-                        <button type="button" class="db-btn">CSV</button>
-                        <button type="button" class="db-btn">PDF</button>
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--encours">
+                        <div class="card-header dashboard-counter-label">Non terminées</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteurs.enCours }}</span>
+                        </div>
+                    </div>
+                    <div class="card dashboard-counter dashboard-counter--retard">
+                        <div class="card-header dashboard-counter-label">En retard</div>
+                        <div class="card-body">
+                            <span class="dashboard-counter-value">{{ compteurs.enRetard }}</span>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </section>
-    </div>
+            </section>
+
+            {# Têtes colorées d'origine, mappées par le nom de colonne :
+               les colonnes inconnues gardent une tête neutre sans icône. #}
+            {% set tetes = {
+                'A faire': { 'classe': 'kb-tag--todo', 'icone': 'bi-arrow-right' },
+                'En cours': { 'classe': 'kb-tag--doing', 'icone': 'bi-clock' },
+                'Terminés': { 'classe': 'kb-tag--done', 'icone': 'bi-check-lg' }
+            } %}
+
+            <section class="dashboard-section">
+                <h2>Avancement global</h2>
+                {% if colonnes|length == 0 %}
+                    <p class="text-muted">Aucune colonne sur ce projet.</p>
+                {% else %}
+                    <div class="dashboard-progress" data-scroll-drag>
+                        {% for colonne in colonnes %}
+                            {% set tete = tetes[colonne.nom] ?? null %}
+                            <section class="column db-column">
+                                <header{% if tete %} class="{{ tete.classe }}"{% endif %}>
+                                    {% if tete %}
+                                        <i class="bi {{ tete.icone }}"></i>
+                                    {% endif %}
+                                    <h2>{{ colonne.nom }}</h2>
+                                    <span class="col-count">{{ tachesParColonne[colonne.id]|default([])|length }}</span>
+                                </header>
+                                <div class="col-cards">
+                                    {% for tache in tachesParColonne[colonne.id]|default([]) %}
+                                        <article class="col-card">
+                                            <h3>{{ tache.titre }}</h3>
+                                            <div>
+                                                <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
+                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                            </div>
+                                        </article>
+                                    {% else %}
+                                        <p class="text-muted col-vide">Aucune tâche.</p>
+                                    {% endfor %}
+                                </div>
+                            </section>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="dashboard-section">
+                <h2>Répartition des tâches par membres</h2>
+                {% if membres|length == 0 %}
+                    <p class="text-muted">Aucun membre sur ce projet.</p>
+                {% else %}
+                    <div class="dashboard-members" data-scroll-drag>
+                        {% for membre in membres %}
+                            <section class="column db-column">
+                                <header>
+                                    <h2>
+                                        {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}
+                                        {% if membre.role == 'chef_projet' %}
+                                            <span class="badge text-bg-light texte-sombre db-role-chef">Chef de projet</span>
+                                        {% endif %}
+                                    </h2>
+                                    <span class="col-count">{{ tachesParMembre[membre.utilisateur.id]|default([])|length }}</span>
+                                </header>
+                                <div class="col-cards">
+                                    {% for tache in tachesParMembre[membre.utilisateur.id]|default([]) %}
+                                        <article class="col-card">
+                                            <h3>{{ tache.titre }}</h3>
+                                            <div>
+                                                <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
+                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                            </div>
+                                        </article>
+                                    {% else %}
+                                        <p class="text-muted col-vide">Aucune tâche assignée.</p>
+                                    {% endfor %}
+                                </div>
+                            </section>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="dashboard-section">
+                <h2>Retards</h2>
+                <div class="card">
+                    <div class="card-header db-delay-header">
+                        <span>Retard cumulé</span>
+                        <span class="dashboard-delay-total" aria-label="{{ totalRetards }} {{ totalRetards > 1 ? 'tâches' : 'tâche' }} en retard au total">{{ totalRetardHeures }}h</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Tâches</th>
+                                        <th scope="col">Personne associé</th>
+                                        <th scope="col">Temps de retard</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for retard in retards %}
+                                        <tr>
+                                            <td>{{ retard.titre }}</td>
+                                            <td>{{ retard.responsable ? retard.responsable : 'Non assignée' }}</td>
+                                            <td>{{ retard.heures }}h</td>
+                                        </tr>
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted">Aucune donnée.</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {# Burndown et exports : vitrine de l'ancien design en données en
+               dur, passage en réel à venir. #}
+            <section class="dashboard-section">
+                <h2>Burndown</h2>
+                <div class="card db-chart">
+                    <div class="card-header db-chart-title">Diagramme de Burndown</div>
+                    <div class="card-body">
+                        <svg viewBox="0 0 560 320" role="img" aria-label="Diagramme de burndown sur 7 jours">
+                            {% for line in burndown.grid %}
+                                <line x1="40" y1="{{ line.y }}" x2="520" y2="{{ line.y }}" class="db-burndown-grid"></line>
+                                <text x="32" y="{{ line.y + 4 }}" class="db-burndown-axis" text-anchor="end">{{ line.label }}</text>
+                            {% endfor %}
+                            {% for day in burndown.days %}
+                                <text x="{{ day.x }}" y="{{ burndown.dayLabelY }}" class="db-burndown-axis" text-anchor="middle">{{ day.label }}</text>
+                            {% endfor %}
+                            {% for series in burndown.series %}
+                                <polyline points="{{ series.line }}" fill="none" stroke="{{ series.color }}" stroke-width="3"></polyline>
+                                {% for point in series.points %}
+                                    <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="4" fill="{{ series.color }}"></circle>
+                                {% endfor %}
+                            {% endfor %}
+                        </svg>
+                        <div class="dashboard-export">
+                            <h3>Exporter les données</h3>
+                            <div>
+                                <button type="button" class="db-btn">CSV</button>
+                                <button type="button" class="db-btn">PDF</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    {% endif %}
 {% endblock %}

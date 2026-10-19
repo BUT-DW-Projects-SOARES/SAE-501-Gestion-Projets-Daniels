@@ -15,4 +15,20 @@ class ColonneRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Colonne::class);
     }
+
+    /**
+     * Colonnes d'un projet, dans l'ordre du kanban.
+     *
+     * @return list<Colonne>
+     */
+    public function findProjet(int $projetId): array
+    {
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.projet = :projetId')
+            ->orderBy('c.ordre', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->setParameter('projetId', $projetId)
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -21,12 +21,12 @@
 		<i class="bi bi-gear"></i>
 		<span>Configuration</span>
 	</a>
+	<a class="menu-item retour-accueil" href="{{ path('app_home') }}">
+		<i class="bi bi-house-door"></i>
+		<span>Retour à l'accueil</span>
+	</a>
 {% endblock %}
 
 {% block body %}
-	<a class="back-link" href="{{ path('app_home') }}">
-		<i class="bi bi-arrow-left"></i>
-		<span>Retour à l'accueil</span>
-	</a>
 	{% block admin_body %}{% endblock %}
 {% endblock %}

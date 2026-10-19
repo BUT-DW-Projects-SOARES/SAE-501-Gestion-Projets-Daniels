@@ -146,7 +146,12 @@ final class SecurityTest extends WebTestCase
         $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
 
+        // L'admin est redirigé vers le premier projet actif quand il en existe;
+        // le lien admin est dans le layout, présent sur la page cible comme sur /home.
         $crawler = $this->client->request('GET', '/home');
+        if ($this->client->getResponse()->isRedirection()) {
+            $crawler = $this->client->followRedirect();
+        }
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('.menu-item[href="/admin"]');
     }

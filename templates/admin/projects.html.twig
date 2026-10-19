@@ -5,6 +5,7 @@
 
 {% block admin_body %}
     <h1>Gestion des projets</h1>
+    <p class="page-subtitle">Gestion de tous les projets : archivage et suppression.</p>
 
     <div class="row g-3">
         <div class="col-12">
@@ -59,13 +60,13 @@
                                                     <form action="{{ path('app_admin_projects') }}" method="post" class="admin-project-toggle-form m-0" id="admin-project-{{ id }}-toggle">
                                                         {{ form_widget(forms[id].toggle._csrf_token) }}
                                                         {% if projet.archive %}
-                                                            <button type="submit" class="btn btn-sm btn-outline-success admin-project-unarchive-btn">Déarchiver</button>
+                                                            <button type="submit" class="btn btn-sm btn-success admin-project-unarchive-btn">Déarchiver</button>
                                                         {% else %}
-                                                            <button type="submit" class="btn btn-sm btn-outline-warning admin-project-archive-btn">Archiver</button>
+                                                            <button type="submit" class="btn btn-sm btn-warning admin-project-archive-btn">Archiver</button>
                                                         {% endif %}
                                                     </form>
 
-                                                    <button type="button" class="btn btn-sm btn-outline-danger admin-project-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
+                                                    <button type="button" class="btn btn-sm btn-danger admin-project-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
                                                 </div>
 
                                                 {# Erreurs des 2 formulaires de la ligne (token CSRF
@@ -108,7 +109,7 @@
                                                                 <button type="button" class="btn btn-sm btn-secondary admin-project-delete-cancel" data-bs-dismiss="modal">Non</button>
                                                                 <form action="{{ path('app_admin_projects') }}" method="post" class="admin-project-delete-form m-0" id="admin-project-{{ id }}-delete">
                                                                     {{ form_widget(forms[id].supprimer._csrf_token) }}
-                                                                    <button type="submit" class="btn btn-sm btn-outline-danger admin-project-delete-confirm">Supprimer le projet</button>
+                                                                    <button type="submit" class="btn btn-sm btn-danger admin-project-delete-confirm">Supprimer le projet</button>
                                                                 </form>
                                                             </div>
                                                         </div>
