@@ -1,11 +1,9 @@
 #!/bin/bash
-# Déploiement serveur (CD), exécuté en SSH par le job CI "deploy" après le
-# rsync du code vers app-sae501/. La copie opérationnelle vit à la racine de
-# app-sae501/, hors du docroot; deploy/deploy.sh (sous git) est la source de
-# vérité, recopiée à chaque déploiement. Étapes (serveur): composer, cache +
-# assets, migrations, rsync public/ -> docroot, écrit de .deployed-sha. Erreur
-# = code non zéro (job rouge = non déployé). Le .env de production n'est jamais
-# touché (exclu du rsync).
+# Déploiement serveur (CD), exécuté en SSH par le job CI "deploy" après le rsync du code vers app-sae501/.
+# La copie opérationnelle vit à la racine de app-sae501/ (hors du docroot); deploy/deploy.sh (sous git) est la
+# source de vérité, recopiée à chaque déploiement. Étapes (serveur): composer, cache + assets, migrations,
+# rsync public/ -> docroot, écrit de .deployed-sha. Erreur = code non zéro (job rouge = non déployé).
+# Le .env de production n'est jamais touché (exclu du rsync).
 set -eu
 
 SHA="${1:-}"
@@ -43,8 +41,7 @@ else
 fi
 
 # 4. Docroot : public/ (assets compilés inclus) + front controller.
-#    Le --delete retire les fichiers orphelins du docroot (ex. l'ancien
-#    deploy.php, endpoint du webhook retiré lors de la bascule CI/CD).
+#    Le --delete retire les fichiers orphelins du docroot (ex. l'ancien deploy.php, endpoint du webhook retiré lors de la bascule CI/CD).
 rsync -a --delete "$APP/public/" "$WEB/"
 cp "$APP/deploy/index.php" "$WEB/index.php"
 

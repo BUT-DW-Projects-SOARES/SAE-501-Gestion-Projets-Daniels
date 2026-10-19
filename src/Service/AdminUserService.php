@@ -79,8 +79,8 @@ final class AdminUserService
     }
 
     /**
-     * La garde " dernier admin " ne s'applique pas ici (aucune mutation des rôles) ;
-     * seule la garde " pas d'action sur soi " est conservée.
+     * La garde "dernier admin" ne s'applique pas (aucune mutation des rôles).
+     * Seule la garde "pas d'action sur soi" est conservée.
      */
     public function envoyerReinitialisation(Utilisateur $admin, Utilisateur $cible): void
     {

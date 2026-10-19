@@ -6,10 +6,8 @@ use App\Repository\ColonneRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Colonne du kanban d'un projet (table " colonne " du schéma BDD).
- *
- * Relation possédée uniquement (colonne " id_projet "). " ordre " est la
- * position de la colonne dans le kanban (SMALLINT dans la BDD).
+ * Colonne du kanban d'un projet (table "colonne"), FK possédée sur projet.
+ * "ordre" est la position de la colonne dans le kanban (SMALLINT).
  */
 #[ORM\Entity(repositoryClass: ColonneRepository::class)]
 #[ORM\Table(name: 'colonne')]
@@ -30,9 +28,8 @@ class Colonne
     #[ORM\Column(length: 7, nullable: true)]
     private ?string $couleur = null;
 
-    // Colonne NOT NULL de la BDD (dans l'ORM 3, " nullable " vaut true par
-    // défaut s'il n'est pas explicite). FK " ON DELETE CASCADE " de la
-    // migration commitée.
+    // NOT NULL en base : dans l'ORM 3, nullable vaut true par défaut sans
+    // l'option explicite.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_projet', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Projet $projet;

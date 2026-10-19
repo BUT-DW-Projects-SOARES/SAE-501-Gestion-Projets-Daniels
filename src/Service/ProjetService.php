@@ -9,9 +9,8 @@ use App\Repository\ProjetRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Règles du CRUD projet côté application (création, modification,
- * archivage, suppression), gardées par le rôle chef_projet ou l'admin
- * global; la suppression réutilise la sémantique prouvée d'AdminProjectService.
+ * Règles du CRUD projet côté application, gardées par le chef_projet ou
+ * l'admin, la suppression réutilisant AdminProjectService (sémantique prouvée).
  */
 final class ProjetService
 {

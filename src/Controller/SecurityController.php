@@ -58,8 +58,8 @@ final class SecurityController extends AbstractController
     }
 
     /**
-     * Inscription en compte non validé, validation par lien unique ;
-     * le rôle par défaut empêche l'auto-promotion (top 10 OWASP).
+     * Inscription en compte non validé, validation par lien unique.
+     * Le rôle par défaut empêche l'auto-promotion (top 10 OWASP).
      */
     #[Route('/inscription', name: 'app_security_register')]
     public function register(
@@ -462,8 +462,8 @@ final class SecurityController extends AbstractController
     }
 
     /**
-     * Envoie l'e-mail de validation (lien /valider/{token}, usage unique) ;
-     * false si le mailer échoue, jamais de 500.
+     * Envoie l'e-mail de validation (lien /valider/{token}, usage unique).
+     * False si le mailer échoue, jamais de 500.
      */
     private function envoyerEmailValidation(
         Utilisateur $user,

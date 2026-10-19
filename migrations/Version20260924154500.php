@@ -8,10 +8,8 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /**
- * Inscription: validation du compte par e-mail. Ajout sur "utilisateur":
- * valide (défaut 1, seules les nouvelles inscriptions sont non validées),
- * token d'usage unique, date de validation, expiration (jamais prolongée),
- * dernier renvoi (anti-spam).
+ * Inscription : validation du compte par e-mail (colonnes "utilisateur"),
+ * expiration jamais prolongée, renvoi limité dans le temps (anti-spam).
  */
 final class Version20260924154500 extends AbstractMigration
 {

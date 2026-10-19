@@ -258,9 +258,8 @@ final class AdminUsersTest extends WebTestCase
 
     public function testPhysicalDeletionOfAReferencedUserIsRefusedByRestrictiveForeignKey(): void
     {
-        // Une ligne référente par FK, en isolation : le refus vient bien de la FK testée, et la ligne compte
-        // subsiste (la "suppression" est une anonymisation RGPD).
-        // 1) tache.id_responsable
+        // 1) tache.id_responsable : ligne référente en isolation, le refus
+        // vient de la FK testée, la ligne compte subsiste (anonymisation RGPD).
         $user = $this->createUser('RefFk', 'Tache'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         $this->createTache(
             $this->createColonne($this->createProjet('Fixtures FK Tache '.$this->runId, $this->admin), 'A faire', 1),

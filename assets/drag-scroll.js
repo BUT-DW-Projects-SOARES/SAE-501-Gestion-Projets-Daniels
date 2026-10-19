@@ -14,9 +14,8 @@ function bindDragScroll(zone) {
     let startScrollLeft = 0;
 
     const onPointerDown = (event) => {
-        // Souris ou stylet uniquement, bouton gauche, et jamais depuis un
-        // élément interactif (boutons "+", liens, etc.) pour ne pas casser
-        // les clics. Si la zone ne déborde pas, il n'y a rien à faire.
+        // Souris ou stylet uniquement, bouton gauche, jamais depuis un élément
+        // interactif (boutons "+", liens) pour ne pas casser les clics; rien à faire si la zone ne déborde pas.
         if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') {
             return;
         }

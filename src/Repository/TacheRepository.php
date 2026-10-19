@@ -58,9 +58,7 @@ class TacheRepository extends ServiceEntityRepository
 
     /**
      * Toutes les tâches en retard d'un projet (mêmes règles que
-     * countEnRetardProjet), les plus en retard d'abord, responsable en
-     * jointure gauche. Le plafonnage d'affichage se fait côté controller,
-     * le total doit porter sur l'intégralité.
+     * countEnRetardProjet), les plus en retard d'abord, sans plafonnement.
      *
      * @return list<array<string, mixed>>
      */
@@ -102,8 +100,8 @@ class TacheRepository extends ServiceEntityRepository
     }
 
     /**
-     * Tâches en retard : échéance dépassée et hors colonne " Terminés " ;
-     * sans échéance (NULL), jamais en retard.
+     * Tâches en retard : échéance dépassée et hors colonne "Terminés".
+     * Sans échéance (NULL), jamais en retard.
      */
     public function countEnRetard(string $colonneTerminees): int
     {

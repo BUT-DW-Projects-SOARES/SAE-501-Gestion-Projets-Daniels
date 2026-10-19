@@ -9,9 +9,8 @@
 
         {# Création : ouverte à tout compte connecté, le créateur devient chef. #}
         <section class="dashboard-section projets-section">
-            {# Formulaire de création : même agencement que les formulaires
-               de /admin/config (carte avec en-tête, champs pleine largeur
-               empilés, texte d'aide sous le champ). #}
+            {# Formulaire de création : même agencement que les formulaires de /admin/config
+               (carte avec en-tête, texte d'aide sous le champ). #}
             <div class="card projets-card h-100">
                 <div class="card-header fw-semibold">Nouveau projet</div>
                 <div class="card-body">
@@ -90,9 +89,8 @@
                                                 </p>
                                             </div>
 
-                                            {# Les boutons ne sont proposés qu'aux gestionnaires
-                                               (chef_projet ou admin) : un POST d'un autre rôle est
-                                               refusé en 403 par le controller. #}
+                                            {# Boutons réservés aux gestionnaires (chef_projet ou admin),
+                                               un POST d'un autre rôle est refusé en 403 par le controller. #}
                                             {% if id in gerables %}
                                                 <div class="projets-row-actions">
                                                     <div class="d-flex flex-wrap align-items-center gap-2">
@@ -106,9 +104,8 @@
                                                         <button type="button" class="btn btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
                                                     </div>
 
-                                                    {# Erreurs des formulaires de la ligne (formulaires et
-                                                       champs, jeton CSRF invalide) : le seul type d'erreur
-                                                       possible ici. #}
+                                                    {# Erreurs des formulaires de la ligne (formulaires et champs, jeton CSRF
+                                                       invalide) : le seul type d'erreur possible ici. #}
                                                     {% for formLigne in [forms[id].modifier, forms[id].archive, forms[id].supprimer] %}
                                                         {% for error in formLigne.vars.errors %}
                                                             <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
@@ -162,9 +159,8 @@
                                                 </form>
                                             </div>
 
-                                            {# Modale de confirmation (Bootstrap 5 natif, data-bs-*) :
-                                               la suppression emporte tâches, colonnes et sprints
-                                               en cascade, comme dans l'administration. #}
+                                            {# Modale de confirmation (Bootstrap 5 natif, data-bs-*) : la suppression
+                                               emporte tâches, colonnes et sprints en cascade, comme dans l'administration. #}
                                             <div class="modal fade projets-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
                                                 <div class="modal-dialog modal-dialog-centered">
                                                     <div class="modal-content">

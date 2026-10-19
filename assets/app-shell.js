@@ -8,9 +8,8 @@ document.addEventListener('turbo:load', () => {
 	const sidebar = document.querySelector('.sidebar');
 
 	if (sidebar) {
-		// Sur écran étroit (≤ 420px), la sidebar est fermée par défaut ;
-		// le burger (et le passage large ↔ étroit) redéclarent l'état
-		// à chaque navigation Turbo, le <body> étant remplacé.
+		// Sur écran étroit (≤ 420px), la sidebar est fermée par défaut, et le burger
+		// (passage large ↔ étroit) redéclare l'état à chaque navigation Turbo, le <body> étant remplacé.
 		const applyDefaultState = () => {
 			const isCollapsed = window.matchMedia('(max-width: 420px)').matches;
 			appShell.classList.toggle('sidebar-collapsed', isCollapsed);

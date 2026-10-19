@@ -83,17 +83,14 @@ class ProjetRepository extends ServiceEntityRepository
 
     /**
      * Tous les projets (y compris archivés), du plus récent au plus ancien,
-     * avec le nombre de membres et la progression des tâches (terminées =
-     * tâches de la colonne " Terminés ", passée en paramètre).
+     * avec le nombre de membres et les tâches de la colonne "Terminés".
      *
      * @return list<array<string, mixed>>
      */
     public function findWithProgression(string $colonneTerminees): array
     {
-        // select() remplace, addSelect() ajoute : sans addSelect, seule la
-        // dernière expression serait retenue dans le SELECT. Les chemins
-        // multi-niveaux (p.createur.prenom) sont interdits dans le SELECT
-        // DQL : on joint le créateur pour sélectionner ses champs.
+        // select() remplace, addSelect() ajoute, d'où l'enchaînement. Les chemins
+        // multi-niveaux sont interdits en SELECT DQL, d'où la jointure du créateur.
         $qb = $this->createQueryBuilder('p')
             ->join('p.createur', 'u')
             ->select('p.id')
@@ -114,11 +111,8 @@ class ProjetRepository extends ServiceEntityRepository
     }
 
     /**
-     * Condition commune aux finders utilisateur : créateur du projet ou
-     * ligne membre_projet (jointure gauche, le créateur n'a pas
-     * obligatoirement de ligne de membre). La table a une clé primaire
-     * composite (pas de champ " id "), on teste une FK NOT NULL pour
-     * détecter la ligne trouvée par la jointure.
+     * Condition commune aux finders utilisateur : créateur du projet ou ligne
+     * membre_projet en jointure gauche (PK composite : pas de champ "id").
      */
     private function qbUtilisateur(int $utilisateurId, bool $archive): \Doctrine\ORM\QueryBuilder
     {

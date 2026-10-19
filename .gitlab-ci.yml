@@ -17,9 +17,8 @@ test:
   services:
     - mariadb:10.11           # aligné sur serverVersion=10.11.2-MariaDB du .env
   variables:
-    # En test, doctrine.yaml applique le suffixe _test : il faut pouvoir créer
-    # la base app_test, impossible avec un utilisateur privé sur "app" : root
-    # (base éphémère du conteneur, détruite à la fin du job).
+    # En test, doctrine.yaml applique le suffixe _test : il faut pouvoir créer la
+    # base app_test, impossible avec un utilisateur privé sur "app" (root, base éphémère du conteneur).
     MYSQL_ROOT_PASSWORD: "root"
     DATABASE_URL: "mysql://root:root@mariadb:3306/app?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
     APP_SECRET: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"
@@ -30,10 +29,9 @@ test:
     - composer install --no-progress
   script:
     - |
-      # Garde des variables d'env: chaque %env(VAR)% de config/ doit exister
-      # dans un .env commité (incident du 25/09: MAILER_DSN absent en prod,
-      # cache:clear cassé au déploiement). Ne couvre pas le .env de production:
-      # toute NOUVELLE variable s'ajoute aussi à app-sae501/.env sur le Plesk.
+      # Garde des variables d'env: chaque %env(VAR)% de config/ doit exister dans un
+      # .env commité (incident du 25/09: MAILER_DSN absent en prod, cache:clear cassé
+      # au déploiement). Ne couvre pas le .env de production: nouvelle variable = ajout à app-sae501/.env.
       missing=""
       for var in $(grep -rhoE 'env\([A-Z0-9_]+\)' config/ | sed -E 's/env\(([A-Z0-9_]+)\)/\1/' | sort -u); do
         grep -hqsE "^[[:space:]]*${var}=" .env .env.test .env.dev || missing="$missing $var"
@@ -57,11 +55,9 @@ test:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'   # chaque MR vers Main
     - if: '$CI_COMMIT_BRANCH == "main"'                    # et la branche main
 
-# Job "deploy": DÉPLOIEMENT CLASSIQUE (runner -> SSH), uniquement sur la main
-# du dépôt Main (59576), APRÈS le job test (la porte CI). Chaîne: 1. rsync du
-# code vers app-sae501/ (HORS du docroot, OWASP §4d; état du serveur préservé);
-# 2. SSH: deploy.sh (composer/cache/assets/migrations, rsync public/ -> docroot);
-# 3. traçabilité .deployed-sha (job vert = déployé, rouge = non déployé).
+# Job "deploy": DÉPLOIEMENT CLASSIQUE (runner -> SSH), uniquement sur la main du dépôt Main
+# (gate $CI_PROJECT_ID == "59576"), APRÈS le job test (la porte CI). Chaîne: 1. rsync du code vers
+# app-sae501/ (HORS du docroot, OWASP §4d); 2. SSH: deploy.sh (build + docroot); 3. traçabilité .deployed-sha (vert = déployé, rouge = non).
 deploy:
   stage: deploy
   image: debian:bookworm
@@ -92,10 +88,7 @@ deploy:
     # le job s'exécuterait aussi sur la main d'un fork.
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PROJECT_ID == "59576"'
 
-# Déploiement vers Plesk MMI (https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/):
-# c'est le RUNNER qui déploie (pare-feu: 443 bloqué pour les runners, PAS le 22,
-# vérifié le 05/10). Push vers main du dépôt Main -> job "test" (porte CI) puis
-# "deploy". Le .env de production n'est JAMAIS synchronisé (exclu du rsync,
-# OWASP §4d): toute NOUVELLE variable s'ajoute MANUELLEMENT à app-sae501/.env;
-# la garde du job "test" ne voit que les .env commités. Cron Plesk: purge
-# quotidienne (purge-cron.sh, 03:15), indépendante du déploiement.
+# Déploiement vers Plesk MMI (https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/): le RUNNER déploie
+# (pare-feu: 443 bloqué pour les runners, PAS le 22, vérifié le 05/10). Push vers main du dépôt Main -> job "test" (porte CI) puis "deploy".
+# Le .env de production n'est JAMAIS synchronisé (exclu du rsync, OWASP §4d): toute NOUVELLE variable s'ajoute MANUELLEMENT à app-sae501/.env
+# (la garde du job "test" ne voit que les .env commités). Cron Plesk: purge quotidienne (purge-cron.sh, 03:15), indépendante du déploiement.

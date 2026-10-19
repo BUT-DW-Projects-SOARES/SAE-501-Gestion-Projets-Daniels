@@ -34,9 +34,8 @@
                                             <td class="admin-user-name">{{ utilisateur.prenom }} {{ utilisateur.nom }}</td>
                                             <td class="admin-user-email">{{ utilisateur.email }}</td>
                                             <td class="admin-user-roles">
-                                                {# Rôles de base (getRoles() injecte le rôle virtuel ROLE_USER,
-                                                   qui ne correspond à aucun badge) : un compte anonymisé, rôles
-                                                   vidés, n'affiche donc aucun badge. #}
+                                                {# getRoles() injecte le rôle virtuel ROLE_USER (aucun badge),
+                                                   un compte anonymisé, rôles vidés, n'affiche donc aucun badge. #}
                                                 {% for role in utilisateur.roles %}
                                                     {% if role == 'ROLE_ADMIN' %}
                                                         <span class="badge text-bg-primary admin-user-role-admin">Admin</span>
@@ -56,10 +55,8 @@
                                                 {% endif %}
                                             </td>
                                             <td class="admin-user-actions">
-                                                {# Compte anonymisé (supprimé) : aucun bouton, rien n'est
-                                                   possible dessus (ni récupérable, ni débloquable, ni
-                                                   ré-anonymisable) ; la ligne reste listée pour la
-                                                   traçabilité (décision groupe 24/09). #}
+                                                {# Compte anonymisé : aucun bouton possible dessus,
+                                                   la ligne reste listée pour la traçabilité (décision groupe 24/09). #}
                                                 {# Marqueur d'anonymisation : le domaine "sae501.local" (le
                                                    domaine .local est hors scope des inscriptions réelles). #}
                                                 {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
@@ -83,8 +80,7 @@
                                                         <button type="button" class="btn btn-sm btn-danger admin-user-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
                                                     </div>
                                                     {# Erreurs des 3 formulaires de la ligne : garde du service
-                                                       (action sur soi, dernier admin, compte bloqué, compte
-                                                       déjà anonymisé). #}
+                                                       (action sur soi, dernier admin, compte bloqué, déjà anonymisé). #}
                                                     {% for formLigne in [forms[id].toggle, forms[id].supprimer, forms[id].reinitialiser] %}
                                                         {% for error in formLigne.vars.errors %}
                                                             <div class="alert alert-danger py-1 admin-user-action-error" role="alert">{{ error.message }}</div>
@@ -96,10 +92,8 @@
                                                         {% endfor %}
                                                     {% endfor %}
 
-                                                    {# Modale de confirmation de la suppression (Bootstrap 5
-                                                       natif, data-bs-*, pas de JS maison) : "Supprimer ?"
-                                                       + "Non" (ferme) / "Supprimer le compte" (soumet le
-                                                       POST). Le formulaire de suppression vit dedans. #}
+                                                    {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
+                                                       le formulaire de suppression vit dedans. #}
                                                     <div class="modal fade admin-user-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
                                                         <div class="modal-dialog modal-dialog-centered">
                                                             <div class="modal-content">

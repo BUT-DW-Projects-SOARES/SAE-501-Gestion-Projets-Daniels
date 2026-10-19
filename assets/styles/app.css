@@ -172,9 +172,8 @@ header {
 }
 
 /* Section principale et contenu page */
-/* Le panneau occupe exactement l'espace entre le header et le footer
-   (height: 80vh en dur laissait une bande vide sous lui, et la page
-   déborde sur les petits écrans), le contenu défile dedans. */
+/* Le panneau occupe exactement l'espace entre le header et le footer (80vh en dur
+   laissait une bande vide sous lui, et la page déborde sur les petits écrans), le contenu défile dedans. */
 .main-layout {
     flex: 1;
     min-height: 0;
@@ -191,11 +190,8 @@ header {
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
 
-    /* Titre de page unifié (pattern roadmap : gros titre gras +
-       sous-titre léger en .{page}-subtitle) : appliqué à toutes les
-       pages, y compris admin / kanban / sprints qui en étaient dépourvues
-       (demande user, 2026-10-19). Les règles de page situées plus bas
-       dans le fichier (site, connexion) restent prioritaires. */
+    /* Titre de page unifié (pattern roadmap : gros titre gras + sous-titre léger .{page}-subtitle), appliqué à toutes les
+       pages, y compris admin / kanban / sprints (demande user, 2026-10-19); les règles de page plus bas (site, connexion) restent prioritaires. */
     h1 {
         margin: 0 0 4px;
         font-size: 2.4rem;
@@ -269,9 +265,8 @@ header {
     }
 }
 
-/* « Retour à l'accueil » du menu admin : même espacement que celui entre
-   le menu applicatif et le sélecteur de projet (20px au total) :
-   le gap flex de 6px du menu + 14px ici (demande user, 2026-10-19). */
+/* "Retour à l'accueil" du menu admin : même espacement que celui entre le menu applicatif et le sélecteur de projet
+   (20px au total, gap flex de 6px du menu + 14px ici, demande user, 2026-10-19). */
 .menu-item.retour-accueil {
     margin-top: 14px;
 }
@@ -307,7 +302,7 @@ header {
 }
 
 /* Table dans une carte : le fond profond est fixe, les couleurs du
-   tableau le sont aussi ; pas de fond de rangee, juste les lignes. */
+   tableau le sont aussi, pas de fond de rangee, juste les lignes. */
 .card .table {
     --bs-table-bg: transparent;
     --bs-table-color: var(--panneau-texte);
@@ -351,10 +346,8 @@ header {
     }
 }
 
-/* Dropdown du sélecteur, positionné par Bootstrap (Popper) comme le menu
-   utilisateur du topbar : surface de l'app pour suivre le thème, largeur
-   bornée au sélecteur, marge au-dessus du lien " Gérer mes projets ",
-   hauteur plafonnée (la coquille coupe le débord de la sidebar). */
+/* Dropdown du sélecteur, positionné par Bootstrap (Popper) comme le menu utilisateur du topbar :
+   surface de l'app (suit le thème), largeur bornée au sélecteur, hauteur plafonnée (la coquille coupe le débord de la sidebar). */
 .project-dropdown {
     margin-top: 8px;
     width: 100%;
@@ -552,9 +545,8 @@ footer {
 }
 
 /* Classes communes */
-/* Défilement par glissement (maintenir le clic puis glisser) sur les zones
-   à scroll horizontal [data-scroll-drag] : board Kanban, rangées du tableau
-   de bord, roadmap. Voir assets/drag-scroll.js. */
+/* Défilement par glissement (maintenir le clic puis glisser) sur les zones à scroll horizontal
+   [data-scroll-drag] (board Kanban, rangées du tableau de bord, roadmap). Voir assets/drag-scroll.js. */
 [data-scroll-drag] {
     cursor: grab;
 }
@@ -723,9 +715,8 @@ footer {
     align-items: flex-start;
     gap: 30px;
 
-    /* Board plus large que l'écran sur fenêtres étroites : défilement
-       horizontal interne (glissable au clic, voir drag-scroll.js) plutôt
-       qu'une page qui déborde. */
+    /* Board plus large que l'écran sur fenêtres étroites : défilement horizontal interne
+       (glissable au clic, voir drag-scroll.js) plutôt qu'une page qui déborde. */
     overflow-x: auto;
     padding-bottom: 8px;
     scrollbar-width: thin;
@@ -751,11 +742,8 @@ footer {
     gap: 30px;
 }
 
-/* Thème des formulaires
-   La couleur principale est réglée dans /admin/config et injectée en
-   variable CSS "--couleur-principale" par layout.html.twig (repli #0d6efd
-   hors du layout) : elle pilote boutons, liens, accents des champs et
-   bandeaux de marque. */
+/* Thème des formulaires : la couleur principale est réglée dans /admin/config et injectée en variable CSS
+   "--couleur-principale" par layout.html.twig (repli #0d6efd hors du layout), elle pilote boutons, liens, accents des champs et bandeaux de marque. */
 .btn-primary {
     background-color: var(--couleur-principale, #0d6efd);
     border-color: var(--couleur-principale, #0d6efd);
@@ -820,9 +808,8 @@ footer {
 }
 
 .roadmap {
-    /* Largeur de la pastille "thème" et espacement interne : partagés
-       entre le bandeau des semaines et les lignes de thèmes pour que
-       le bandeau s'aligne exactement sur la grille des barres. */
+    /* Largeur de la pastille "thème" et espacement interne : partagés entre le bandeau des semaines
+       et les lignes de thèmes pour que le bandeau s'aligne exactement sur la grille des barres. */
     --label-w: 150px;
     --cell-gap: 14px;
     min-width: 720px;
@@ -923,9 +910,8 @@ footer {
     }
 }
 
-/* Colonnes d'avancement et de répartition : mêmes structures que le Kanban
-   (`.column` / `.col-card`) mais hauteur automatique; le tableau de bord
-   empile plusieurs sections, les colonnes ne doivent pas faire 64vh. */
+/* Colonnes d'avancement et de répartition : mêmes structures que le Kanban (`.column` / `.col-card`)
+   mais hauteur automatique, le tableau de bord empile plusieurs sections, les colonnes ne doivent pas faire 64vh. */
 .dashboard-progress,
 .dashboard-members {
     display: flex;
@@ -1056,9 +1042,8 @@ footer {
     line-height: 1;
 }
 
-/* État vide du dashboard : compte sans projet actif. Pas de carte : le
-   bloc est aligné sur la même verticale que le titre de page
-   (demande user, 2026-10-19). */
+/* État vide du dashboard : compte sans projet actif, pas de carte, le bloc est aligné
+   sur la même verticale que le titre de page (demande user, 2026-10-19). */
 .dashboard-empty {
     max-width: 560px;
     margin-top: 28px;

@@ -69,10 +69,8 @@
                                                     <button type="button" class="btn btn-sm btn-danger admin-project-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
                                                 </div>
 
-                                                {# Erreurs des 2 formulaires de la ligne (token CSRF
-                                                   invalide) : le seul type d'erreur possible ici ; un
-                                                   POST périmé (ligne supprimée entre le rendu et la
-                                                   soumission) est ignoré silencieusement. #}
+                                                {# Erreurs des 2 formulaires de la ligne : seul le token CSRF peut être en erreur,
+                                                   un POST périmé (ligne supprimée entre le rendu et la soumission) est ignoré silencieusement. #}
                                                 {% for formLigne in [forms[id].toggle, forms[id].supprimer] %}
                                                     {% for error in formLigne.vars.errors %}
                                                         <div class="alert alert-danger py-1 admin-project-action-error" role="alert">{{ error.message }}</div>
@@ -84,11 +82,8 @@
                                                     {% endfor %}
                                                 {% endfor %}
 
-                                                {# Modale de confirmation de la suppression (Bootstrap 5 natif,
-                                                   data-bs-*, pas de JS maison) : "Supprimer ?" + "Non"
-                                                   (ferme) / "Supprimer le projet" (soumet le POST). Le
-                                                   formulaire de suppression vit dedans. L'option B (décision
-                                                   groupe 25/09) est rappelée : le projet part avec ses tâches. #}
+                                                {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
+                                                   le formulaire de suppression vit dedans, le projet part avec ses tâches (décision groupe 25/09). #}
                                                 <div class="modal fade admin-project-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
                                                     <div class="modal-dialog modal-dialog-centered">
                                                         <div class="modal-content">
