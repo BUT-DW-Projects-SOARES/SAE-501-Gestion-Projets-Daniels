@@ -209,6 +209,10 @@ header {
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
+
+    @media (max-width: 420px) {
+        padding: 10px 0 10px 10px;
+    }
 }
 
 /* ========== Menu latéral/Aside ========== */
@@ -217,12 +221,20 @@ header {
     flex: 0 0 250px;
     background: var(--surface-plateau);
     transition: margin-left 0.35s ease;
+
+    @media (max-width: 400px) {
+        flex: 0 0 100%;
+    }
 }
 
 .app-shell.sidebar-collapsed .sidebar {
     /* Le bloc glisse hors champ à largeur constante (260px) :
        le menu ne se compresse jamais, le contenu principal */
     margin-left: -260px;
+
+    @media (max-width: 400px) {
+        margin-left: -100%;
+    }
 }
 
 .main-menu {
@@ -307,11 +319,6 @@ footer {
         display: flex;
         gap: 28px;
         align-items: center;
-
-        @media (max-width: 420px) {
-            flex-direction: column;
-            gap: 8px;
-        }
     }
 
     a {
@@ -320,14 +327,8 @@ footer {
 
     @media (max-width: 700px) {
         flex-direction: column;
-        gap: 18px;
-
-        span {
-            order: 2;
-        }
-        div {
-            order: 1;
-        }
+        gap: 12px;
+        padding: 20px;
     }
 }
 
