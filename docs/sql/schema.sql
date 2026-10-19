@@ -132,9 +132,8 @@ ALTER TABLE notification ADD CONSTRAINT fk_notification_tache FOREIGN KEY (id_ta
 
 -- Version20260915120200 : Bonus
 --
--- commentaire : id_projet NOT NULL + id_tache NULL : le commentaire porte
--- toujours sur le projet, optionnellement sur une tâche de ce projet
--- ("commentaires sur les tâches et projets").
+-- commentaire : id_projet NOT NULL + id_tache NULL, le commentaire porte toujours
+-- sur le projet, optionnellement sur une tâche de ce projet ("commentaires sur les tâches et projets").
 
 CREATE TABLE etiquette (
     id INT AUTO_INCREMENT NOT NULL,

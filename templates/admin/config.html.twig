@@ -11,22 +11,14 @@
             <div class="card admin-card h-100 admin-config-mail-section">
                 <div class="card-header fw-semibold">E-mails</div>
                 <div class="card-body">
-                    {# Transport e-mail effectif (réglages en base, sinon env
-                       MAILER_DSN) : lecture seule, mot de passe masqué par le
-                       service ("smtps://u:***@h:465"), ou "envoi désactivé"
-                       pour le transport null ; aucun champ de formulaire ne
-                       porte le transport lui-même. #}
+                    {# Transport e-mail effectif (réglages en base, sinon MAILER_DSN) : lecture seule,
+                       mot de passe masqué ("smtps://u:***@h:465") ou "envoi désactivé" pour le transport null. #}
                     <p class="text-muted mb-1">Transport</p>
                     <p class="admin-config-transport">{{ transport }}</p>
                     <p class="form-text">Réglé par la connexion SMTP ci-dessous, à défaut par <code>MAILER_DSN</code> (fichiers d'environnement du serveur).</p>
 
-                    {# E-mail unifié : expéditeur + connexion SMTP + texte
-                       d'accueil et signature de l'e-mail, un seul formulaire,
-                       un seul enregistrement (les 6 réglages sont validés
-                       avant la moindre écriture). Le mot de passe est un
-                       secret write-only : le champ est toujours vide
-                       (mdpMasque est la seule vue du secret),
-                       laissé vide il conserve le mot de passe enregistré. #}
+                    {# E-mail unifié : un seul formulaire, un seul enregistrement (les 6 réglages validés avant
+                       écriture). Le mot de passe est un secret write-only : laisser le champ vide le conserve. #}
                     <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-mail-form" id="admin-config-mail-form">
                         {{ form_widget(forms.config_mail._csrf_token) }}
                         <div class="mb-3">
@@ -149,10 +141,8 @@
             <div class="card admin-card h-100 admin-config-theme-section">
                 <div class="card-header fw-semibold">Thème</div>
                 <div class="card-body">
-                    {# Thème de l'application : mode clair/sombre (appliqué
-                       globalement à toute l'app, à tous les utilisateurs ;
-                       réglage global, pas de thème par utilisateur) +
-                       couleur principale + logo. #}
+                    {# Thème : réglage global clair/sombre (appliqué à tous les utilisateurs,
+                       pas de thème par utilisateur) + couleur principale + logo. #}
                     <form action="{{ path('app_admin_config') }}" method="post" class="admin-config-theme-form" id="admin-config-theme-form">
                         {{ form_widget(forms.config_appearance._csrf_token) }}
                         <div class="mb-3">

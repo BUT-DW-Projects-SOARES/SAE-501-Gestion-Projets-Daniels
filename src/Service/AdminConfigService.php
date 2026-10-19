@@ -11,8 +11,8 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport\Dsn;
 
 /**
- * Source unique de la configuration admin (/admin/config) : en base, jamais dans les .env ;
- * le mot de passe SMTP est un secret write-only.
+ * Source unique de la configuration admin (/admin/config) : en base, jamais
+ * dans les .env, le mot de passe SMTP est un secret write-only.
  */
 final class AdminConfigService
 {

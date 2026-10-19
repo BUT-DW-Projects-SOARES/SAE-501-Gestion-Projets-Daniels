@@ -35,9 +35,8 @@ services:
             $defaultMailFrom: '%app.mail_from%'
             $mailerDsn: '%app.mailer_dsn%'
 
-    # Transport e-mail dynamique: décorant de "mailer.transports", la connexion
-    # SMTP (base sinon env MAILER_DSN) est relue à chaque envoi. Le localisateur
-    # paresseux coupe le cycle de services (AdminConfigService dépend du mailer).
+    # Transport e-mail dynamique: décorant de "mailer.transports", la connexion SMTP (base sinon env
+    # MAILER_DSN) est relue à chaque envoi; le localisateur paresseux coupe le cycle de services (AdminConfigService dépend du mailer).
     App\Service\ConfigurableMailerTransport:
         decorates: 'mailer.transports'
         arguments:

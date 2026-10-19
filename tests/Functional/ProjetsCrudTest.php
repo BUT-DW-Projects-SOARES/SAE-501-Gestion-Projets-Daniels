@@ -12,9 +12,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * CRUD projets (/projets) : création (chef automatique), modification, archivage/restauration,
- * suppression, refus 403 du membre non chef, CSRF cross-site, champ action falsifié,
- * POST périmé, bords de validation, visibilité par compte.
+ * CRUD projets (/projets) : création (chef automatique), modification, archivage,
+ * suppression, 403 du non-chef, CSRF, action falsifiée, POST périmé, visibilité.
  */
 final class ProjetsCrudTest extends WebTestCase
 {
@@ -429,9 +428,8 @@ final class ProjetsCrudTest extends WebTestCase
     }
 
     /**
-     * CSRF "same-origin" : la valeur du token est factice, la protection
-     * réelle est l'origine de la demande; le client renvoie toujours un
-     * Referer same-origin valide, on forge donc une vraie requête cross-site.
+     * CSRF "same-origin" : valeur du token factice, la protection est l'origine.
+     * Le client renvoie toujours un Referer valide, d'où une requête cross-site.
      */
     public function testForgedCrossSitePostChangesNothingAndShowsAFormError(): void
     {
@@ -479,9 +477,8 @@ final class ProjetsCrudTest extends WebTestCase
     }
 
     /**
-     * POST périmé : le projet disparaît entre le rendu et la soumission;
-     * aucun formulaire de la page rendue ne correspond au POST, il est
-     * ignoré silencieusement (pas d'action, pas de flash).
+     * POST périmé : projet supprimé entre le rendu et la soumission, aucun
+     * formulaire ne correspond au POST, il est ignoré (pas d'action, pas de flash).
      */
     public function testStalePostOnDeletedProjectIsIgnored(): void
     {

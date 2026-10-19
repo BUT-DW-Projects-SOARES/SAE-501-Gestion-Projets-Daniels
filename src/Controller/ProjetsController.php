@@ -22,10 +22,8 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Regex;
 
 /**
- * CRUD des projets côté application (/projets) : création ouverte à tout
- * compte connecté (le créateur devient chef), modification, archivage et
- * suppression gardés par chef_projet ou admin; action déduite de l'identité
- * du formulaire soumis, jamais d'un champ client.
+ * CRUD des projets (/projets) : création ouverte (créateur = chef), les autres
+ * actions gardées par chef_projet ou admin, déduites du formulaire soumis.
  */
 final class ProjetsController extends AbstractController
 {
@@ -38,9 +36,8 @@ final class ProjetsController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        // Autorisation avant toute validation : un POST action sur un projet
-        // que le compte ne gère pas est refusé (403), même si le projet est
-        // invisible dans sa liste (les formulaires n'y sont pas rendus).
+        // Autorisation avant toute validation : un POST sur un projet non géré
+        // est refusé (403), même si le projet est invisible dans la liste.
         if ('POST' === $request->getMethod()) {
             foreach (array_keys($request->request->all()) as $nom) {
                 if (preg_match('/^projet_(\d+)_(modifier|archive|supprimer)$/', (string) $nom, $matches) && is_numeric($matches[1])) {
@@ -140,9 +137,8 @@ final class ProjetsController extends AbstractController
                     continue;
                 }
 
-                // Les formes sont construites sur les projets de la liste du
-                // dessus : un POST périmé (projet supprimé depuis le rendu)
-                // n'a tout simplement pas de formulaire correspondant ici.
+                // Formes construites sur la liste du dessus : un POST périmé
+                // (projet supprimé depuis le rendu) n'a pas de formulaire ici.
                 $cible = $projetParId[$id];
 
                 // Autorisation avant toute validation : un membre non chef est
@@ -309,9 +305,8 @@ final class ProjetsController extends AbstractController
     }
 
     /**
-     * Soumission invalide (champs ou jeton CSRF) : la page est re-rendue avec
-     * les erreurs du formulaire, en 422 : Turbo ignore le corps d'une réponse
-     * 200 à une soumission sans redirection, l'utilisateur ne verrait rien.
+     * Soumission invalide (champs ou jeton CSRF) : re-rendu des erreurs en 422,
+     * Turbo ignore le corps d'une réponse 200 sans redirection.
      *
      * @param array<int|string, array<string, FormView>> $vues
      * @param list<Projet> $actifs

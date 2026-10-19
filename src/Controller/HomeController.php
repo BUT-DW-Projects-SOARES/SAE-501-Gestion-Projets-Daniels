@@ -15,10 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Tableau de bord dynamique : /home redirige vers le premier projet actif
- * du compte, /home/{id} affiche les données réelles du projet choisi
- * (colonnes, tâches, membres, retards, compteurs) dans l'ancien design,
- * burndown et exports en données en dur jusqu'au passage en réel.
+ * Tableau de bord dynamique : /home redirige vers le premier projet actif du
+ * compte, /home/{id} affiche les données réelles (burndown et exports en dur).
  */
 final class HomeController extends AbstractController
 {
@@ -109,10 +107,8 @@ final class HomeController extends AbstractController
             }
         }
 
-        // Retards en heures : différence de temps directe, aucun plancher
-        // journalier (une échéance dépassée de 5h affiche 5h, pas 0 j).
-        // Le tableau affiche les 10 plus en retard, le total porte sur
-        // l'intégralité des tâches en retard.
+        // Retards en heures, aucun plancher journalier (5h d'écart affiche 5h,
+        // pas 0 j) : le tableau plafonne à 10, le total porte sur l'intégralité.
         $retardsTous = $tacheRepository->findEnRetardProjet($projet->getId(), $colonneTerminees);
         $retards = [];
         $totalRetardHeures = 0;
@@ -158,9 +154,8 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * Diagramme de burndown en données en dur (vitrine de l'ancien design,
-     * passage en réel à venir) : tâches restantes par jour converties en
-     * coordonnées du viewBox SVG.
+     * Burndown en données en dur (vitrine, passage en réel à venir) : tâches
+     * restantes par jour converties en coordonnées du viewBox SVG.
      */
     private function burndown(): array
     {

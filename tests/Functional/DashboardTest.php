@@ -8,8 +8,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Dashboard /home : redirection vers le premier projet actif, état vide,
- * données réelles du projet (colonnes, tâches, membres, retards, compteurs,
- * sans nom en dur), 403 pour un non-membre, 404 pour un projet archivé.
+ * données réelles (aucun nom en dur), 403 non-membre, 404 archivé.
  */
 final class DashboardTest extends WebTestCase
 {
@@ -218,9 +217,8 @@ final class DashboardTest extends WebTestCase
     }
 
     /**
-     * Données réelles du projet : colonnes et tâches avec les têtes kb-tag
-     * d'origine, membres avec badge chef, retard réel en heures, compteurs
-     * cohérents, burndown et exports en vitrine, aucun nom d'affichage en dur.
+     * Données réelles du projet : têtes kb-tag d'origine, badge chef, retard
+     * réel en heures, compteurs cohérents, aucun nom d'affichage en dur.
      */
     public function testDashboardShowsTheRealProjectData(): void
     {
@@ -339,7 +337,7 @@ final class DashboardTest extends WebTestCase
         $this->assertStringNotContainsString('Tache Retard 1 '.$this->runId, $section->text());
 
         // Total réel sur les 11 tâches (1+2+...+11 = 66h), pas sur les 10
-        // lignes affichées (55h) ; le compteur est le total réel, pas 10.
+        // lignes affichées (55h). Le compteur est le total réel, pas 10.
         $this->assertSame('66h', $section->filter('.dashboard-delay-total')->text());
         $this->assertStringContainsString('11 tâches en retard au total', (string) $section->filter('.dashboard-delay-total')->attr('aria-label'));
     }

@@ -1,8 +1,7 @@
 doctrine:
     dbal:
-        # Pas de préfixe "resolve:" : il ferait traiter les % du DATABASE_URL
-        # (mots de passe encodés, ex. %23 pour "#") comme paramètres du
-        # conteneur, et casserait le boot en prod.
+        # Pas de préfixe "resolve:" : il ferait traiter les % du DATABASE_URL (mots de passe encodés,
+        # ex. %23 pour "#") comme paramètres du conteneur, et casserait le boot en prod.
         url: '%env(DATABASE_URL)%'
 
         # IMPORTANT: You MUST configure your server version,
@@ -13,9 +12,8 @@ doctrine:
         # présence déclenchait un User Deprecated au boot (log prod 21/09).
         profiling_collect_backtrace: '%kernel.debug%'
 
-        # Tables sans entité Doctrine: sans ce filtre, migrations:diff proposerait
-        # leur suppression. La regex matche les tables À GARDER (négation des 9
-        # noms); retirer une table dès que son entité est créée.
+        # Tables sans entité Doctrine: sans ce filtre, migrations:diff proposerait leur suppression.
+        # La regex matche les tables À GARDER (négation des 9 noms); retirer une table dès que son entité est créée.
         schema_filter: '~^(?!invitation_projet$|notification$|etiquette$|tache_etiquette$|dependance_tache$|commentaire$|piece_jointe$|preference_notification$|historique_activite$)~'
     orm:
         auto_generate_proxy_classes: true

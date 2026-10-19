@@ -6,10 +6,8 @@ use App\Repository\ProjetRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Projet (table " projet " du schéma BDD).
- *
- * Relation possédée uniquement (colonne " id_createur ") : l'entité
- * Utilisateur n'est pas modifiée, il n'existe pas de relation inverse.
+ * Projet (table "projet"), relation possédée uniquement (colonne
+ * "id_createur"), pas de relation inverse sur Utilisateur.
  */
 #[ORM\Entity(repositoryClass: ProjetRepository::class)]
 #[ORM\Table(name: 'projet')]

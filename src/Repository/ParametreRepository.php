@@ -17,9 +17,8 @@ class ParametreRepository extends ServiceEntityRepository
     }
 
     /**
-     * Le réglage portant la clé, null si la table " parametre " n'en
-     * compte pas (la valeur effective retombe alors sur son défaut
-     * d'env/config).
+     * Le réglage portant la clé, null si absent de la table "parametre"
+     * (la valeur effective retombe alors sur son défaut d'env/config).
      */
     public function findByCle(?string $cle): ?Parametre
     {

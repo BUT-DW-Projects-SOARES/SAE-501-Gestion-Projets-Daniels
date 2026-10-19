@@ -203,9 +203,8 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Configuration (table clé/valeur " parametre "), même pattern que
-     * /admin/users; e-mail de test cantonné à l'admin connecté, mot de
-     * passe SMTP write-only, jamais ré-affiché.
+     * Configuration (table clé/valeur "parametre"), même pattern que /admin/users :
+     * e-mail de test cantonné à l'admin connecté, mot de passe SMTP write-only.
      */
     #[Route('/admin/config', name: 'app_admin_config')]
     public function config(Request $request, AdminConfigService $config): Response
@@ -217,8 +216,8 @@ final class AdminController extends AbstractController
         $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
 
         $forms = [
-            // E-mail unifié : les 6 réglages validés avant toute écriture ;
-            // mot de passe SMTP write-only, jamais pré-rempli.
+            // E-mail unifié : les 6 réglages validés avant toute écriture.
+            // Mot de passe SMTP write-only, jamais pré-rempli.
             'config_mail' => $factory
                 ->createNamedBuilder('config_mail', FormType::class, null, $options)
                 ->add('mail_from', TextType::class, ['data' => $config->effectiveMailFrom()])
