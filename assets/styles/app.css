@@ -126,6 +126,8 @@ header {
     }
 
     @media (max-width: 700px) {
+        padding: 10px 20px;
+
         .user-links {
             display: none;
         }
@@ -211,7 +213,7 @@ header {
     scrollbar-color: var(--bandeau-fond) transparent;
 
     @media (max-width: 420px) {
-        padding: 10px 0 10px 10px;
+        padding: 10px 20px;
     }
 }
 
@@ -222,7 +224,7 @@ header {
     background: var(--surface-plateau);
     transition: margin-left 0.35s ease;
 
-    @media (max-width: 400px) {
+    @media (max-width: 420px) {
         flex: 0 0 100%;
     }
 }
@@ -232,7 +234,7 @@ header {
        le menu ne se compresse jamais, le contenu principal */
     margin-left: -260px;
 
-    @media (max-width: 400px) {
+    @media (max-width: 420px) {
         margin-left: -100%;
     }
 }
@@ -327,8 +329,9 @@ footer {
 
     @media (max-width: 700px) {
         flex-direction: column;
-        gap: 12px;
-        padding: 20px;
+        font-size: 0.85rem;
+        gap: 4px;
+        padding: 12px;
     }
 }
 

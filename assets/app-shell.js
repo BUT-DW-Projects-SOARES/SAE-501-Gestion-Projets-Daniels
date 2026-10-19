@@ -14,6 +14,22 @@ document.addEventListener('turbo:load', () => {
 	const menuButton = document.querySelector('.menu-icon');
 	const sidebar = document.querySelector('.sidebar');
 
+	if (sidebar) {
+		// Sur écran étroit (≤ 420px), la sidebar est fermée par défaut ;
+		// le burger (et le passage large ↔ étroit) redéclarent l'état
+		// à chaque navigation Turbo, le <body> étant remplacé.
+		const applyDefaultState = () => {
+			const isCollapsed = window.matchMedia('(max-width: 420px)').matches;
+			appShell.classList.toggle('sidebar-collapsed', isCollapsed);
+			if (menuButton) {
+				menuButton.setAttribute('aria-expanded', String(!isCollapsed));
+			}
+			sidebar.setAttribute('aria-hidden', String(isCollapsed));
+		};
+		applyDefaultState();
+		window.matchMedia('(max-width: 420px)').addEventListener('change', applyDefaultState);
+	}
+
 	if (menuButton && appShell && sidebar && !menuButton.hasAttribute('data-sidebar-toggle-bound')) {
 		menuButton.setAttribute('data-sidebar-toggle-bound', '');
 		menuButton.addEventListener('click', () => {
