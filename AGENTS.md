@@ -12,6 +12,10 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 
 ## Where things are
 
+- Reference contract: 
+  - _bmad-output/specs/spec-gestion-projets-collaboratifs/SPEC.md (CAP-4)
+  - its companions : user-flows.md, permissions.md, personas.md,
+    stretch-features.md (to read in context)
 - Routes : `/` redirige vers `/home` (`app_root` → `app_home`), `/connexion` + `/inscription` + `/deconnexion` (`app_security_*`, form_login + formulaire Symfony), `/kanban` (`app_kanban`), `/sprints` + `/roadmap` (pages vides), `/admin` (`app_admin_index`, `ROLE_ADMIN`), `/sitemap` + `/mentions-legales` (`app_site_*`) ; 15 tables en `migrations/` commitées (socle/collaboration/bonus) — la connexion / l'inscription sont réelles (entité `Utilisateur`, tests `tests/Functional/SecurityTest.php`), le reste des pages app tourne sur des données d'écran.
 - Référence du modèle de données : dbdiagram.io (lien README) — caler entités et migrations dessus, ne pas inventer de schéma divergent.
 - Sécurité : provider entité (`Utilisateur`, identifiant `email`), form_login `/connexion` (champ `email`, token CSRF `authenticate`), déconnexion `/deconnexion` (token `logout`), inscription `/inscription` (formulaire Symfony, token `submit`, rôle `ROLE_MEMBRE` + connexion immédiate) ; `access_control` : `/admin` → `ROLE_ADMIN`, app (`/home`, `/kanban`, `/sprints`, `/roadmap`) → `IS_AUTHENTICATED_FULLY`, le reste public. Comptes de démo : créés par la migration `migrations/Version20260923120000` (insertion uniquement si l'e-mail est absent) ; `php bin/console app:seed-users` pour les recréer / mettre à jour sur une base existante (mot de passe documenté dans le README).
@@ -31,3 +35,7 @@ Application web de gestion de projets collaboratifs (sprints, kanban, tâches) �
 - Formulaires et Turbo utilisent le CSRF stateless : conserver les token ids `submit`/`authenticate`/`logout` (`config/packages/csrf.yaml`) à la création des formulaires.
 
 <!-- /bmad:context -->
+
+## Style des commentaires
+
+Convention groupe (2026-10-19) : dans les commentaires et docblocks du code, jamais de long tiret (« — ») ; phrases courtes, ponctuation simple (deux-points, virgule, parenthèses). Pas de mentions de specs (type « spec-admin-config ») dans les commentaires.
