@@ -221,6 +221,31 @@ final class ApiProjetTest extends WebTestCase
             'La date de fin prévue doit être postérieure à la date de début.',
             $this->corpsJson($reponse)['erreurs']['dateFinPrevue'],
         );
+
+        // Date formellement valide mais impossible (2026-02-30) : le contrôle
+        // aller-retour de dateOuNull la refuse avant la base de données.
+        $reponse = $this->apiRequest('POST', '/api/projets', [
+            'nom' => 'Projet Date Impossible '.$this->runId,
+            'dateDebut' => '2026-02-30',
+        ]);
+
+        $this->assertSame(422, $reponse->getStatusCode());
+        $this->assertContains('Date invalide.', $this->corpsJson($reponse)['erreurs']['dateDebut']);
+
+        // Année 0 : valide en PHP mais hors borne DATE de MariaDB (min
+        // 1000-01-01), refusée avant le 500 de la base.
+        $reponse = $this->apiRequest('POST', '/api/projets', [
+            'nom' => 'Projet Date Annee '.$this->runId,
+            'dateDebut' => '0000-01-01',
+        ]);
+
+        $this->assertSame(422, $reponse->getStatusCode());
+        $this->assertContains('Date invalide.', $this->corpsJson($reponse)['erreurs']['dateDebut']);
+
+        // Aucune ressource créée par les trois refus.
+        $this->assertSame(0, $this->entityManager()
+            ->createQuery('SELECT COUNT(p.id) FROM App\Entity\Projet p')
+            ->getSingleScalarResult());
     }
 
     public function testCreateWithNonHexColorReturns422(): void
@@ -356,6 +381,23 @@ final class ApiProjetTest extends WebTestCase
         $this->assertSame(403, $reponse->getStatusCode());
         $this->assertSame(['erreur' => 'Action non autorisée.'], $this->corpsJson($reponse));
         $this->assertNotNull($this->refind($projet));
+    }
+
+    public function testCreateWithEmptyObjectBodyReturns422(): void
+    {
+        $this->apiLogin($this->chef->getEmail(), self::PASSWORD);
+
+        // Objet JSON vide {} : corps valide (plus de 400), le nom absent
+        // renvoie une 422 par champ.
+        $this->client->request('POST', '/api/projets', [], [], ['CONTENT_TYPE' => 'application/json'], '{}');
+        $reponse = $this->client->getResponse();
+
+        $this->assertSame(422, $reponse->getStatusCode());
+        $this->assertContains('Saisissez le nom du projet.', $this->corpsJson($reponse)['erreurs']['nom']);
+
+        $this->assertSame(0, $this->entityManager()
+            ->createQuery('SELECT COUNT(p.id) FROM App\Entity\Projet p')
+            ->getSingleScalarResult());
     }
 
     public function testCreateWithNonJsonBodyReturns400(): void

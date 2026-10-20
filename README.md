@@ -286,7 +286,7 @@ curl -b cookies.txt -X POST -H "Content-Type: application/json" \
      http://localhost/api/taches
 # → 201 {"id": 1, "titre": "Ma tâche", "priorite": "normale", ...}
 
-# Mettre à jour une tâche (partiel : un champ absent conserve sa valeur, null l'efface)
+# Mettre à jour une tâche (partiel : un champ absent conserve sa valeur ; null efface description / dateEcheance / responsableId / sprintId, mais pas priorite / colonneId, obligatoires)
 curl -b cookies.txt -X PUT -H "Content-Type: application/json" \
      -d '{"titre":"Ma tâche (maj)"}' http://localhost/api/taches/1
 

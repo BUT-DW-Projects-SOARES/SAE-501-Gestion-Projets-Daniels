@@ -298,6 +298,62 @@ final class ApiTacheTest extends WebTestCase
         $this->assertSame(['erreur' => 'Tâche introuvable.'], $this->corpsJson($reponse));
     }
 
+    public function testPutByChefMovesColumnAndReassignsSprintAndResponsable(): void
+    {
+        [$projet, $colonneA, $colonneB, , $membre, $responsable] = $this->setupKanban('Projet Tache Put Rel '.$this->runId);
+        $sprintA = $this->createSprint($projet, 'Sprint Rel A '.$this->runId, new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-10-14'));
+        $sprintB = $this->createSprint($projet, 'Sprint Rel B '.$this->runId, new \DateTimeImmutable('2026-10-20'), new \DateTimeImmutable('2026-11-01'));
+        // La tâche démarre dans la colonne A, avec un sprint et un
+        // responsable : le PUT change les deux, plus la colonne.
+        $tache = $this->createTache($colonneA, 'Tache Put Rel '.$this->runId, $this->chef, $responsable);
+        $tache->setSprint($sprintA);
+        $this->entityManager()->flush();
+        $this->apiLogin($this->chef->getEmail(), self::PASSWORD);
+
+        $reponse = $this->apiRequest('PUT', '/api/taches/'.$tache->getId(), [
+            'colonneId' => $colonneB->getId(),
+            'sprintId' => $sprintB->getId(),
+            'responsableId' => $membre->getId(),
+        ]);
+
+        $this->assertSame(200, $reponse->getStatusCode());
+        $json = $this->corpsJson($reponse);
+        $this->assertSame($colonneB->getId(), $json['colonneId']);
+        // Changement de colonne sans position : fin de colonne cible
+        // (colonne vide, ordre 1).
+        $this->assertSame(1, $json['ordre']);
+        $this->assertSame($sprintB->getId(), $json['sprintId']);
+        $this->assertSame($membre->getId(), $json['responsableId']);
+    }
+
+    public function testPutClearsDateEcheanceResponsableAndSprintWithNull(): void
+    {
+        [$projet, $colonneA, , , , $responsable] = $this->setupKanban('Projet Tache Put Null '.$this->runId);
+        $sprint = $this->createSprint($projet, 'Sprint Put Null '.$this->runId, new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-10-14'));
+        $tache = $this->createTache($colonneA, 'Tache Put Null '.$this->runId, $this->chef, $responsable);
+        $tache->setSprint($sprint);
+        $tache->setDateEcheance(new \DateTimeImmutable('2026-11-30 09:30:00'));
+        $this->entityManager()->flush();
+        $this->apiLogin($this->chef->getEmail(), self::PASSWORD);
+
+        // Un null explicite efface les champs optionnels, les champs absents
+        // du corps (titre, priorite, colonne) conservent leur valeur.
+        $reponse = $this->apiRequest('PUT', '/api/taches/'.$tache->getId(), [
+            'dateEcheance' => null,
+            'responsableId' => null,
+            'sprintId' => null,
+        ]);
+
+        $this->assertSame(200, $reponse->getStatusCode());
+        $json = $this->corpsJson($reponse);
+        $this->assertNull($json['dateEcheance']);
+        $this->assertNull($json['responsableId']);
+        $this->assertNull($json['sprintId']);
+        $this->assertSame('Tache Put Null '.$this->runId, $json['titre']);
+        $this->assertSame('normale', $json['priorite']);
+        $this->assertSame($colonneA->getId(), $json['colonneId']);
+    }
+
     public function testDeleteByCreatorReturns200(): void
     {
         [$projet, $colonneA, , , $membre] = $this->setupKanban('Projet Tache Delete '.$this->runId);

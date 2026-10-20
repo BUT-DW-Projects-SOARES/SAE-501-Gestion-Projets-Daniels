@@ -53,9 +53,10 @@ abstract class ApiBaseController extends AbstractController
 
         $corps = json_decode($contenu, true);
 
-        // json_decode renvoie des scalaires pour "123" / "chaine", array_is_list
-        // exclut les tableaux JSON (un objet est attendu).
-        if (!is_array($corps) || array_is_list($corps)) {
+        // json_decode renvoie des scalaires pour "123" / "chaine" ; un corps
+        // tableau JSON (qui commence par "[") est refusé, un objet vide "{}"
+        // est attendu et passe vers la 422 par champ (pas un 400).
+        if (!is_array($corps) || str_starts_with($contenu, '[')) {
             return null;
         }
 
@@ -139,7 +140,9 @@ abstract class ApiBaseController extends AbstractController
             return null;
         }
 
-        if (!is_scalar($valeur) || !ctype_digit((string) $valeur) || (int) $valeur < 1) {
+        // is_bool d'abord : true passe is_scalar + ctype_digit("1") et
+        // serait écrit comme l'identifiant 1.
+        if (is_bool($valeur) || !is_scalar($valeur) || !ctype_digit((string) $valeur) || (int) $valeur < 1) {
             $erreurs[$champ][] = $message;
 
             return null;
@@ -183,8 +186,9 @@ abstract class ApiBaseController extends AbstractController
         $date = \DateTimeImmutable::createFromFormat($format, $normale);
 
         // Aller-retour : createFromFormat déborde au lieu d'erreur pour
-        // "2026-02-30" (28/29 jours), le format renvoyé révèle la fraude.
-        if (false === $date || $date->format($format) !== $normale) {
+        // "2026-02-30" (28/29 jours), le format renvoyé révèle la fraude ;
+        // l'année < 1000 est hors borne DATE de MariaDB (min 1000-01-01).
+        if (false === $date || $date->format($format) !== $normale || (int) $date->format('Y') < 1000) {
             $erreurs[$champ][] = 'Date invalide.';
 
             return null;

@@ -230,12 +230,29 @@ final class ApiSprintTest extends WebTestCase
         ]);
         $this->assertSame(422, $reponse->getStatusCode());
         $this->assertSame(["Saisissez l'identifiant du projet."], $this->corpsJson($reponse)['erreurs']['projetId']);
+
+        // projetId boolean : refusé (true serait écrit comme l'identifiant 1).
+        $reponse = $this->apiRequest('POST', '/api/sprints', [
+            'projetId' => true,
+            'nom' => 'Sprint Bool '.$this->runId,
+            'dateDebut' => '2026-11-02',
+            'dateFin' => '2026-11-13',
+        ]);
+        $this->assertSame(422, $reponse->getStatusCode());
+        $this->assertSame(["Saisissez l'identifiant du projet."], $this->corpsJson($reponse)['erreurs']['projetId']);
     }
 
     public function testPutByChefReturns200WithUpdatedSprint(): void
     {
-        [$projet] = $this->setupKanban('Projet Sprint Put '.$this->runId);
+        [$projet, $colonneA, $colonneB, $colonneC] = $this->setupKanban('Projet Sprint Put '.$this->runId);
         $sprint = $this->createSprint($projet, 'Sprint Put '.$this->runId, new \DateTimeImmutable('2026-10-01'), new \DateTimeImmutable('2026-10-14'));
+        // Une tâche par colonne, toutes rattachées au sprint : la progression
+        // de la réponse PUT doit les compter (même règle que le board web).
+        foreach ([$colonneA, $colonneB, $colonneC] as $i => $colonne) {
+            $tache = $this->createTache($colonne, 'Tache Progression '.$i.' '.$this->runId, $this->chef);
+            $tache->setSprint($sprint);
+        }
+        $this->entityManager()->flush();
         $this->apiLogin($this->chef->getEmail(), self::PASSWORD);
 
         $reponse = $this->apiRequest('PUT', '/api/sprints/'.$sprint->getId(), [
@@ -251,6 +268,7 @@ final class ApiSprintTest extends WebTestCase
         $this->assertSame('Objectif maj '.$this->runId, $json['objectif']);
         $this->assertSame('2026-10-02', $json['dateDebut']);
         $this->assertSame('2026-10-15', $json['dateFin']);
+        $this->assertSame(['terminees' => 1, 'enCours' => 1, 'aFaire' => 1], $json['progression']);
     }
 
     public function testPutByMemberReturns403AndUnknownSprintReturns404(): void
