@@ -2,14 +2,15 @@
 
 namespace App\Controller;
 
+use App\Entity\Colonne;
 use App\Entity\Projet;
+use App\Entity\Tache;
 use App\Entity\Utilisateur;
 use App\Repository\ColonneRepository;
 use App\Repository\MembreProjetRepository;
 use App\Repository\ProjetRepository;
 use App\Repository\SprintRepository;
 use App\Repository\TacheRepository;
-use App\Service\AdminDashboardService;
 use App\Service\ProjetService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,7 +79,7 @@ final class HomeController extends AbstractController
         MembreProjetRepository $membreProjetRepository,
         SprintRepository $sprintRepository,
     ): Response {
-        $colonneTerminees = AdminDashboardService::COLONNE_TERMINEES;
+        $typeTerminees = Colonne::TYPE_FIN;
         $taches = $tacheRepository->findProjet($projet->getId());
 
         // Regroupement des tâches par colonne (une requête, pas une par colonne).
@@ -97,7 +98,7 @@ final class HomeController extends AbstractController
 
         // Retards en heures, aucun plancher journalier (5h d'écart affiche 5h,
         // pas 0 j) : le tableau plafonne à 10, le total porte sur l'intégralité.
-        $retardsTous = $tacheRepository->findEnRetardProjet($projet->getId(), $colonneTerminees);
+        $retardsTous = $tacheRepository->findEnRetardProjet($projet->getId(), $typeTerminees);
         $retards = [];
         $totalRetardHeures = 0;
         $maintenant = new \DateTimeImmutable();
@@ -123,10 +124,10 @@ final class HomeController extends AbstractController
         $total = count($taches);
         $compteursTaches = [
             'total' => $total,
-            'aFaire' => $tacheRepository->countParColonneProjet($projet->getId(), AdminDashboardService::COLONNE_A_FAIRE),
-            'enCours' => $tacheRepository->countParColonneProjet($projet->getId(), AdminDashboardService::COLONNE_EN_COURS),
-            'terminees' => $tacheRepository->countParColonneProjet($projet->getId(), $colonneTerminees),
-            'enRetard' => $tacheRepository->countEnRetardProjet($projet->getId(), $colonneTerminees),
+            'aFaire' => $tacheRepository->countParColonneProjet($projet->getId(), Colonne::TYPE_A_FAIRE),
+            'enCours' => $tacheRepository->countParColonneProjet($projet->getId(), Colonne::TYPE_EN_COURS),
+            'terminees' => $tacheRepository->countParColonneProjet($projet->getId(), $typeTerminees),
+            'enRetard' => $tacheRepository->countEnRetardProjet($projet->getId(), $typeTerminees),
         ];
 
         // Board des sprints, lecture seule : entités (dates, objectif, nom) et
@@ -137,8 +138,15 @@ final class HomeController extends AbstractController
                 $tachesParSprint[$sprintTache->getId()][] = $tache;
             }
         }
+        // Meme tri que la page sprints: le drag-and-drop insere toujours en
+        // fin de sprint, l ordre du sprint est tache.ordre puis tache.id.
+        $comparateurOrdre = static fn (Tache $a, Tache $b): int => [$a->getOrdre(), $a->getId()] <=> [$b->getOrdre(), $b->getId()];
+        foreach ($tachesParSprint as &$tachesSprint) {
+            usort($tachesSprint, $comparateurOrdre);
+        }
+        unset($tachesSprint);
 
-        $lignesSprints = $sprintRepository->findProjet($projet->getId(), AdminDashboardService::COLONNE_TERMINEES, AdminDashboardService::COLONNE_EN_COURS);
+        $lignesSprints = $sprintRepository->findProjet($projet->getId(), Colonne::TYPE_FIN, Colonne::TYPE_EN_COURS);
 
         $sprints = [];
         foreach ($lignesSprints as $ligne) {

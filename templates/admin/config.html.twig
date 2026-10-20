@@ -61,7 +61,7 @@
                         {% for error in forms.config_mail.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-mail-save">Enregistrer</button>
+                        <button type="submit" class="btn btn-icone btn-primary admin-config-mail-save" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                     </form>
 
                     <hr>
@@ -72,7 +72,7 @@
                         {% for error in forms.config_mail_test.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-mail-test-btn">Envoyer un e-mail de test</button>
+                        <button type="submit" class="btn btn-icone btn-primary admin-config-mail-test-btn" title="Envoyer un e-mail de test" aria-label="Envoyer un e-mail de test"><i class="bi bi-envelope" aria-hidden="true"></i><span class="btn-label">Envoyer un e-mail de test</span></button>
                     </form>
                 </div>
             </div>
@@ -93,9 +93,8 @@
                             <label for="admin-config-default-role" class="form-label">Rôle par défaut des inscriptions</label>
                             <select class="form-select" id="admin-config-default-role" name="config_security[default_register_role]">
                                 <option value="ROLE_MEMBRE" {{ forms.config_security.default_register_role.vars.value == 'ROLE_MEMBRE' ? 'selected' : '' }}>Membre</option>
-                                <option value="ROLE_CHEF_PROJET" {{ forms.config_security.default_register_role.vars.value == 'ROLE_CHEF_PROJET' ? 'selected' : '' }}>Chef de projet</option>
                             </select>
-                            <div class="form-text">Membre ou chef de projet seulement: le rôle admin ne s'obtient pas à l'inscription.</div>
+                            <div class="form-text">Membre seulement: le chef est un rôle par projet, l'admin ne s'obtient pas à l'inscription.</div>
                         </div>
                         <div class="mb-3">
                             <label for="admin-config-validation-delai" class="form-label">Délai de validation du compte (jours)</label>
@@ -110,7 +109,7 @@
                         {% for error in forms.config_security.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-security-save">Enregistrer</button>
+                        <button type="submit" class="btn btn-icone btn-primary admin-config-security-save" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                     </form>
                     <p class="text-muted mt-3 mb-0">Ces réglages s'appliquent aux prochaines inscriptions et réinitialisations: aucun compte existant n'est modifié.</p>
                 </div>
@@ -131,7 +130,7 @@
                         {% for error in forms.config_general.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-general-save">Enregistrer</button>
+                        <button type="submit" class="btn btn-icone btn-primary admin-config-general-save" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                     </form>
                 </div>
             </div>
@@ -166,7 +165,7 @@
                         {% for error in forms.config_appearance.vars.errors %}
                             <div class="alert alert-danger py-1 admin-config-form-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
-                        <button type="submit" class="btn btn-primary admin-config-theme-save">Enregistrer</button>
+                        <button type="submit" class="btn btn-icone btn-primary admin-config-theme-save" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                     </form>
                 </div>
             </div>

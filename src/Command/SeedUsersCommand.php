@@ -18,7 +18,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  */
 #[AsCommand(
     name: 'app:seed-users',
-    description: 'Crée ou met à jour les comptes de démo (chef de projet, membre, admin)',
+    description: 'Crée ou met à jour les comptes de démo (membre, admin)',
 )]
 final class SeedUsersCommand extends Command
 {
@@ -36,7 +36,7 @@ final class SeedUsersCommand extends Command
 
         $password = 'demo1234';
         $accounts = [
-            ['email' => 'florian.seitz@sae501.fr', 'prenom' => 'Florian', 'nom' => 'SEITZ', 'roles' => [Utilisateur::ROLE_CHEF_PROJET]],
+            ['email' => 'florian.seitz@sae501.fr', 'prenom' => 'Florian', 'nom' => 'SEITZ', 'roles' => [Utilisateur::ROLE_MEMBRE]],
             ['email' => 'daniels.soares@sae501.fr', 'prenom' => 'Daniels', 'nom' => 'SOARES', 'roles' => [Utilisateur::ROLE_MEMBRE]],
             ['email' => 'admin@sae501.fr', 'prenom' => 'Admin', 'nom' => 'Groupe 1', 'roles' => [Utilisateur::ROLE_ADMIN]],
         ];

@@ -54,8 +54,9 @@ final class KanbanTest extends WebTestCase
         // Le bouton + de la colonne ouvre la modale de création de la tâche.
         $this->assertSame(1, $crawler->filter('.kb-column .col-add[data-bs-target="#modal-colonne-'.$premiere->getId().'-tache"]')->count());
         $this->assertSelectorTextContains('#modal-colonne-'.$premiere->getId().'-tache .modal-title', 'Nouvelle tâche dans A faire');
-        // Le sélecteur de colonne est présélectionné sur la colonne de la modale.
-        $this->assertSame((string) $premiere->getId(), $crawler->filter('#tache-creer-colonne-'.$premiere->getId().'-colonne')->attr('value'));
+        // Le sélecteur de colonne est présélectionné sur la colonne de la
+        // modale (select : l'option selected porte la valeur).
+        $this->assertSame((string) $premiere->getId(), $crawler->filter('#tache-creer-colonne-'.$premiere->getId().'-colonne option[selected]')->attr('value'));
 
         $valeurs = $crawler->filter('#tache-creer-colonne-'.$premiere->getId())->form()->getPhpValues();
         $valeurs['tache_creer_colonne_'.$premiere->getId()]['titre'] = 'Tache Create '.$this->runId;
@@ -200,8 +201,10 @@ final class KanbanTest extends WebTestCase
     }
 
     /**
-     * TACHE_EDIT_ETRANGER : un membre du projet, ni chef ni responsable, POST
-     * l'édition d'une tâche, refusé 403, rien ne change.
+     * TACHE_EDIT_ETRANGER : un membre du projet, ni chef ni responsable, ne
+     * peut pas éditer une tâche : le formulaire soumis est traité en mode
+     * déplacé, les champs d'édition forgés sont ignorés, jeton invalide :
+     * 422, rien ne change.
      */
     public function testForeignMemberCannotEditATask(): void
     {
@@ -222,15 +225,374 @@ final class KanbanTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
         $this->assertResponseIsSuccessful();
-        // Aucun bouton d'action sur cette tâche.
+        // Pas de bouton d'édition sur cette tâche, le bouton Déplacer est là
+        // (modale réduite) et pas de bouton Supprimer.
         $this->assertSame(0, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-modifier-btn')->count());
+        $this->assertSame(1, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-deplacer-btn')->count());
         $this->assertSame(0, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-delete-btn')->count());
 
         $this->client->request('POST', '/home/kanban/projet-'.$id, [
             'tache_'.$tacheId.'_modifier' => ['titre' => 'Tache Pirate '.$this->runId, 'description' => '', 'priorite' => 'basse', 'dateEcheance' => '', 'responsable' => '', 'sprint' => '', '_csrf_token' => 'jeton-arbitraire'],
         ]);
-        $this->assertResponseStatusCodeSame(403);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('.flash-message', 'Requête invalide.');
         $this->assertSame('Tache Etranger '.$this->runId, $this->refind($tache)->getTitre());
+    }
+
+    /**
+     * CLAVIER_TACHE_REDUITE : un membre sans droit d'édition déplace une
+     * tâche depuis la modale Déplacer (colonne + position). Les champs
+     * d'édition soumis sont ignorés, PRG + flash, persisté après F5.
+     */
+    public function testMemberMovesATaskThroughTheReducedModal(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Reduite '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $responsable = $this->createUser('Resp', 'KanbanRed'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($responsable, $projet, 'membre');
+        $membre = $this->createUser('Membre', 'KanbanRed'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $a = $this->createColonne($projet, 'A faire', 1);
+        $b = $this->createColonne($projet, 'En cours', 2);
+        $tache = $this->createTache($a, 'Tache Reduite '.$this->runId, $responsable, $responsable);
+        $this->createTache($b, 'B1 '.$this->runId, $this->chef);
+        $b2 = $this->createTache($b, 'B2 '.$this->runId, $this->chef);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        // Bouton Déplacer seul, pas d'édition ni de suppression.
+        $this->assertSame(0, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-modifier-btn')->count());
+        $this->assertSame(1, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-deplacer-btn')->count());
+        $this->assertSame(0, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-delete-btn')->count());
+
+        // La modale réduite ne porte que colonne + position.
+        $valeurs = $crawler->filter('#tache-'.$tacheId.'-modifier')->form()->getPhpValues();
+        $this->assertArrayNotHasKey('titre', $valeurs['tache_'.$tacheId.'_modifier']);
+        $this->assertArrayNotHasKey('priorite', $valeurs['tache_'.$tacheId.'_modifier']);
+        $valeurs['tache_'.$tacheId.'_modifier']['colonne'] = (string) $b->getId();
+        $valeurs['tache_'.$tacheId.'_modifier']['position'] = 'avant:'.$b2->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        // Déplacement avant B2 (donc derrière B1), réindexation 1..3, champs
+        // d'édition ignorés.
+        $this->assertSame(
+            ['B1 '.$this->runId, 'Tache Reduite '.$this->runId, 'B2 '.$this->runId],
+            $this->titresColonne($b)
+        );
+        $this->assertSame('Tache Reduite '.$this->runId, $this->refind($tache)->getTitre());
+        $this->assertSame(0, $this->entityManager()->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t WHERE t.colonne = :colonne')->setParameter('colonne', $a)->getSingleScalarResult());
+
+        // F5 : flash de succès, carte dans la colonne cible (ordre persisté).
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertSelectorTextContains('.flash-message', 'Tâche déplacée.');
+        $noms = [];
+        $this->kanbanColumn($crawler, 'En cours')->filter('.col-card h3')->each(function ($n) use (&$noms): void {
+            $noms[] = trim($n->text());
+        });
+        $this->assertSame(['B1 '.$this->runId, 'Tache Reduite '.$this->runId, 'B2 '.$this->runId], $noms);
+    }
+
+    /**
+     * CLAVIER_TACHE_CREER_POSITION : création d'une tâche avant une carte
+     * existante via la modale (sélecteur Avant la tâche), réindexation,
+     * persisté après F5.
+     */
+    public function testMemberCreatesATaskBeforeAnExistingTask(): void
+    {
+        $projet = $this->createProjet('Projet Kanban PosCreate '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'KanbanPosC'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $a = $this->createColonne($projet, 'A faire', 1);
+        $this->createTache($a, 'T1 '.$this->runId, $this->chef);
+        $t2 = $this->createTache($a, 'T2 '.$this->runId, $this->chef);
+        $id = $projet->getId();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#tache-creer-colonne-'.$a->getId())->form()->getPhpValues();
+        $valeurs['tache_creer_colonne_'.$a->getId()]['titre'] = 'T Nouvelle '.$this->runId;
+        $valeurs['tache_creer_colonne_'.$a->getId()]['position'] = 'avant:'.$t2->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        // Nouvelle carte entre T1 et T2, colonne réindexée 1..3.
+        $this->assertSame(['T1 '.$this->runId, 'T Nouvelle '.$this->runId, 'T2 '.$this->runId], $this->titresColonne($a));
+
+        // F5 : flash de succès, ordre des cartes suivi par la base.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertSelectorTextContains('.flash-message', 'La tâche T Nouvelle '.$this->runId.' a été créée.');
+        $noms = [];
+        $this->kanbanColumn($crawler, 'A faire')->filter('.col-card h3')->each(function ($n) use (&$noms): void {
+            $noms[] = trim($n->text());
+        });
+        $this->assertSame(['T1 '.$this->runId, 'T Nouvelle '.$this->runId, 'T2 '.$this->runId], $noms);
+    }
+
+    /**
+     * CLAVIER_TACHE_CREER_POSITION_INVALIDE : position forgée sur une carte
+     * d'une autre colonne (ou une carte inexistante), 422, rien n'est
+     * créé.
+     */
+    public function testTaskCreationWithAForgedPositionIsRefusedWith422(): void
+    {
+        $projet = $this->createProjet('Projet Kanban PosInv '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $a = $this->createColonne($projet, 'A faire', 1);
+        $b = $this->createColonne($projet, 'En cours', 2);
+        $tB = $this->createTache($b, 'TB '.$this->runId, $this->chef);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#tache-creer-colonne-'.$a->getId())->form()->getPhpValues();
+        $valeurs['tache_creer_colonne_'.$a->getId()]['titre'] = 'T Forgee '.$this->runId;
+        // Carte de la colonne B : hors de la colonne cible.
+        $valeurs['tache_creer_colonne_'.$a->getId()]['position'] = 'avant:'.$tB->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseStatusCodeSame(422);
+        // L'erreur de position est rendue dans la modale (re-rendu), pas en
+        // toast.
+        $this->assertStringContainsString('Position invalide.', (string) $this->client->getResponse()->getContent());
+        $this->assertNull($this->tacheParTitre('T Forgee '.$this->runId));
+
+        // Carte inexistante : aussi refusé en 422.
+        $valeurs2 = $crawler->filter('#tache-creer-colonne-'.$a->getId())->form()->getPhpValues();
+        $valeurs2['tache_creer_colonne_'.$a->getId()]['titre'] = 'T Forgee '.$this->runId;
+        $valeurs2['tache_creer_colonne_'.$a->getId()]['position'] = 'avant:999999';
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs2);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Position invalide.', (string) $this->client->getResponse()->getContent());
+        // Seule TB subsiste : la tâche forgée n'a pas été créée.
+        $this->assertSame(1, $this->tacheCount($id));
+    }
+
+    /**
+     * CLAVIER_COLONNE_CREER_POSITION : création d'une colonne en tête du
+     * tableau via la modale (sélecteur Position), réindexation, persisté
+     * après F5.
+     */
+    public function testChefCreatesAColumnAtTheBeginningOfTheBoard(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColPos '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A '.$this->runId, 1);
+        $this->createColonne($projet, 'B '.$this->runId, 2);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'C '.$this->runId;
+        $valeurs['colonne_creer']['position'] = 'debut';
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $this->assertSame([
+            'C '.$this->runId => 1,
+            'A '.$this->runId => 2,
+            'B '.$this->runId => 3,
+        ], $this->ordresColonnes($id));
+
+        // F5 : deux flashes rendus dans la page, têtes du board réordonnées.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Colonne déplacée.', $contenu);
+        $this->assertStringContainsString('La colonne C '.$this->runId.' a été créée.', $contenu);
+        $this->assertSame(['C '.$this->runId, 'A '.$this->runId, 'B '.$this->runId], $this->ordreColonnesBoard($crawler));
+    }
+
+    /**
+     * CLAVIER_COLONNE_CREER_POSITION : les choix "Après : X" et "Avant : X"
+     * insèrent la colonne entre les existantes (milieu, fin), un id falsifié
+     * est refusé (Position invalide.), la colonne n'est pas créée.
+     */
+    public function testChefCreatesAColumnBetweenColumns(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColPosInt '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A '.$this->runId, 1);
+        $b = $this->createColonne($projet, 'B '.$this->runId, 2);
+        $c = $this->createColonne($projet, 'C '.$this->runId, 3);
+        $id = $projet->getId();
+
+        // "Après : B" = insérer avant C (milieu), réindexation.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'D '.$this->runId;
+        $valeurs['colonne_creer']['position'] = 'apres:'.$b->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $this->assertSame([
+            'A '.$this->runId => 1,
+            'B '.$this->runId => 2,
+            'D '.$this->runId => 3,
+            'C '.$this->runId => 4,
+        ], $this->ordresColonnes($id));
+
+        // F5 : deux flashes dans la page, têtes du board réordonnées.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Colonne déplacée.', $contenu);
+        $this->assertStringContainsString('La colonne D '.$this->runId.' a été créée.', $contenu);
+        $this->assertSame(['A '.$this->runId, 'B '.$this->runId, 'D '.$this->runId, 'C '.$this->runId], $this->ordreColonnesBoard($crawler));
+
+        // "Avant : C" = même emplacement, insérer avant C.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'E '.$this->runId;
+        $valeurs['colonne_creer']['position'] = 'avant:'.$c->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $this->assertSame([
+            'A '.$this->runId => 1,
+            'B '.$this->runId => 2,
+            'D '.$this->runId => 3,
+            'E '.$this->runId => 4,
+            'C '.$this->runId => 5,
+        ], $this->ordresColonnes($id));
+
+        // "Après : C" (dernière colonne) = ajout en fin de tableau.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'F '.$this->runId;
+        $valeurs['colonne_creer']['position'] = 'apres:'.$c->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $this->assertSame([
+            'A '.$this->runId => 1,
+            'B '.$this->runId => 2,
+            'D '.$this->runId => 3,
+            'E '.$this->runId => 4,
+            'C '.$this->runId => 5,
+            'F '.$this->runId => 6,
+        ], $this->ordresColonnes($id));
+
+        // Id falsifié : la page est re-rendue avec l'erreur sur le champ
+        // Position, la colonne n'est pas créée.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'G '.$this->runId;
+        $valeurs['colonne_creer']['position'] = 'apres:999999';
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseStatusCodeSame(422);
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Position invalide.', $contenu);
+        $this->assertStringNotContainsString('La colonne G '.$this->runId.' a été créée.', $contenu);
+        $this->assertSame(6, count($this->ordresColonnes($id)));
+    }
+
+    /**
+     * CLAVIER_COLONNE_MODIFIER_POSITION : déplacement d'une colonne depuis
+     * la modale d'édition (sélecteur Position), PRG + flash, persisté après
+     * F5.
+     */
+    public function testChefMovesAColumnThroughTheEditModal(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColMod '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A '.$this->runId, 1);
+        $b = $this->createColonne($projet, 'B '.$this->runId, 2);
+        $this->createColonne($projet, 'C '.$this->runId, 3);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-'.$b->getId().'-modifier')->form()->getPhpValues();
+        $valeurs['colonne_'.$b->getId().'_modifier']['nom'] = 'B2 '.$this->runId;
+        $valeurs['colonne_'.$b->getId().'_modifier']['position'] = 'debut';
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $this->assertSame([
+            'B2 '.$this->runId => 1,
+            'A '.$this->runId => 2,
+            'C '.$this->runId => 3,
+        ], $this->ordresColonnes($id));
+
+        // F5 : renommage + déplacement persistés, deux flashes dans la page.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Colonne déplacée.', $contenu);
+        $this->assertStringContainsString('La colonne B '.$this->runId.' a été modifiée.', $contenu);
+        $this->assertSame(['B2 '.$this->runId, 'A '.$this->runId, 'C '.$this->runId], $this->ordreColonnesBoard($crawler));
+    }
+
+    /**
+     * CLAVIER_TACHE_MODIFIER_POSITION : le responsable édite sa tâche et la
+     * déplace avant une carte d'une autre colonne en une seule soumission
+     * (modale pleine), deux flashes, persisté après F5.
+     */
+    public function testResponsibleMovesATaskThroughTheFullModalWithPosition(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ModPos '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'KanbanMP'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $a = $this->createColonne($projet, 'A faire', 1);
+        $b = $this->createColonne($projet, 'En cours', 2);
+        $tache = $this->createTache($a, 'Tache ModPos '.$this->runId, $membre, $membre);
+        $this->createTache($b, 'B1 '.$this->runId, $this->chef);
+        $b2 = $this->createTache($b, 'B2 '.$this->runId, $this->chef);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(1, $crawler->filter('#tache-ligne-'.$tacheId.' button.tache-modifier-btn')->count());
+        $valeurs = $crawler->filter('#tache-'.$tacheId.'-modifier')->form()->getPhpValues();
+        $valeurs['tache_'.$tacheId.'_modifier']['titre'] = 'Tache ModPos Editee '.$this->runId;
+        $valeurs['tache_'.$tacheId.'_modifier']['colonne'] = (string) $b->getId();
+        $valeurs['tache_'.$tacheId.'_modifier']['position'] = 'avant:'.$b2->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        // Edition + déplacement en un seul passage, colonne B réindexée
+        // (avant B2, donc derrière B1).
+        $this->assertSame('Tache ModPos Editee '.$this->runId, $this->refind($tache)->getTitre());
+        $this->assertSame(['B1 '.$this->runId, 'Tache ModPos Editee '.$this->runId, 'B2 '.$this->runId], $this->titresColonne($b));
+
+        // F5 : les deux flashes dans la page, carte déplacée avec le nouveau
+        // titre.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('La tâche Tache ModPos '.$this->runId.' a été modifiée.', $contenu);
+        $this->assertStringContainsString('Tâche déplacée.', $contenu);
+        $noms = [];
+        $this->kanbanColumn($crawler, 'En cours')->filter('.col-card h3')->each(function ($n) use (&$noms): void {
+            $noms[] = trim($n->text());
+        });
+        $this->assertSame(['B1 '.$this->runId, 'Tache ModPos Editee '.$this->runId, 'B2 '.$this->runId], $noms);
     }
 
     /**
@@ -552,9 +914,9 @@ final class KanbanTest extends WebTestCase
     }
 
     /**
-     * TOAST_ERROR_403 : un membre POST l'édition d'une tâche qu'il ne peut
-     * pas modifier, refusé 403, le toast d'erreur est dans le re-rendu de la
-     * page kanban.
+     * TOAST_ERROR_422 : un membre POST l'édition d'une tâche qu'il ne peut
+     * pas modifier : les champs d'édition sont ignorés (formulaire réduit),
+     * jeton invalide, le toast est dans le re-rendu, rien ne change.
      */
     public function testMemberCannotEditAForeignTask(): void
     {
@@ -577,8 +939,8 @@ final class KanbanTest extends WebTestCase
         $this->client->request('POST', '/home/kanban/projet-'.$id, [
             'tache_'.$tacheId.'_modifier' => ['titre' => 'HACK '.$this->runId, 'description' => '', 'priorite' => 'normale', 'dateEcheance' => '', 'responsable' => '', 'sprint' => '', '_csrf_token' => 'jeton-arbitraire'],
         ]);
-        $this->assertResponseStatusCodeSame(403);
-        $this->assertStringContainsString('Action non autorisée.', (string) $this->client->getResponse()->getContent());
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('.flash-message', 'Requête invalide.');
         $this->assertSame('Tache Chef '.$this->runId, $this->tacheParTitre('Tache Chef '.$this->runId)->getTitre());
     }
 
@@ -828,7 +1190,834 @@ final class KanbanTest extends WebTestCase
         $this->assertSame(0, $this->colonneCount($id));
     }
 
+    /**
+     * DND_AUTRE_COLONNE_FIN : glisser une carte en fin d'une autre colonne
+     * (POST deplacement), 204, colonne et ordre persistés, compteurs à jour.
+     */
+    public function testMovingACardToTheEndOfAnotherColumnPersistsTheMove(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Dnd '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'Kanban'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $source = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $cible = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $tache = $this->createTache($source, 'Tache Dnd '.$this->runId, $this->chef, null, 1);
+        $autree = $this->createTache($cible, 'Tache Cible '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $jeton = $crawler->filter('.kanban-board')->attr('data-csrf-token');
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $cible->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        // Persistance : la tâche est dans la cible, en fin de colonne.
+        $tache = $this->refind($tache);
+        $this->assertSame($cible->getId(), $tache->getColonne()->getId());
+        $this->assertSame(2, $tache->getOrdre());
+        $this->assertSame(1, $this->refind($autree)->getOrdre());
+
+        // Les col-count des deux colonnes sont à jour au re-rendu.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertSame('0', $this->kanbanColumn($crawler, 'A faire')->filter('.col-count')->text());
+        $this->assertSame('2', $this->kanbanColumn($crawler, 'En cours')->filter('.col-count')->text());
+    }
+
+    /**
+     * DND_POSITION : dépose entre deux cartes de la colonne cible, insertion
+     * à la position déposée, ordre réindexé dans les deux colonnes.
+     */
+    public function testMovingACardToAPositionInsideTheTargetColumnReindexesBothColumns(): void
+    {
+        $projet = $this->createProjet('Projet Kanban DndPos '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $source = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $cible = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $depsee = $this->createTache($source, 'Tache Depot '.$this->runId, $this->chef, null, 1);
+        $avant = $this->createTache($source, 'Tache Source 2 '.$this->runId, $this->chef, null, 2);
+        $premiere = $this->createTache($cible, 'Tache Cible 1 '.$this->runId, $this->chef, null, 1);
+        $deuxieme = $this->createTache($cible, 'Tache Cible 2 '.$this->runId, $this->chef, null, 2);
+        $id = $projet->getId();
+        $idDepsee = $depsee->getId();
+
+        // Insertion avant la carte 2 de la cible : 1, (depos), 3 dans la cible,
+        // 1 dans la source (la tâche 2 remonte).
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idDepsee.'/deplacer', [
+            'tache_'.$idDepsee.'_deplacer' => ['colonne' => (string) $cible->getId(), 'position' => (string) $deuxieme->getId(), '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $parId = [];
+        foreach (['depsee' => $depsee, 'avant' => $avant, 'premiere' => $premiere, 'deuxieme' => $deuxieme] as $cle => $tache) {
+            $parId[$cle] = $this->refind($tache);
+        }
+        $this->assertSame($cible->getId(), $parId['depsee']->getColonne()->getId());
+        $this->assertSame(2, $parId['depsee']->getOrdre());
+        $this->assertSame(1, $parId['premiere']->getOrdre());
+        $this->assertSame(3, $parId['deuxieme']->getOrdre());
+        $this->assertSame($source->getId(), $parId['avant']->getColonne()->getId());
+        $this->assertSame(1, $parId['avant']->getOrdre());
+    }
+
+    /**
+     * DND_MEME_COLONNE : réordonnancement dans la même colonne, ordre
+     * recalculé 1..n, colonne inchangée.
+     */
+    public function testReorderingACardWithinItsOwnColumn(): void
+    {
+        $projet = $this->createProjet('Projet Kanban DndMeme '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $premiere = $this->createTache($colonne, 'Tache Meme 1 '.$this->runId, $this->chef, null, 1);
+        $seconde = $this->createTache($colonne, 'Tache Meme 2 '.$this->runId, $this->chef, null, 2);
+        $id = $projet->getId();
+        $idSeconde = $seconde->getId();
+
+        // La carte 2 est déposée avant la carte 1.
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idSeconde.'/deplacer', [
+            'tache_'.$idSeconde.'_deplacer' => ['colonne' => (string) $colonne->getId(), 'position' => (string) $premiere->getId(), '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $seconde = $this->refind($seconde);
+        $premiere = $this->refind($premiere);
+        $this->assertSame($colonne->getId(), $seconde->getColonne()->getId());
+        $this->assertSame(1, $seconde->getOrdre());
+        $this->assertSame(2, $premiere->getOrdre());
+    }
+
+    /**
+     * DND_COLONNE_ABSENT : cible supprimée entre le rendu et le drop, 404,
+     * rien n'est modifié.
+     */
+    public function testMoveToAMissingColumnIs404AndChangesNothing(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Dnd404 '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $tache = $this->createTache($colonne, 'Tache Absente '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => '999999', 'position' => 'fin', '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(404);
+        $this->assertStringContainsString('Cette colonne n\'existe plus.', (string) $this->client->getResponse()->getContent());
+
+        $tache = $this->refind($tache);
+        $this->assertSame($colonne->getId(), $tache->getColonne()->getId());
+        $this->assertSame(1, $tache->getOrdre());
+    }
+
+    /**
+     * DND_AUTRE_PROJET : colonne cible d'un autre projet, 422, rien n'est
+     * modifié.
+     */
+    public function testMoveToAColumnOfAnotherProjectIs422AndChangesNothing(): void
+    {
+        $projetA = $this->createProjet('Projet Kanban DndA '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projetA, 'chef_projet');
+        $projetB = $this->createProjet('Projet Kanban DndB '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projetB, 'chef_projet');
+        $colonneA = $this->createColonne($projetA, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $colonneB = $this->createColonne($projetB, 'En cours', 1, null, null, Colonne::TYPE_EN_COURS);
+        $tache = $this->createTache($colonneA, 'Tache Etrangere '.$this->runId, $this->chef, null, 1);
+        $idA = $projetA->getId();
+        $tacheId = $tache->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$idA.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $colonneB->getId(), 'position' => 'fin', '_csrf_token' => $this->jetonBoard($idA)],
+        ]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Colonne invalide.', (string) $this->client->getResponse()->getContent());
+
+        $tache = $this->refind($tache);
+        $this->assertSame($colonneA->getId(), $tache->getColonne()->getId());
+        $this->assertSame(1, $tache->getOrdre());
+    }
+
+    /**
+     * DND_403 : un non-membre non-admin POST un déplacement, 403 avec le
+     * message du toast, rien n'est modifié.
+     */
+    public function testNonMemberMoveIsRefusedWith403(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Dnd403 '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $cible = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $tache = $this->createTache($colonne, 'Tache Chef Dnd '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $bob = $this->createUser('Bob', 'Kanban'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->logout();
+        $this->login($bob->getEmail(), self::PASSWORD);
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $cible->getId(), 'position' => 'fin', '_csrf_token' => 'jeton-arbitraire'],
+        ]);
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertStringContainsString('Action non autorisée.', (string) $this->client->getResponse()->getContent());
+
+        $tache = $this->refind($tache);
+        $this->assertSame($colonne->getId(), $tache->getColonne()->getId());
+    }
+
+    /**
+     * DND_ARCHIVE : projet archivé, déplacement en 404, rien n'est modifié.
+     */
+    public function testMoveOnAnArchivedProjectIs404(): void
+    {
+        $projet = $this->createProjet('Projet Kanban DndArch '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $cible = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $tache = $this->createTache($colonne, 'Tache Archive '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+        $jeton = $this->jetonBoard($id);
+
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
+        $this->client->submit($crawler->filter('#projet-'.$id.'-archive')->form());
+        $this->assertResponseRedirects('/home/gestion-projets');
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $cible->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ]);
+        $this->assertResponseStatusCodeSame(404);
+        $this->assertStringContainsString('Projet archivé.', (string) $this->client->getResponse()->getContent());
+
+        $tache = $this->refind($tache);
+        $this->assertSame($colonne->getId(), $tache->getColonne()->getId());
+    }
+
+    /**
+     * DND_CSRF : jeton falsifié, 422 "Requête invalide.", rien n'est modifié
+     * (le rollback de la carte est côté JS).
+     */
+    public function testMoveWithInvalidCsrfTokenIs422AndChangesNothing(): void
+    {
+        $projet = $this->createProjet('Projet Kanban DndCsr '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $cible = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $tache = $this->createTache($colonne, 'Tache Forge Dnd '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $cible->getId(), 'position' => 'fin', '_csrf_token' => 'jeton-arbitraire'],
+        ]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Requête invalide.', (string) $this->client->getResponse()->getContent());
+
+        $tache = $this->refind($tache);
+        $this->assertSame($colonne->getId(), $tache->getColonne()->getId());
+        $this->assertSame(1, $tache->getOrdre());
+    }
+
+    /**
+     * DND_REPETE : plusieurs déplacements consécutifs depuis le même rendu
+     * de page (tâches puis colonne), chacun avec son jeton double-soumis
+     * (champ + en-tete), tous en 204, état final persisté.
+     */
+    public function testConsecutiveMovesFromOneRenderAllPassWithDoubleSubmitTokens(): void
+    {
+        $projet = $this->createProjet('Projet Kanban DndRep '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $a = $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $tacheA = $this->createTache($a, 'Tache Rep '.$this->runId, $this->chef, null, 1);
+        $tacheB = $this->createTache($b, 'Tache Rep B '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $idTacheA = $tacheA->getId();
+
+        // Un seul rendu de page: les 3 POST suivants partent du meme DOM.
+        $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+
+        // 3 déplacements de tâche a l'envers, un jeton double-soumis par POST
+        // (meme valeur dans le champ et dans l'en-tete).
+        $jeton = $this->jetonDoubleSoumis();
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idTacheA.'/deplacer', [
+            'tache_'.$idTacheA.'_deplacer' => ['colonne' => (string) $b->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ], [], ['HTTP_CSRF_TOKEN' => $jeton]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $jeton = $this->jetonDoubleSoumis();
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idTacheA.'/deplacer', [
+            'tache_'.$idTacheA.'_deplacer' => ['colonne' => (string) $a->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ], [], ['HTTP_CSRF_TOKEN' => $jeton]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $jeton = $this->jetonDoubleSoumis();
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idTacheA.'/deplacer', [
+            'tache_'.$idTacheA.'_deplacer' => ['colonne' => (string) $b->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ], [], ['HTTP_CSRF_TOKEN' => $jeton]);
+        $this->assertResponseStatusCodeSame(204);
+
+        // Une colonne aussi, depuis le meme rendu: derniere en premiere.
+        $jeton = $this->jetonDoubleSoumis();
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$b->getId().'/deplacer', [
+            'colonne_'.$b->getId().'_deplacer' => ['position' => (string) $a->getId(), '_csrf_token' => $jeton],
+        ], [], ['HTTP_CSRF_TOKEN' => $jeton]);
+        $this->assertResponseStatusCodeSame(204);
+
+        // État final persisté: la tâche est en B (fin), l'ordre des colonnes
+        // est B, A.
+        $tacheA = $this->refind($tacheA);
+        $this->assertSame($b->getId(), $tacheA->getColonne()->getId());
+        $this->assertSame(2, $tacheA->getOrdre());
+        $this->assertSame(1, $this->refind($tacheB)->getOrdre());
+        $this->assertSame([
+            'B cours' => 1,
+            'A froid' => 2,
+        ], $this->ordresColonnes($id));
+    }
+
+    /**
+     * DND_CONTRAT : apres une soumission de formulaire style Turbo (jeton
+     * aleatoire + en-tete), le contrat legacy du board (champ = nom du
+     * cookie, sans en-tete) est refuse en 422 (etat de session "double-submit
+     * deja utilise"); le contrat double-soumis lui passe en 204.
+     */
+    public function testRenderedTokenMoveFailsAfterTurboFormSubmitButDoubleSubmitPasses(): void
+    {
+        $projet = $this->createProjet('Projet Kanban DndCtr '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $a = $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $tache = $this->createTache($a, 'Tache Ctr '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $idTache = $tache->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $jetonRendu = (string) $crawler->filter('.kanban-board')->attr('data-csrf-token');
+
+        // Soumission style Turbo: valeur aleatoire 24 caracteres + en-tete.
+        $jetonTurbo = $this->jetonDoubleSoumis();
+        $this->client->request('POST', '/home/kanban/projet-'.$id, [
+            'colonne_creer' => ['nom' => 'C turbo', 'type' => Colonne::TYPE_LIBRE, '_csrf_token' => $jetonTurbo],
+        ], [], ['HTTP_CSRF_TOKEN' => $jetonTurbo]);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        // Contrat legacy (champ = jeton rendu, sans en-tete): 422 "Requête
+        // invalide.", rien n'est modifié.
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idTache.'/deplacer', [
+            'tache_'.$idTache.'_deplacer' => ['colonne' => (string) $b->getId(), 'position' => 'fin', '_csrf_token' => $jetonRendu],
+        ]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Requête invalide.', (string) $this->client->getResponse()->getContent());
+
+        // Contrat double-soumis: 204, déplacement persisté.
+        $jeton = $this->jetonDoubleSoumis();
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$idTache.'/deplacer', [
+            'tache_'.$idTache.'_deplacer' => ['colonne' => (string) $b->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ], [], ['HTTP_CSRF_TOKEN' => $jeton]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $tache = $this->refind($tache);
+        $this->assertSame($b->getId(), $tache->getColonne()->getId());
+        $this->assertSame(1, $tache->getOrdre());
+    }
+
+    /**
+     * COLDND_MILIEU : glisser la colonne 4 avant la colonne 2, 204, ordre du
+     * projet réindexé 1..n, persisté après F5 (ordre des têtes au re-rendu).
+     */
+    public function testMovingAColumnToAPositionReindexesTheProjectColumns(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Coldnd '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $a = $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $c = $this->createColonne($projet, 'C libre', 3);
+        $d = $this->createColonne($projet, 'D fin', 4, null, null, Colonne::TYPE_FIN);
+        $id = $projet->getId();
+        $idD = $d->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$idD.'/deplacer', [
+            'colonne_'.$idD.'_deplacer' => ['position' => (string) $b->getId(), '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        // Ordre réindexé 1..n dans la bonne séquence.
+        $this->assertSame([
+            'A froid' => 1,
+            'D fin' => 2,
+            'B cours' => 3,
+            'C libre' => 4,
+        ], $this->ordresColonnes($id));
+
+        // Persistance après F5 : le board re-rendu dans la nouvelle séquence.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(['A froid', 'D fin', 'B cours', 'C libre'], $this->ordreColonnesBoard($crawler));
+    }
+
+    /**
+     * COLDND_FIN : glisser la première colonne en fin de board, 204, ordre
+     * réindexé, persisté après F5.
+     */
+    public function testMovingAColumnToEndOfTheBoardPersistsTheMove(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColdndFin '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $a = $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $this->createColonne($projet, 'C libre', 3);
+        $id = $projet->getId();
+        $idA = $a->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$idA.'/deplacer', [
+            'colonne_'.$idA.'_deplacer' => ['position' => 'fin', '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $this->assertSame([
+            'B cours' => 1,
+            'C libre' => 2,
+            'A froid' => 3,
+        ], $this->ordresColonnes($id));
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertSame(['B cours', 'C libre', 'A froid'], $this->ordreColonnesBoard($crawler));
+    }
+
+    /**
+     * COLDND_NOOP : dépôt avant soi-même (position = id de la colonne), 204
+     * sans modification, pas de réindexation.
+     */
+    public function testMovingAColumnBeforeItselfIsANoOp(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColdndNoop '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $this->createColonne($projet, 'C libre', 3);
+        $id = $projet->getId();
+        $idB = $b->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$idB.'/deplacer', [
+            'colonne_'.$idB.'_deplacer' => ['position' => (string) $idB, '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        $this->assertSame([
+            'A froid' => 1,
+            'B cours' => 2,
+            'C libre' => 3,
+        ], $this->ordresColonnes($id));
+    }
+
+    /**
+     * COLDND_403 : un non-membre non-admin POST un déplacement de colonne,
+     * 403 avec le message du toast, rien n'est modifié.
+     */
+    public function testNonMemberColumnMoveIsRefusedWith403(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Coldnd403 '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $id = $projet->getId();
+        $idB = $b->getId();
+
+        $bob = $this->createUser('Bob', 'Kanban'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->logout();
+        $this->login($bob->getEmail(), self::PASSWORD);
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$idB.'/deplacer', [
+            'colonne_'.$idB.'_deplacer' => ['position' => 'fin', '_csrf_token' => 'jeton-arbitraire'],
+        ]);
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertStringContainsString('Action non autorisée.', (string) $this->client->getResponse()->getContent());
+
+        $this->assertSame([
+            'A froid' => 1,
+            'B cours' => 2,
+        ], $this->ordresColonnes($id));
+    }
+
+    /**
+     * COLDND_AUTRE_PROJET : position pointant sur une colonne d'un autre
+     * projet, 422, rien n'est modifié.
+     */
+    public function testColumnMoveToAColumnOfAnotherProjectIs422(): void
+    {
+        $projetA = $this->createProjet('Projet Kanban ColdndA '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projetA, 'chef_projet');
+        $projetB = $this->createProjet('Projet Kanban ColdndB '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projetB, 'chef_projet');
+        $colonneA = $this->createColonne($projetA, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $colonneB = $this->createColonne($projetB, 'B étrangère', 1, null, null, Colonne::TYPE_EN_COURS);
+        $idA = $projetA->getId();
+        $idAcol = $colonneA->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$idA.'/colonne/'.$idAcol.'/deplacer', [
+            'colonne_'.$idAcol.'_deplacer' => ['position' => (string) $colonneB->getId(), '_csrf_token' => $this->jetonBoard($idA)],
+        ]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Position invalide.', (string) $this->client->getResponse()->getContent());
+
+        $this->assertSame(['A froid' => 1], $this->ordresColonnes($idA));
+    }
+
+    /**
+     * COLDND_ABSENT : position pointant sur une colonne supprimée, 404,
+     * rien n'est modifié; colonne d'un autre projet dans l'URL, 404.
+     */
+    public function testColumnMoveToAMissingColumnIs404(): void
+    {
+        $projetA = $this->createProjet('Projet Kanban Coldnd404 '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projetA, 'chef_projet');
+        $colonneA = $this->createColonne($projetA, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $idA = $projetA->getId();
+        $idAcol = $colonneA->getId();
+        $jeton = $this->jetonBoard($idA);
+
+        // Cible absente : 404, ordre intact.
+        $this->client->request('POST', '/home/kanban/projet-'.$idA.'/colonne/'.$idAcol.'/deplacer', [
+            'colonne_'.$idAcol.'_deplacer' => ['position' => '999999', '_csrf_token' => $jeton],
+        ]);
+        $this->assertResponseStatusCodeSame(404);
+        $this->assertStringContainsString("Cette colonne n'existe plus.", (string) $this->client->getResponse()->getContent());
+        $this->assertSame(['A froid' => 1], $this->ordresColonnes($idA));
+
+        // Colonne d'un autre projet dans l'URL : 404 "Colonne introuvable."
+        // Le chef est détaché après le POST : le refinder avant un nouveau fixture.
+        $this->chef = $this->refind($this->chef);
+        $projetB = $this->createProjet('Projet Kanban Coldnd404B '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projetB, 'chef_projet');
+        $colonneB = $this->createColonne($projetB, 'B étrangère', 1, null, null, Colonne::TYPE_EN_COURS);
+
+        $this->client->request('POST', '/home/kanban/projet-'.$idA.'/colonne/'.$colonneB->getId().'/deplacer', [
+            'colonne_'.$colonneB->getId().'_deplacer' => ['position' => 'fin', '_csrf_token' => $jeton],
+        ]);
+        $this->assertResponseStatusCodeSame(404);
+        $this->assertStringContainsString('Colonne introuvable.', (string) $this->client->getResponse()->getContent());
+        $this->assertSame(['A froid' => 1], $this->ordresColonnes($idA));
+    }
+
+    /**
+     * COLDND_ARCHIVE : projet archivé, déplacement de colonne en 404, rien
+     * n'est modifié.
+     */
+    public function testColumnMoveOnAnArchivedProjectIs404(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColdndArch '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $id = $projet->getId();
+        $idB = $b->getId();
+        $jeton = $this->jetonBoard($id);
+
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
+        $this->client->submit($crawler->filter('#projet-'.$id.'-archive')->form());
+        $this->assertResponseRedirects('/home/gestion-projets');
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$idB.'/deplacer', [
+            'colonne_'.$idB.'_deplacer' => ['position' => 'fin', '_csrf_token' => $jeton],
+        ]);
+        $this->assertResponseStatusCodeSame(404);
+        $this->assertStringContainsString('Projet archivé.', (string) $this->client->getResponse()->getContent());
+
+        $this->assertSame([
+            'A froid' => 1,
+            'B cours' => 2,
+        ], $this->ordresColonnes($id));
+    }
+
+    /**
+     * COLDND_CSRF : jeton falsifié, 422 "Requête invalide.", rien n'est
+     * modifié (le rollback de la colonne est côté JS).
+     */
+    public function testColumnMoveWithInvalidCsrfTokenIs422(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColdndCsr '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $id = $projet->getId();
+        $idB = $b->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$idB.'/deplacer', [
+            'colonne_'.$idB.'_deplacer' => ['position' => 'fin', '_csrf_token' => 'jeton-arbitraire'],
+        ]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Requête invalide.', (string) $this->client->getResponse()->getContent());
+
+        $this->assertSame([
+            'A froid' => 1,
+            'B cours' => 2,
+        ], $this->ordresColonnes($id));
+    }
+
+    /**
+     * DND_COHERENCE_COMPTEURS : tâche déplacée de la colonne "À faire" vers
+     * "Terminés" (type fin) : les compteurs dashboard et admin suivent le
+     * type, les col-count du kanban sont à jour.
+     */
+    public function testMovedTaskUpdatesTheTypeBasedCounters(): void
+    {
+        // Compteurs admin globaux : valeurs de départ avant les fixtures.
+        $admin = $this->createUser('Admin', 'Kanban'.$this->runId, [Utilisateur::ROLE_ADMIN]);
+        $this->logout();
+        $this->login($admin->getEmail(), self::PASSWORD);
+        $crawler = $this->client->request('GET', '/admin/dashboard');
+        $this->assertResponseIsSuccessful();
+        $avant = [
+            'total' => (int) $crawler->filter('#admin-count-taches-total')->text(),
+            'afaire' => (int) $crawler->filter('#admin-count-taches-afaire')->text(),
+            'cours' => (int) $crawler->filter('#admin-count-taches-cours')->text(),
+            'terminees' => (int) $crawler->filter('#admin-count-taches-terminees')->text(),
+            'retard' => (int) $crawler->filter('#admin-count-taches-retard')->text(),
+        ];
+
+        $this->logout();
+        $this->login($this->chef->getEmail(), self::PASSWORD);
+        // Les requetes admin ont vide le gestionnaire : chef rechargé avant
+        // de servir de createur (sinon entite dechainte, cascade persist).
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Kanban DndComp '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $aFaire = $this->createColonne($projet, 'À faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $encours = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $terminees = $this->createColonne($projet, 'Terminés', 3, null, null, Colonne::TYPE_FIN);
+        $tache = $this->createTache($aFaire, 'Tache Coherence '.$this->runId, $this->chef, null, 1);
+        $this->createTache($encours, 'Tache Cours '.$this->runId, $this->chef, null, 1);
+        $this->createTache($terminees, 'Tache Fin '.$this->runId, $this->chef, null, 1);
+        $tache->setDateEcheance(new \DateTimeImmutable('-3 days'));
+        $this->entityManager()->flush();
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        // Avant : dashboard 3 / 1 / 1 / 1 / 1 (la tâche d'À faire est en retard).
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $rangée = $this->dashboardCounters($crawler)->first();
+        $this->assertSame(['3', '1', '1', '1', '1'], [
+            $rangée->filter('.dashboard-counter .dashboard-counter-value')->eq(0)->text(),
+            $rangée->filter('.dashboard-counter--afaire .dashboard-counter-value')->text(),
+            $rangée->filter('.dashboard-counter--encours .dashboard-counter-value')->text(),
+            $rangée->filter('.dashboard-counter--terminees .dashboard-counter-value')->text(),
+            $rangée->filter('.dashboard-counter--retard .dashboard-counter-value')->text(),
+        ]);
+
+        // Déplacement vers la colonne de type fin.
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $terminees->getId(), 'position' => 'fin', '_csrf_token' => $this->jetonBoard($id)],
+        ]);
+        $this->assertResponseStatusCodeSame(204);
+
+        // Kanban : col-count des deux colonnes à jour.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertSame('0', $this->kanbanColumn($crawler, 'À faire')->filter('.col-count')->text());
+        $this->assertSame('2', $this->kanbanColumn($crawler, 'Terminés')->filter('.col-count')->text());
+
+        // Dashboard : la tâche terminée n'est plus en retard, les compteurs
+        // suivent le type (3 / 0 / 1 / 2 / 0).
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
+        $rangée = $this->dashboardCounters($crawler)->first();
+        $this->assertSame(['3', '0', '1', '2', '0'], [
+            $rangée->filter('.dashboard-counter .dashboard-counter-value')->eq(0)->text(),
+            $rangée->filter('.dashboard-counter--afaire .dashboard-counter-value')->text(),
+            $rangée->filter('.dashboard-counter--encours .dashboard-counter-value')->text(),
+            $rangée->filter('.dashboard-counter--terminees .dashboard-counter-value')->text(),
+            $rangée->filter('.dashboard-counter--retard .dashboard-counter-value')->text(),
+        ]);
+
+        // Admin : mêmes deltas globaux (3 tâches, 1 en cours, 2 terminées,
+        // plus aucune en retard).
+        $this->logout();
+        $this->login($admin->getEmail(), self::PASSWORD);
+        $crawler = $this->client->request('GET', '/admin/dashboard');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($avant['total'] + 3, (int) $crawler->filter('#admin-count-taches-total')->text());
+        $this->assertSame($avant['afaire'], (int) $crawler->filter('#admin-count-taches-afaire')->text());
+        $this->assertSame($avant['cours'] + 1, (int) $crawler->filter('#admin-count-taches-cours')->text());
+        $this->assertSame($avant['terminees'] + 2, (int) $crawler->filter('#admin-count-taches-terminees')->text());
+        $this->assertSame($avant['retard'], (int) $crawler->filter('#admin-count-taches-retard')->text());
+    }
+
+    /**
+     * TYPE_CREE : la modale de création de colonne porte un sélecteur de
+     * type, le type choisi est persisté et pilote les compteurs.
+     */
+    public function testColumnCreatePersistsTheSelectedType(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Type '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        // Le sélecteur propose les 4 libellés lisibles, défaut "libre".
+        $choix = $crawler->filter('#colonne-creer-type option')->each(fn ($n): string => trim($n->text()));
+        $this->assertSame(['À faire', 'En cours', 'Terminée', 'Aucune (libre)'], $choix);
+        $this->assertSame('libre', $crawler->filter('#colonne-creer-type option[selected]')->attr('value'));
+
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'Colonne Fin '.$this->runId;
+        $valeurs['colonne_creer']['type'] = Colonne::TYPE_FIN;
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $colonne = $this->entityManager()
+            ->createQuery('SELECT c FROM App\Entity\Colonne c WHERE c.projet = :projetId AND c.nom = :nom')
+            ->setParameter('projetId', $id)
+            ->setParameter('nom', 'Colonne Fin '.$this->runId)
+            ->getOneOrNullResult();
+        $this->assertNotNull($colonne);
+        $this->assertSame(Colonne::TYPE_FIN, $colonne->getType());
+
+        // Le compteur "Terminées" du dashboard compte les tâches de cette
+        // colonne inconnue des libellés d'origine.
+        $tache = $this->createTache($this->refind($colonne), 'Tache Type '.$this->runId, $this->refind($this->chef));
+        $this->entityManager()->flush();
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
+        $rangée = $this->dashboardCounters($crawler)->first();
+        $this->assertSame('1', $rangée->filter('.dashboard-counter--terminees .dashboard-counter-value')->text());
+    }
+
+    /**
+     * TYPE_RENOMMAGE : colonne "Terminés" (type fin) renommée "Done", le type
+     * est préservé au renommage, le compteur "Terminées" ne bouge pas.
+     */
+    public function testRenamingATypedColumnKeepsTheCounters(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Renom '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'Terminés', 1, null, null, Colonne::TYPE_FIN);
+        $tache = $this->createTache($colonne, 'Tache Renom '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $colId = $colonne->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        // Le sélecteur d'édition pré-sélectionne le type actuel.
+        $this->assertSame(Colonne::TYPE_FIN, $crawler->filter('#colonne-'.$colId.'-modifier-type option[selected]')->attr('value'));
+
+        $valeurs = $crawler->filter('#colonne-'.$colId.'-modifier')->form()->getPhpValues();
+        $valeurs['colonne_'.$colId.'_modifier']['nom'] = 'Done '.$this->runId;
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $colonne = $this->entityManager()->find(Colonne::class, $colId);
+        $this->assertSame('Done '.$this->runId, $colonne->getNom());
+        $this->assertSame(Colonne::TYPE_FIN, $colonne->getType());
+
+        // Le compteur "Terminées" suit le type, pas le nom renommé.
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$id);
+        $rangée = $this->dashboardCounters($crawler)->first();
+        $this->assertSame('1', $rangée->filter('.dashboard-counter--terminees .dashboard-counter-value')->text());
+    }
+
+    /**
+     * TYPE_BACKFILL : les colonnes nommées par défaut reçoivent leur type
+     * via le backfill de la migration G3, les autres restent libre. Les
+     * UPDATE sont celles de la migration commitée (exécutées sur les lignes
+     * de test, l'ALTER ayant été appliqué avant la suite).
+     */
+    public function testMigrationBackfillMapsDefaultColumnNamesToTypes(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Backfill '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $afaire = $this->createColonne($projet, 'À faire', 1);
+        $encours = $this->createColonne($projet, 'En cours', 2);
+        $fin = $this->createColonne($projet, 'Terminés', 3);
+        $autre = $this->createColonne($projet, 'Autre '.$this->runId, 4);
+        $em = $this->entityManager();
+
+        foreach ($this->sqlBackfillMigration() as $sql) {
+            $em->getConnection()->executeStatement($sql);
+        }
+        $em->clear();
+
+        $this->assertSame(Colonne::TYPE_A_FAIRE, $em->find(Colonne::class, $afaire->getId())->getType());
+        $this->assertSame(Colonne::TYPE_EN_COURS, $em->find(Colonne::class, $encours->getId())->getType());
+        $this->assertSame(Colonne::TYPE_FIN, $em->find(Colonne::class, $fin->getId())->getType());
+        $this->assertSame(Colonne::TYPE_LIBRE, $em->find(Colonne::class, $autre->getId())->getType());
+    }
+
     // Helpers
+
+    /**
+     * Jeton CSRF du board (attribut data-csrf-token, jeton stateless
+     * "submit"), rendu par le kanban du projet.
+     */
+    private function jetonBoard(int $projetId): string
+    {
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$projetId);
+        $this->assertResponseIsSuccessful();
+
+        return (string) $crawler->filter('.kanban-board')->attr('data-csrf-token');
+    }
+
+    /**
+     * Jeton aleatoire de 24 caracteres pour le contrat double-soumis:
+     * meme valeur dans le champ du formulaire et l'en-tete csrf-token,
+     * comme le fait le controleur Turbo de la page.
+     */
+    private function jetonDoubleSoumis(): string
+    {
+        return base64_encode(random_bytes(18));
+    }
+
+    /**
+     * Rangées de compteurs du dashboard (tâches puis sprints).
+     */
+    private function dashboardCounters(object $crawler): object
+    {
+        $section = $crawler->filter('section.dashboard-section')->reduce(
+            fn ($s): bool => str_contains(trim($s->text()), 'Statistiques')
+        );
+        $this->assertSame(1, $section->count());
+
+        return $section->filter('.dashboard-counters');
+    }
+
+    /**
+     * Instructions UPDATE du backfill de la migration G3 (la migration
+     * commitée, pas de copie de son SQL dans le test). Le loader de
+     * migrations est paresseux : la classe n'est chargée que par la
+     * commande, on l'inclut donc explicitement.
+     */
+    private function sqlBackfillMigration(): array
+    {
+        if (false === class_exists(\DoctrineMigrations\Version20261020100000::class)) {
+            require self::getContainer()->get('kernel')->getProjectDir().'/migrations/Version20261020100000.php';
+        }
+        $connexion = self::getContainer()->get('doctrine')->getConnection();
+        $migration = new \DoctrineMigrations\Version20261020100000($connexion, new \Psr\Log\NullLogger());
+        $migration->up(new \Doctrine\DBAL\Schema\Schema());
+
+        $sqls = [];
+        foreach ($migration->getSql() as $query) {
+            $sql = $query->getStatement();
+            if (str_starts_with(ltrim($sql), 'UPDATE')) {
+                $sqls[] = $sql;
+            }
+        }
+        $this->assertCount(3, $sqls, 'La migration G3 doit porter 3 UPDATE de backfill.');
+
+        return $sqls;
+    }
 
     /**
      * Colonne du kanban par le texte de sa tête.
@@ -875,6 +2064,46 @@ final class KanbanTest extends WebTestCase
         return (int) $this->entityManager()->createQuery('SELECT COUNT(c.id) FROM App\Entity\Colonne c WHERE c.projet = :projetId')
             ->setParameter('projetId', $projetId)
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Ordre des colonnes du projet en base, map nom => valeur ordre.
+     */
+    private function ordresColonnes(int $projetId): array
+    {
+        $colonnes = $this->entityManager()->createQuery('SELECT c FROM App\Entity\Colonne c WHERE c.projet = :projet ORDER BY c.ordre ASC, c.id ASC')
+            ->setParameter('projet', $projetId)
+            ->getResult();
+
+        $ordres = [];
+        foreach ($colonnes as $colonne) {
+            $ordres[$colonne->getNom()] = $colonne->getOrdre();
+        }
+
+        return $ordres;
+    }
+
+    /**
+     * Titres des tâches d'une colonne, dans l'ordre de la base.
+     */
+    private function titresColonne(Colonne $colonne): array
+    {
+        return $this->entityManager()->createQuery('SELECT t.titre FROM App\Entity\Tache t WHERE t.colonne = :colonne ORDER BY t.ordre ASC, t.id ASC')
+            ->setParameter('colonne', $colonne)
+            ->getSingleColumnResult();
+    }
+
+    /**
+     * Séquence des têtes de colonnes telles que rendues dans le board.
+     */
+    private function ordreColonnesBoard(object $crawler): array
+    {
+        $noms = [];
+        $crawler->filter('.kb-column header h2')->each(function ($n) use (&$noms): void {
+            $noms[] = trim($n->text());
+        });
+
+        return $noms;
     }
 
     private function entityManager(): EntityManagerInterface

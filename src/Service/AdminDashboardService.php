@@ -2,23 +2,18 @@
 
 namespace App\Service;
 
+use App\Entity\Colonne;
 use App\Repository\ProjetRepository;
 use App\Repository\SprintRepository;
 use App\Repository\TacheRepository;
 use App\Repository\UtilisateurRepository;
 
 /**
- * Agrégation du tableau de bord /admin en lecture seule; COLONNE_TERMINEES est le seul point
- * à changer si le kanban adopte un autre libellé " terminés ".
+ * Agrégation du tableau de bord /admin en lecture seule. Les compteurs
+ * s'appuient sur le type de colonne (Colonne::TYPE_*), pas sur le nom.
  */
 final class AdminDashboardService
 {
-    public const COLONNE_TERMINEES = 'Terminés';
-
-    public const COLONNE_EN_COURS = 'En cours';
-
-    public const COLONNE_A_FAIRE = 'À faire';
-
     public function __construct(
         private readonly UtilisateurRepository $utilisateurs,
         private readonly ProjetRepository $projets,
@@ -40,16 +35,17 @@ final class AdminDashboardService
             'sprintsTotal' => $this->sprints->countTotal(),
             'sprintsAFaire' => $this->sprints->countAFaire(),
             'sprintsEnCours' => $this->sprints->countEnCours(),
-            'sprintsFinis' => $this->sprints->countFinis(self::COLONNE_TERMINEES),
-            'sprintsEnRetard' => $this->sprints->countEnRetard(self::COLONNE_TERMINEES),
+            'sprintsFinis' => $this->sprints->countFinis(Colonne::TYPE_FIN),
+            'sprintsEnRetard' => $this->sprints->countEnRetard(Colonne::TYPE_FIN),
             'tachesTotal' => $this->taches->countTotal(),
-            // Statuts par colonne: les tâches hors des trois colonnes connues
-            // ne comptent que dans le total; En retard est un sous-ensemble
-            // de En cours + À faire (échéance dépassée), pas un 6e statut.
-            'tachesAFaire' => $this->taches->countParColonne(self::COLONNE_A_FAIRE),
-            'tachesEnCours' => $this->taches->countParColonne(self::COLONNE_EN_COURS),
-            'tachesTerminees' => $this->taches->countParColonne(self::COLONNE_TERMINEES),
-            'tachesEnRetard' => $this->taches->countEnRetard(self::COLONNE_TERMINEES),
+            // Statuts par type de colonne: les tâches hors des trois types
+            // connus ne comptent que dans le total; En retard est un
+            // sous-ensemble de Encours + AFaire (échéance dépassée), pas un
+            // 6e statut.
+            'tachesAFaire' => $this->taches->countParColonne(Colonne::TYPE_A_FAIRE),
+            'tachesEnCours' => $this->taches->countParColonne(Colonne::TYPE_EN_COURS),
+            'tachesTerminees' => $this->taches->countParColonne(Colonne::TYPE_FIN),
+            'tachesEnRetard' => $this->taches->countEnRetard(Colonne::TYPE_FIN),
             'derniersInscrits' => $this->utilisateurs->findRecent(5),
             'tachesEnRetardListe' => $this->buildTachesEnRetard(),
         ];
@@ -62,7 +58,7 @@ final class AdminDashboardService
      */
     public function buildProjets(): array
     {
-        $lignes = $this->projets->findWithProgression(self::COLONNE_TERMINEES);
+        $lignes = $this->projets->findWithProgression(Colonne::TYPE_FIN);
 
         $projets = [];
         foreach ($lignes as $ligne) {
@@ -91,7 +87,7 @@ final class AdminDashboardService
      */
     private function buildTachesEnRetard(): array
     {
-        $lignes = $this->taches->findTopEnRetard(self::COLONNE_TERMINEES);
+        $lignes = $this->taches->findTopEnRetard(Colonne::TYPE_FIN);
 
         $taches = [];
         foreach ($lignes as $ligne) {

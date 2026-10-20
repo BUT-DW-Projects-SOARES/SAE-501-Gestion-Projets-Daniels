@@ -19,7 +19,8 @@
 	<a class="menu-item {{ current_route in ['app_roadmap_index', 'app_roadmap_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_roadmap_projet', {id : idProjetCourant}) : path('app_roadmap_index') }}">
 		<i class="bi bi-map"></i>
 		<span>Roadmap</span>
-		{# Sélecteur : projets actifs réels du compte (admin : tous),
+	</a>
+	{# Sélecteur : projets actifs réels du compte (admin : tous),
 	   aucun projet ne figure ici tant qu'il n'est pas créé. #}
 		{% set projets = projets_actifs() %}
 		{% set idActif = app.request.attributes.get('id') %}
@@ -61,7 +62,6 @@
 				{% endfor %}
 			</ul>
 		</div>
-	</a>
 
 {% endblock %}
 

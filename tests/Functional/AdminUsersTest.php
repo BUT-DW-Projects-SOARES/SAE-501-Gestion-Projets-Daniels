@@ -114,7 +114,7 @@ final class AdminUsersTest extends WebTestCase
     {
         // Dates d'inscription futures et distinctes : ces 3 comptes sont les plus récents, dans l'ordre A, B, C.
         $userA = $this->createUser('Ordre', 'A'.$this->runId, [Utilisateur::ROLE_MEMBRE], new \DateTimeImmutable('+3 days'));
-        $userB = $this->createUser('Ordre', 'B'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET], new \DateTimeImmutable('+2 days'));
+        $userB = $this->createUser('Ordre', 'B'.$this->runId, [Utilisateur::ROLE_ADMIN], new \DateTimeImmutable('+2 days'));
         $userC = $this->createUser('Ordre', 'C'.$this->runId, [Utilisateur::ROLE_MEMBRE], new \DateTimeImmutable('+1 day'));
 
         $crawler = $this->client->request('GET', '/admin/users');
@@ -138,7 +138,7 @@ final class AdminUsersTest extends WebTestCase
         }
 
         $this->assertSame(1, $this->userRow($crawler, $userA->getEmail())->filter('.admin-user-role-membre')->count());
-        $this->assertSame(1, $this->userRow($crawler, $userB->getEmail())->filter('.admin-user-role-chef-projet')->count());
+        $this->assertSame(1, $this->userRow($crawler, $userB->getEmail())->filter('.admin-user-role-admin')->count());
         $this->assertSame(0, $this->userRow($crawler, $userB->getEmail())->filter('.admin-user-role-membre')->count());
 
         // Tri date_inscription DESC, id DESC : A (+3 j) précède B (+2 j) qui précède C (+1 j).
@@ -147,6 +147,40 @@ final class AdminUsersTest extends WebTestCase
         $positionC = $this->rowPosition($crawler, $userC->getEmail());
         $this->assertLessThan($positionB, $positionA);
         $this->assertLessThan($positionC, $positionB);
+    }
+
+    public function testProjectRolesAreShownUnderTheGlobalBadges(): void
+    {
+        $chef = $this->createUser('Ligne', 'Roles'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        // Créés hors ordre alphabétique : la ligne doit être triée par nom de projet.
+        $projetB = $this->createProjet('Projet B'.$this->runId, $chef);
+        $projetA = $this->createProjet('Projet A'.$this->runId, $chef);
+        $projetC = $this->createProjet('Projet C'.$this->runId, $chef);
+        $this->createMembreProjet($chef, $projetB, 'chef_projet');
+        $this->createMembreProjet($chef, $projetA, 'chef_projet');
+        $this->createMembreProjet($chef, $projetC);
+
+        $sansProjet = $this->createUser('Ligne', 'Libre'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+
+        $crawler = $this->client->request('GET', '/admin/users');
+        $this->assertResponseIsSuccessful();
+
+        $ligne = $this->userRow($crawler, $chef->getEmail());
+        $this->assertSame(1, $ligne->filter('.admin-user-role-membre')->count());
+        $this->assertSame(0, $ligne->filter('.admin-user-role-admin')->count());
+        $this->assertSame(1, $ligne->filter('.admin-user-project-role--chef')->count());
+        $this->assertStringContainsString(
+            'Chef de : Projet A'.$this->runId.', Projet B'.$this->runId,
+            $ligne->filter('.admin-user-project-role--chef')->text()
+        );
+        $this->assertSame(1, $ligne->filter('.admin-user-project-role--membre')->count());
+        $this->assertStringContainsString(
+            'Membre de : Projet C'.$this->runId,
+            $ligne->filter('.admin-user-project-role--membre')->text()
+        );
+
+        $ligneLibre = $this->userRow($crawler, $sansProjet->getEmail());
+        $this->assertSame(0, $ligneLibre->filter('.admin-user-project-role')->count());
     }
 
     public function testBlockPreventsNewLoginAndUnblockRestoresIt(): void
@@ -201,7 +235,8 @@ final class AdminUsersTest extends WebTestCase
         $this->assertSame(1, $modale->count());
         $this->assertSelectorTextContains('.modal-title', 'Supprimer ?');
         $this->assertStringContainsString('Anon Users', $modale->filter('.modal-body')->text());
-        $this->assertSame(1, $modale->filter('.admin-user-delete-cancel')->count());
+        // Le X de la modale suffit pour annuler: pas de bouton "Non".
+        $this->assertSame(0, $modale->filter('.admin-user-delete-cancel')->count());
         $this->assertSame(1, $modale->filter('.admin-user-delete-confirm')->count());
 
         $crawler = $this->client->request('GET', '/admin/users');
@@ -713,13 +748,14 @@ final class AdminUsersTest extends WebTestCase
         return $tache;
     }
 
-    private function createMembreProjet(Utilisateur $utilisateur, Projet $projet): MembreProjet
+    private function createMembreProjet(Utilisateur $utilisateur, Projet $projet, string $role = 'membre'): MembreProjet
     {
         $em = $this->entityManager();
 
         $membre = new MembreProjet();
         $membre->setUtilisateur($utilisateur);
         $membre->setProjet($projet);
+        $membre->setRole($role);
         $membre->setDateAjout(new \DateTimeImmutable());
         $em->persist($membre);
         $em->flush();

@@ -19,7 +19,7 @@
 
 				<form action="{{ path('app_security_resend_validation') }}" method="post" novalidate>
 					<input type="hidden" name="_csrf_token" value="{{ csrf_token('submit') }}">
-					<button type="submit" class="btn login-btn">Renvoyer l'e-mail de validation</button>
+					<button type="submit" class="btn btn-icone login-btn" title="Renvoyer l'e-mail de validation" aria-label="Renvoyer l'e-mail de validation"><i class="bi bi-envelope" aria-hidden="true"></i><span class="btn-label">Renvoyer l'e-mail de validation</span></button>
 				</form>
 
 				<p class="login-alt">Une fois votre compte validé depuis l'e-mail, vous accédez directement à l'application.</p>

@@ -36,27 +36,27 @@ class TacheRepository extends ServiceEntityRepository
     }
 
     /**
-     * Tâches d'une colonne nommée d'un projet (compteurs par statut du
-     * dashboard: le nom de colonne est la source de vérité).
+     * Tâches des colonnes d'un projet d'un type donné (compteurs par statut
+     * du dashboard: le type de colonne est la source de vérité).
      */
-    public function countParColonneProjet(int $projetId, string $colonne): int
+    public function countParColonneProjet(int $projetId, string $type): int
     {
         return (int) $this->getEntityManager()
-            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.projet = :projetId AND c.nom = :colonne')
+            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.projet = :projetId AND c.type = :type')
             ->setParameter('projetId', $projetId)
-            ->setParameter('colonne', $colonne)
+            ->setParameter('type', $type)
             ->getSingleScalarResult();
     }
 
-    public function countEnRetardProjet(int $projetId, string $colonneTerminees): int
+    public function countEnRetardProjet(int $projetId, string $typeFin): int
     {
         return (int) $this->getEntityManager()
             ->createQuery(
                 'SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c '.
-                'WHERE c.projet = :projetId AND t.dateEcheance IS NOT NULL AND t.dateEcheance < CURRENT_TIMESTAMP() AND c.nom <> :colonneTerminees'
+                'WHERE c.projet = :projetId AND t.dateEcheance IS NOT NULL AND t.dateEcheance < CURRENT_TIMESTAMP() AND c.type <> :typeFin'
             )
             ->setParameter('projetId', $projetId)
-            ->setParameter('colonneTerminees', $colonneTerminees)
+            ->setParameter('typeFin', $typeFin)
             ->getSingleScalarResult();
     }
 
@@ -66,7 +66,7 @@ class TacheRepository extends ServiceEntityRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function findEnRetardProjet(int $projetId, string $colonneTerminees): array
+    public function findEnRetardProjet(int $projetId, string $typeFin): array
     {
         return $this->createQueryBuilder('t')
             ->join('t.colonne', 'c')
@@ -79,11 +79,11 @@ class TacheRepository extends ServiceEntityRepository
             ->andWhere('c.projet = :projetId')
             ->andWhere('t.dateEcheance IS NOT NULL')
             ->andWhere('t.dateEcheance < CURRENT_TIMESTAMP()')
-            ->andWhere('c.nom <> :colonneTerminees')
+            ->andWhere('c.type <> :typeFin')
             ->orderBy('t.dateEcheance', \SortDirection::Ascending)
             ->addOrderBy('t.id', \SortDirection::Ascending)
             ->setParameter('projetId', $projetId)
-            ->setParameter('colonneTerminees', $colonneTerminees)
+            ->setParameter('typeFin', $typeFin)
             ->getQuery()
             ->getScalarResult();
     }
@@ -95,26 +95,26 @@ class TacheRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
-    public function countParColonne(string $colonne): int
+    public function countParColonne(string $type): int
     {
         return (int) $this->getEntityManager()
-            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.nom = :colonne')
-            ->setParameter('colonne', $colonne)
+            ->createQuery('SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.type = :type')
+            ->setParameter('type', $type)
             ->getSingleScalarResult();
     }
 
     /**
-     * Tâches en retard : échéance dépassée et hors colonne "Terminés".
+     * Tâches en retard : échéance dépassée et hors colonne de type fin.
      * Sans échéance (NULL), jamais en retard.
      */
-    public function countEnRetard(string $colonneTerminees): int
+    public function countEnRetard(string $typeFin): int
     {
         return (int) $this->getEntityManager()
             ->createQuery(
                 'SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c '.
-                'WHERE t.dateEcheance IS NOT NULL AND t.dateEcheance < CURRENT_TIMESTAMP() AND c.nom <> :colonneTerminees'
+                'WHERE t.dateEcheance IS NOT NULL AND t.dateEcheance < CURRENT_TIMESTAMP() AND c.type <> :typeFin'
             )
-            ->setParameter('colonneTerminees', $colonneTerminees)
+            ->setParameter('typeFin', $typeFin)
             ->getSingleScalarResult();
     }
 
@@ -124,7 +124,7 @@ class TacheRepository extends ServiceEntityRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function findTopEnRetard(string $colonneTerminees, int $limit = 5): array
+    public function findTopEnRetard(string $typeFin, int $limit = 5): array
     {
         // addSelect() pour cumuler (select() remplace); le chemin c.projet.nom
         // est interdit en DQL, d'où la jointure sur le projet.
@@ -139,11 +139,11 @@ class TacheRepository extends ServiceEntityRepository
             ->addSelect('t.dateEcheance')
             ->andWhere('t.dateEcheance IS NOT NULL')
             ->andWhere('t.dateEcheance < CURRENT_TIMESTAMP()')
-            ->andWhere('c.nom <> :colonneTerminees')
+            ->andWhere('c.type <> :typeFin')
             ->orderBy('t.dateEcheance', \SortDirection::Ascending)
             ->addOrderBy('t.id', \SortDirection::Ascending)
             ->setMaxResults($limit)
-            ->setParameter('colonneTerminees', $colonneTerminees);
+            ->setParameter('typeFin', $typeFin);
 
         return $qb->getQuery()->getScalarResult();
     }

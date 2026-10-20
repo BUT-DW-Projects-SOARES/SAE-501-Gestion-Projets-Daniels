@@ -10,7 +10,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 
 ### Planifiées / en cours
 
-- **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, entité `Utilisateur`, rôles `ROLE_ADMIN` / `ROLE_CHEF_PROJET` / `ROLE_MEMBRE`)
+- **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, entité `Utilisateur`, rôles globaux `ROLE_ADMIN` / `ROLE_MEMBRE`, le chef de projet est un rôle par projet)
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
 - **Membres** : ajout de membres à un projet, rôles `chef_projet` / `membre`
 - **Invitations** : invitations par e-mail avec jeton et date d'expiration
@@ -183,7 +183,7 @@ Trois comptes pour tester l'application et la présentation (parcours n°1 du CD
 
 | E-mail | Rôle |
 |---|---|
-| `florian.seitz@sae501.fr` | `ROLE_CHEF_PROJET` |
+| `florian.seitz@sae501.fr` | `ROLE_MEMBRE` |
 | `daniels.soares@sae501.fr` | `ROLE_MEMBRE` |
 | `admin@sae501.fr` | `ROLE_ADMIN` (seul rôle autorisé sur `/admin`) |
 

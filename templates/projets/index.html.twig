@@ -48,7 +48,7 @@
                             <input type="date" class="form-control" id="projet-creer-date-fin" name="projet_creer[dateFinPrevue]" value="{{ forms.creer.dateFinPrevue.vars.value }}">
                         </div>
                         {{ form_widget(forms.creer._csrf_token) }}
-                        <button type="submit" class="btn btn-primary projets-submit-btn">Créer le projet</button>
+                        <button type="submit" class="btn btn-icone btn-primary projets-submit-btn" title="Créer le projet" aria-label="Créer le projet"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer le projet</span></button>
                     </form>
                 </div>
             </div>
@@ -75,6 +75,13 @@
                                                         <span class="projets-couleur" style="background: {{ projet.couleur }};" aria-hidden="true"></span>
                                                     {% endif %}
                                                     {{ projet.nom }}
+                                                    {# Badge du role par projet (membre_projet) : jamais pour l'admin. #}
+                                                    {% set roleProjet = rolesProjet[id] ?? null %}
+                                                    {% if roleProjet == 'chef_projet' %}
+                                                        <span class="badge text-bg-info projets-role-chef">Chef de projet</span>
+                                                    {% elseif roleProjet == 'membre' %}
+                                                        <span class="badge text-bg-secondary projets-role-membre">Membre</span>
+                                                    {% endif %}
                                                     {% if section.nom == 'Archivés' %}
                                                         <span class="badge text-bg-warning projets-archived">Archivé</span>
                                                     {% endif %}
@@ -94,14 +101,14 @@
                                             {% if id in gerables %}
                                                 <div class="projets-row-actions">
                                                     <div class="d-flex flex-wrap align-items-center gap-2">
-                                                        <button type="button" class="btn btn-sm btn-secondary projets-modifier-btn" data-bs-toggle="collapse" data-bs-target="#modifier-{{ id }}" aria-expanded="false" aria-controls="modifier-{{ id }}">Modifier</button>
+                                                        <button type="button" class="btn btn-icone btn-sm btn-primary projets-modifier-btn" data-bs-toggle="collapse" data-bs-target="#modifier-{{ id }}" aria-expanded="false" aria-controls="modifier-{{ id }}" title="Modifier" aria-label="Modifier"><i class="bi bi-pencil" aria-hidden="true"></i><span class="btn-label">Modifier</span></button>
                                                         <form action="{{ path('app_gestion_projets') }}" method="post" class="m-0 projets-archive-form" id="projet-{{ id }}-archive">
                                                             {{ form_widget(forms[id].archive._csrf_token) }}
-                                                            <button type="submit" class="btn btn-sm {{ section.nom == 'Archivés' ? 'btn-success projets-unarchive-btn' : 'btn-warning projets-archive-btn' }}">
-                                                                {{ section.nom == 'Archivés' ? 'Restaurer' : 'Archiver' }}
+                                                            <button type="submit" class="btn btn-icone btn-sm {{ section.nom == 'Archivés' ? 'btn-success projets-unarchive-btn' : 'btn-warning projets-archive-btn' }}" title="{{ section.nom == 'Archivés' ? 'Restaurer' : 'Archiver' }}" aria-label="{{ section.nom == 'Archivés' ? 'Restaurer' : 'Archiver' }}">
+                                                                <i class="bi {{ section.nom == 'Archivés' ? 'bi-arrow-counterclockwise' : 'bi-archive' }}" aria-hidden="true"></i><span class="btn-label">{{ section.nom == 'Archivés' ? 'Restaurer' : 'Archiver' }}</span>
                                                             </button>
                                                         </form>
-                                                        <button type="button" class="btn btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">Supprimer</button>
+                                                        <button type="button" class="btn btn-icone btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                     </div>
 
                                                     {# Erreurs des formulaires de la ligne (formulaires et champs, jeton CSRF
@@ -155,7 +162,7 @@
                                                         <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-fin" name="projet_{{ id }}_modifier[dateFinPrevue]" value="{{ forms[id].modifier.dateFinPrevue.vars.value }}">
                                                     </div>
                                                     {{ form_widget(forms[id].modifier._csrf_token) }}
-                                                    <button type="submit" class="btn btn-primary btn-sm projets-modifier-submit">Enregistrer</button>
+                                                    <button type="submit" class="btn btn-icone btn-primary btn-sm projets-modifier-submit" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                                                 </form>
                                             </div>
 
@@ -172,10 +179,9 @@
                                                             <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong> ? Cette action est irréversible: le projet part avec ses tâches, colonnes et sprints.</p>
                                                         </div>
                                                         <div class="modal-footer">
-                                                            <button type="button" class="btn btn-sm btn-secondary projets-delete-cancel" data-bs-dismiss="modal">Non</button>
                                                             <form action="{{ path('app_gestion_projets') }}" method="post" class="m-0 projets-delete-form" id="projet-{{ id }}-delete">
                                                                 {{ form_widget(forms[id].supprimer._csrf_token) }}
-                                                                <button type="submit" class="btn btn-sm btn-danger projets-delete-confirm">Supprimer le projet</button>
+                                                                <button type="submit" class="btn btn-icone btn-sm btn-danger projets-delete-confirm" title="Supprimer le projet" aria-label="Supprimer le projet"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le projet</span></button>
                                                             </form>
                                                         </div>
                                                     </div>

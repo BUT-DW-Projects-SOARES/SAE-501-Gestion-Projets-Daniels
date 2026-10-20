@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Colonne;
 use App\Entity\Utilisateur;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -310,8 +311,8 @@ final class DashboardTest extends WebTestCase
         $this->createMembreProjet($membre, $projet, 'membre');
 
         $aFaire = $this->createColonne($projet, 'A faire', 1);
-        $enCours = $this->createColonne($projet, 'En cours', 2);
-        $terminees = $this->createColonne($projet, 'Terminés', 3);
+        $enCours = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $terminees = $this->createColonne($projet, 'Terminés', 3, null, null, Colonne::TYPE_FIN);
 
         $retarde = $this->createTache($aFaire, 'Tache en retard '.$this->runId, $this->chef, $this->chef);
         $retarde->setDateEcheance(new \DateTimeImmutable('-3 days'));
@@ -327,8 +328,8 @@ final class DashboardTest extends WebTestCase
         $this->assertSelectorTextContains('.dashboard-subtitle', 'Description dashboard '.$this->runId);
 
         // Compteurs réels, rangée tâches : 3 au total, 0 à faire (la colonne
-        // "A faire" sans accent n'est pas la colonne seed "À faire"),
-        // 1 en cours, 1 terminée, 1 en retard. Rangée sprints : 5 zéros.
+        // "A faire" est de type libre, pas afaire), 1 en cours, 1 terminée,
+        // 1 en retard. Rangée sprints : 5 zéros.
         $compteurs = $this->dashboardSection($crawler, 'Statistiques')->filter('.dashboard-counters');
         $rangéeTaches = $compteurs->first();
         $this->assertSame('3', $rangéeTaches->filter('.dashboard-counter .dashboard-counter-value')->eq(0)->text());
@@ -437,9 +438,9 @@ final class DashboardTest extends WebTestCase
         $admin = $this->createUser('Admin', 'Dash'.$this->runId, [Utilisateur::ROLE_ADMIN]);
         $projet = $this->createProjet('Projet Dash Compteurs '.$this->runId, $this->chef);
         $this->createMembreProjet($this->chef, $projet, 'chef_projet');
-        $colonneAFaire = $this->createColonne($projet, 'À faire', 1);
-        $colonneEnCours = $this->createColonne($projet, 'En cours', 2);
-        $colonneTerminees = $this->createColonne($projet, 'Terminés', 3);
+        $colonneAFaire = $this->createColonne($projet, 'À faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $colonneEnCours = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $colonneTerminees = $this->createColonne($projet, 'Terminés', 3, null, null, Colonne::TYPE_FIN);
         $colonneBac = $this->createColonne($projet, 'Bac', 4);
         $id = $projet->getId();
 

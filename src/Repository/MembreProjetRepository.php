@@ -33,4 +33,18 @@ class MembreProjetRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Ligne membre d'un projet pour un compte précis, ou null si absent.
+     */
+    public function findMembre(int $projetId, int $utilisateurId): ?MembreProjet
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.projet = :projetId')
+            ->andWhere('m.utilisateur = :utilisateurId')
+            ->setParameter('projetId', $projetId)
+            ->setParameter('utilisateurId', $utilisateurId)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }

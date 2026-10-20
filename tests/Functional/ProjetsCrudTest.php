@@ -81,6 +81,10 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(1, $ligne->filter('button.projets-modifier-btn')->count());
         $this->assertSame(1, $ligne->filter('button.projets-archive-btn')->count());
         $this->assertSame(0, $ligne->filter('.projets-archived')->count());
+        // Badge du role par projet : le createur est chef (ligne membre_projet).
+        $this->assertSame(1, $ligne->filter('.projets-role-chef')->count());
+        $this->assertStringContainsString('Chef de projet', $ligne->filter('.projets-row-titre')->text());
+        $this->assertSame(0, $ligne->filter('.projets-role-membre')->count());
 
         // Le sélecteur sidebar pointe vers le dashboard du projet.
         $lien = $crawler->filter('.project-dropdown a[href="/home/dashboard/projet-'.$projet->getId().'"]');
@@ -133,6 +137,7 @@ final class ProjetsCrudTest extends WebTestCase
 
         $this->assertCount(3, $colonnes);
         $this->assertSame(['À faire', 'En cours', 'Terminés'], array_map(fn (Colonne $c): string => $c->getNom(), $colonnes));
+        $this->assertSame([Colonne::TYPE_A_FAIRE, Colonne::TYPE_EN_COURS, Colonne::TYPE_FIN], array_map(fn (Colonne $c): string => $c->getType(), $colonnes));
         $this->assertSame([1, 2, 3], array_map(fn (Colonne $c): int => $c->getOrdre(), $colonnes));
 
         // Le kanban du projet affiche les trois colonnes d'origine, vides.
@@ -239,6 +244,9 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(1, $ligne->count());
         $this->assertSame(0, $ligne->filter('form')->count());
         $this->assertSame(0, $ligne->filter('button.projets-modifier-btn, button.projets-archive-btn, button.projets-delete-btn')->count());
+        // Badge du role par projet : le compte est membre simple du projet.
+        $this->assertSame(1, $ligne->filter('.projets-role-membre')->count());
+        $this->assertSame(0, $ligne->filter('.projets-role-chef')->count());
 
         $this->client->request('POST', '/home/gestion-projets', [
             'projet_'.$id.'_modifier' => [
@@ -436,6 +444,11 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(1, $crawler->filter('#projet-ligne-'.$projetB->getId())->count());
         // L'admin n'est membre d'aucun des deux : les formulaires sont rendus quand même.
         $this->assertSame(1, $crawler->filter('#projet-'.$projetB->getId().'-delete')->count());
+        // L'admin n'a pas de badge de role projet (toutes les actions sont visibles).
+        foreach ([$projetA, $projetB] as $projetBadge) {
+            $ligneBadge = $crawler->filter('#projet-ligne-'.$projetBadge->getId());
+            $this->assertSame(0, $ligneBadge->filter('.projets-role-chef, .projets-role-membre')->count());
+        }
 
         // Sélecteur admin : un item par projet actif (tous, pas seulement
         // les siens), liens et noms corrects.

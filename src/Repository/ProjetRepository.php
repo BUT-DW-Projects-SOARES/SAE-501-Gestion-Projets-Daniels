@@ -82,12 +82,34 @@ class ProjetRepository extends ServiceEntityRepository
     }
 
     /**
+     * Tous les rôles de l'utilisateur, une seule requête (badges de la page
+     * projets) : [projetId => role].
+     *
+     * @return array<int, string>
+     */
+    public function findRolesUtilisateur(int $utilisateurId): array
+    {
+        // Chemin multi-niveau (mp.projet.id) interdit en DQL : jointure explicite.
+        $lignes = $this->getEntityManager()
+            ->createQuery('SELECT p.id AS projetId, mp.role FROM App\Entity\MembreProjet mp JOIN mp.projet p WHERE mp.utilisateur = :utilisateurId')
+            ->setParameter('utilisateurId', $utilisateurId)
+            ->getScalarResult();
+
+        $roles = [];
+        foreach ($lignes as $ligne) {
+            $roles[(int) $ligne['projetId']] = (string) $ligne['role'];
+        }
+
+        return $roles;
+    }
+
+    /**
      * Tous les projets (y compris archivés), du plus récent au plus ancien,
-     * avec le nombre de membres et les tâches de la colonne "Terminés".
+     * avec le nombre de membres et les tâches des colonnes de type fin.
      *
      * @return list<array<string, mixed>>
      */
-    public function findWithProgression(string $colonneTerminees): array
+    public function findWithProgression(string $typeTerminees): array
     {
         // select() remplace, addSelect() ajoute, d'où l'enchaînement. Les chemins
         // multi-niveaux sont interdits en SELECT DQL, d'où la jointure du créateur.
@@ -102,10 +124,10 @@ class ProjetRepository extends ServiceEntityRepository
             ->addSelect('u.nom AS createurNom')
             ->addSelect('(SELECT COUNT(mp.utilisateur) FROM App\Entity\MembreProjet mp WHERE mp.projet = p.id) AS DC_nbMembres')
             ->addSelect('(SELECT COUNT(t.id) FROM App\Entity\Tache t JOIN t.colonne c WHERE c.projet = p.id) AS DC_totalTaches')
-            ->addSelect('(SELECT COUNT(tc.id) FROM App\Entity\Tache tc JOIN tc.colonne cc WHERE cc.projet = p.id AND cc.nom = :colonneTerminees) AS DC_tachesTerminees')
+            ->addSelect('(SELECT COUNT(tc.id) FROM App\Entity\Tache tc JOIN tc.colonne cc WHERE cc.projet = p.id AND cc.type = :typeTerminees) AS DC_tachesTerminees')
             ->orderBy('p.dateCreation', \SortDirection::Descending)
             ->addOrderBy('p.id', \SortDirection::Descending)
-            ->setParameter('colonneTerminees', $colonneTerminees);
+            ->setParameter('typeTerminees', $typeTerminees);
 
         return $qb->getQuery()->getScalarResult();
     }

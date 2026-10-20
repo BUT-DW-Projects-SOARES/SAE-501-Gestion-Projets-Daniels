@@ -104,6 +104,7 @@ final class TacheService
         Utilisateur $createur,
         Projet $projet,
         string $nom,
+        string $type,
         ?string $couleur,
         ?string $icone = null,
     ): Colonne {
@@ -114,6 +115,7 @@ final class TacheService
         $colonne = new Colonne();
         $colonne->setProjet($projet);
         $colonne->setNom($nom);
+        $colonne->setType($type);
         $colonne->setCouleur($couleur);
         $colonne->setIcone($icone);
         $colonne->setOrdre($this->ordreFinDeProjet($projet));
@@ -124,12 +126,13 @@ final class TacheService
     }
 
     /**
-     * Modification d'une colonne: même garde que la création. Le nom
-     * "Terminés" est la référence des compteurs (recherche par nom).
+     * Modification d'une colonne: même garde que la création. Le type est
+     * la référence des compteurs (renommer la colonne ne change rien).
      */
-    public function modifierColonne(Colonne $colonne, string $nom, ?string $couleur, ?string $icone): void
+    public function modifierColonne(Colonne $colonne, string $nom, string $type, ?string $couleur, ?string $icone): void
     {
         $colonne->setNom($nom);
+        $colonne->setType($type);
         $colonne->setCouleur($couleur);
         $colonne->setIcone($icone);
         $this->entityManager->flush();
@@ -145,6 +148,54 @@ final class TacheService
         $this->entityManager->flush();
     }
 
+    /**
+     * Déplacement d'une colonne (drag-and-drop): même garde que les autres
+     * actions de colonne (vérifiée par le contrôleur). Insertion avant $avant
+     * (ou en fin si null), réindexation 1..n de l'ordre du projet.
+     */
+    public function deplacerColonne(Colonne $colonne, ?Colonne $avant): void
+    {
+        if (null !== $avant && $colonne->getProjet()->getId() !== $avant->getProjet()->getId()) {
+            throw new \InvalidArgumentException('La colonne cible doit appartenir au même projet.');
+        }
+
+        if (null !== $avant && $avant->getId() === $colonne->getId()) {
+            // Insertion avant soi-même : rien à changer.
+            return;
+        }
+
+        $colonnes = $this->entityManager
+            ->createQuery('SELECT c FROM App\Entity\Colonne c WHERE c.projet = :projet ORDER BY c.ordre ASC, c.id ASC')
+            ->setParameter('projet', $colonne->getProjet())
+            ->getResult();
+
+        $liste = [];
+        foreach ($colonnes as $c) {
+            if ($c->getId() !== $colonne->getId()) {
+                $liste[] = $c;
+            }
+        }
+
+        $position = count($liste);
+        if (null !== $avant) {
+            foreach ($liste as $i => $c) {
+                if ($c->getId() === $avant->getId()) {
+                    $position = $i;
+                    break;
+                }
+            }
+        }
+
+        array_splice($liste, $position, 0, [$colonne]);
+
+        $ordre = 0;
+        foreach ($liste as $c) {
+            $c->setOrdre(++$ordre);
+        }
+
+        $this->entityManager->flush();
+    }
+
     public function modifier(
         Tache $tache,
         string $titre,
@@ -154,6 +205,7 @@ final class TacheService
         ?Utilisateur $responsable,
         ?Sprint $sprint,
         ?Colonne $colonne = null,
+        ?Tache $avant = null,
     ): void {
         $tache->setTitre($titre);
         $tache->setDescription($description);
@@ -161,12 +213,19 @@ final class TacheService
         $tache->setDateEcheance($dateEcheance);
         $tache->setResponsable($responsable);
         $tache->setSprint($sprint);
-        // Colonne: null (kanban, le drag-and-drop arrive plus tard) ou la
-        // colonne du select (page sprints), replacée en fin de colonne.
-        if (null !== $colonne && $colonne->getId() !== $tache->getColonne()->getId()) {
+
+        if (null !== $avant) {
+            // Position choisie dans la modale: même chemin que le
+            // drag-and-drop (réindexation 1..n des colonnes touchées).
+            $this->deplacer($tache, $colonne ?? $tache->getColonne(), $avant);
+        } elseif (null !== $colonne && $colonne->getId() !== $tache->getColonne()->getId()) {
+            // Changement de colonne sans position: replacée en fin de
+            // colonne cible.
             $tache->setOrdre($this->ordreFinDeColonne($colonne));
             $tache->setColonne($colonne);
         }
+        // Flush de rattrapage: si deplacer() n'a rien écrit (insertion
+        // avant soi-même), les champs sont quand même persistés.
         $this->entityManager->flush();
     }
 
@@ -177,8 +236,125 @@ final class TacheService
     }
 
     /**
+     * Déplacement de sprint : insertion en fin du sprint cible (ou du
+     * groupe sans sprint), la colonne kanban n'est pas modifiée. Garde
+     * d'accès vérifiée par le contrôleur.
+     */
+    public function deplacerSprint(Tache $tache, ?Sprint $cible): void
+    {
+        if (null !== $cible && $tache->getColonne()->getProjet()->getId() !== $cible->getProjet()->getId()) {
+            throw new \InvalidArgumentException('Le sprint cible doit appartenir au projet de la tâche.');
+        }
+
+        if ($cible === $tache->getSprint()) {
+            // Même sprint : rien à changer.
+            return;
+        }
+
+        $tache->setSprint($cible);
+        $tache->setOrdre($this->ordreFinDeSprint($tache, $cible));
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Position libre en fin de sprint cible (max + 1), ou en fin du groupe
+     * des tâches du projet sans sprint si null.
+     */
+    private function ordreFinDeSprint(Tache $tache, ?Sprint $cible): int
+    {
+        $qb = $this->entityManager->createQueryBuilder()
+            ->select('MAX(t.ordre)')
+            ->from(Tache::class, 't');
+
+        if (null !== $cible) {
+            $qb->where('t.sprint = :cible')->setParameter('cible', $cible);
+        } else {
+            // Groupe sans sprint restreint au projet de la tâche.
+            $qb->where('t.sprint IS NULL')
+                ->andWhere('t.colonne IN (SELECT c.id FROM App\Entity\Colonne c WHERE c.projet = :projet)')
+                ->setParameter('projet', $tache->getColonne()->getProjet());
+        }
+
+        $max = $qb->getQuery()->getSingleScalarResult();
+
+        return (int) ($max ?? 0) + 1;
+    }
+
+    /**
+     * Déplacement du kanban : insertion avant $avant (ou en fin),
+     * réindexation 1..n des colonnes touchées, un seul flush. Garde
+     * d'accès vérifiée par le contrôleur (même garde que la consultation).
+     */
+    public function deplacer(Tache $tache, Colonne $cible, ?Tache $avant): void
+    {
+        if ($tache->getColonne()->getProjet()->getId() !== $cible->getProjet()->getId()) {
+            throw new \InvalidArgumentException('La colonne cible doit appartenir au projet de la tâche.');
+        }
+
+        $source = $tache->getColonne();
+        $idTache = $tache->getId();
+
+        if (null !== $avant && $avant->getId() === $idTache) {
+            // Insertion avant soi-même : rien à changer.
+            return;
+        }
+
+        $listeCible = $this->tachesColonne($cible, $idTache);
+        $position = count($listeCible);
+        if (null !== $avant && null !== $avant->getId()) {
+            foreach ($listeCible as $i => $t) {
+                if ($t->getId() === $avant->getId()) {
+                    $position = $i;
+                    break;
+                }
+            }
+        }
+
+        array_splice($listeCible, $position, 0, [$tache]);
+
+        $ordre = 0;
+        foreach ($listeCible as $t) {
+            $t->setOrdre(++$ordre);
+        }
+
+        if ($source->getId() !== $cible->getId()) {
+            $tache->setColonne($cible);
+
+            $ordre = 0;
+            foreach ($this->tachesColonne($source, $idTache) as $t) {
+                $t->setOrdre(++$ordre);
+            }
+        }
+
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Tâches d'une colonne ordonnées, l'id exclu (la tâche déplacée)
+     * retiré de la liste.
+     *
+     * @return list<Tache>
+     */
+    private function tachesColonne(Colonne $colonne, ?int $idExclure): array
+    {
+        $taches = $this->entityManager
+            ->createQuery('SELECT t FROM App\Entity\Tache t WHERE t.colonne = :colonne ORDER BY t.ordre ASC, t.id ASC')
+            ->setParameter('colonne', $colonne)
+            ->getResult();
+
+        $liste = [];
+        foreach ($taches as $tache) {
+            if ($tache->getId() !== $idExclure) {
+                $liste[] = $tache;
+            }
+        }
+
+        return $liste;
+    }
+
+    /**
      * Position libre en fin de colonne (max + 1), écrite une seule fois,
-     * à la création: pas de réordonnancement manuel.
+     * à la création: l'ordre n'est modifiable que par le drag-and-drop.
      */
     private function ordreFinDeColonne(Colonne $colonne): int
     {

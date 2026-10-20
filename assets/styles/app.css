@@ -658,6 +658,19 @@ footer {
     }
 }
 
+/* Drag-and-drop (SortableJS) : ghost = espace de dépôt, chosen = carte
+   soulevée pendant le glissement. */
+.kb-ghost {
+    background: transparent;
+    box-shadow: none;
+    opacity: 0.4;
+    border: 2px dashed var(--surface-texte-attenue);
+}
+
+.kb-chosen {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
 .tag {
     padding: 5px;
     border: 2px solid currentColor;
@@ -746,6 +759,31 @@ footer {
     &.kb-tag--done {
         background: var(--colonne-done);
     }
+}
+
+/* Réordonnancement des colonnes: l'entete est la poignee du drag. */
+.kb-column > header {
+    cursor: grab;
+}
+
+/* Sprints: meme principe que le kanban, l'entete est la poignee du drag. */
+.sprint-col > header {
+    cursor: grab;
+}
+
+/* Sprints: les cartes sont deplacables, meme curseur que le kanban
+   (le board kanban le porte via data-scroll-drag). */
+.sprint-col .col-card {
+    cursor: grab;
+}
+
+.sprint-col .col-card button,
+.sprint-col .col-card a {
+    cursor: pointer;
+}
+
+.sprint-col .col-card.kb-chosen {
+    cursor: grabbing;
 }
 
 /* Sprints */
@@ -1530,4 +1568,39 @@ footer {
 .toast-container {
     bottom: 90px;
     z-index: 1080;
+}
+
+/* Boutons avec icone: glyphe centre verticalement, espacement fixe entre
+   le glyphe et le libelle (boutons icone seule et icone + libelle). */
+.btn-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+/* Compactage mobile: le libelle est masque en CSS (reste dans le DOM),
+   le sens est porte par le glyphe + aria-label + title. */
+@media (max-width: 575.98px) {
+    .btn-icone .btn-label {
+        display: none;
+    }
+}
+
+/* Entre 576px et 768px: les tables admin et les cartes projets sont
+   compactes, leurs boutons passent en icone seule sur cette fourchette. */
+@media (min-width: 576px) and (max-width: 767.98px) {
+    .admin-user-actions .btn-label,
+    .admin-project-actions .btn-label,
+    .projets-row-actions .btn-label {
+        display: none;
+    }
+}
+
+/* Modale membres: le groupe "Ajouter un membre" (selects + bouton)
+   reste strictement au centre de la modale. */
+.admin-project-membre-ajouter-form {
+    display: flex;
+    justify-content: center;
+    width: 100%;
 }

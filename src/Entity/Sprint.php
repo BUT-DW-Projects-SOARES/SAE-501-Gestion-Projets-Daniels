@@ -6,8 +6,9 @@ use App\Repository\SprintRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Sprint d'un projet; la colonne " statut " n'est que mappée, jamais
- * interrogée (les compteurs du dashboard s'appuient sur les dates).
+ * Sprint d'un projet; "ordre" est la position du sprint sur le board
+ * (SMALLINT), la colonne " statut " n'est que mappée, jamais interrogée
+ * (les compteurs du dashboard s'appuient sur les dates).
  */
 #[ORM\Entity(repositoryClass: SprintRepository::class)]
 #[ORM\Table(name: 'sprint')]
@@ -27,6 +28,9 @@ class Sprint
 
     #[ORM\Column(length: 20, options: ['default' => 'planifie'])]
     private string $statut = 'planifie';
+
+    #[ORM\Column(type: 'smallint')]
+    private int $ordre;
 
     #[ORM\Column(type: 'date_immutable')]
     private \DateTimeInterface $dateDebut;
@@ -112,6 +116,18 @@ class Sprint
     public function setProjet(Projet $projet): static
     {
         $this->projet = $projet;
+
+        return $this;
+    }
+
+    public function getOrdre(): int
+    {
+        return $this->ordre;
+    }
+
+    public function setOrdre(int $ordre): static
+    {
+        $this->ordre = $ordre;
 
         return $this;
     }

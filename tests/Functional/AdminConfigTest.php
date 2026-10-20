@@ -235,11 +235,11 @@ final class AdminConfigTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-security-form', [
-            'config_security' => ['password_min_length' => '10', 'default_register_role' => 'ROLE_CHEF_PROJET'],
+            'config_security' => ['password_min_length' => '10', 'default_register_role' => 'ROLE_MEMBRE'],
         ]);
         $this->assertResponseRedirects('/admin/config');
         $this->assertSame('10', $this->valeurParametre('password_min_length'));
-        $this->assertSame('ROLE_CHEF_PROJET', $this->valeurParametre('default_register_role'));
+        $this->assertSame('ROLE_MEMBRE', $this->valeurParametre('default_register_role'));
 
         $this->logout();
         $email = sprintf('inscription.%s.%s@example.com', $this->runId, bin2hex(random_bytes(4)));
@@ -269,8 +269,7 @@ final class AdminConfigTest extends WebTestCase
         $user = $this->entityManager()->getRepository(Utilisateur::class)->findOneByEmail($email);
         $this->assertNotNull($user);
         $this->userIds[] = $user->getId();
-        $this->assertContains(Utilisateur::ROLE_CHEF_PROJET, $user->getRoles());
-        $this->assertNotContains(Utilisateur::ROLE_MEMBRE, $user->getRoles());
+        $this->assertContains(Utilisateur::ROLE_MEMBRE, $user->getRoles());
         $this->assertNotContains(Utilisateur::ROLE_ADMIN, $user->getRoles());
     }
 
@@ -323,7 +322,7 @@ final class AdminConfigTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.admin-config-form-error', 'nombre de caractères');
 
-        // Rôle forgé (le <select> ne propose que 2 rôles) : la paire entière est refusée, rien n'est persisté
+        // Rôle forgé (le <select> ne propose que le membre) : la paire entière est refusée, rien n'est persisté
         // (validation des 2 valeurs avant toute écriture, garde côté service).
         $crawler = $this->client->request('GET', '/admin/config');
         $valeurs = $crawler->filter('#admin-config-security-form')->form()->getPhpValues();
@@ -332,7 +331,7 @@ final class AdminConfigTest extends WebTestCase
 
         $this->client->request('POST', '/admin/config', $valeurs);
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.admin-config-form-error', 'membre ou chef de projet');
+        $this->assertSelectorTextContains('.admin-config-form-error', 'ne peut être que membre');
         $this->assertNull($this->valeurParametre('password_min_length'));
         $this->assertNull($this->valeurParametre('default_register_role'));
     }

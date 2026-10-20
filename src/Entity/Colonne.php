@@ -14,6 +14,18 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_colonne_projet', columns: ['id_projet'])]
 class Colonne
 {
+    /**
+     * Types de colonne: les compteurs (taches, retards, progressions)
+     * s'appuient sur le type, pas sur le nom de la colonne.
+     */
+    public const TYPE_A_FAIRE = 'afaire';
+
+    public const TYPE_EN_COURS = 'encours';
+
+    public const TYPE_FIN = 'fin';
+
+    public const TYPE_LIBRE = 'libre';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -21,6 +33,9 @@ class Colonne
 
     #[ORM\Column(length: 100)]
     private string $nom;
+
+    #[ORM\Column(length: 20, options: ['default' => 'libre'])]
+    private string $type = 'libre';
 
     #[ORM\Column(type: 'smallint')]
     private int $ordre;
@@ -53,6 +68,18 @@ class Colonne
     public function setNom(string $nom): static
     {
         $this->nom = $nom;
+
+        return $this;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function setType(string $type): static
+    {
+        $this->type = $type;
 
         return $this;
     }
