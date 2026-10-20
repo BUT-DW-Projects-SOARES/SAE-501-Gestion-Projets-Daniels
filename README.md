@@ -13,7 +13,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 - **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, entité `Utilisateur`, rôles globaux `ROLE_ADMIN` / `ROLE_MEMBRE`, le chef de projet est un rôle par projet)
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
 - **Membres** : ajout de membres à un projet, rôles `chef_projet` / `membre`
-- **Invitations** : invitations par e-mail avec jeton et date d'expiration
+- **Invitations** : invitations par e-mail avec jeton et date d'expiration (acceptation sur `/invitation/{token}`, lien envoyé à l'invité, validité de 7 jours, rôle choisi par le gestionnaire)
 - **Sprints** : planification avec objectif et statut
 - **Kanban** : colonnes ordonnées, tâches avec titre, description, priorité, échéance, ordre, responsable
 - **Tâches enrichies** : étiquettes, dépendances entre tâches, commentaires, pièces jointes
@@ -190,6 +190,116 @@ Trois comptes pour tester l'application et la présentation (parcours n°1 du CD
 Ils sont créés par la migration `migrations/Version20260923120000.php`, qui les insère uniquement si l'adresse e-mail est absente : tout environnement où le schéma est appliqué (base de développement, CI, serveur de production) dispose donc de ces comptes sans commande supplémentaire. La commande `php bin/console app:seed-users` (idempotente) recrée ou met à jour ces mêmes comptes sur une base existante (mot de passe + rôles) — pratique en développement.
 
 Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer. L'inscription (`/inscription`) est en place : tout nouveau compte reçoit le rôle `ROLE_MEMBRE` (les rôles « chef de projet » et « admin » s'acquièrent ensuite dans l'application).
+
+## API
+
+API JSON couvrant projets, sprints et tâches, dans la même application que l'interface web : mêmes services et mêmes règles métier (permissions, cascades), corps en JSON UTF-8, noms de champs français des entités (`nom`, `priorite`, `dateEcheance`, ...). L'authentification est la même que le web : un `POST /api/login` en JSON (framework `json_login`) établit la **même session** que l'interface — pas de JWT, pas de token CSRF côté API.
+
+### Connexion
+
+```bash
+# Connexion : la réponse 200 porte le cookie de session (ici enregistré dans cookies.txt)
+curl -X POST -H "Content-Type: application/json" \
+     -d '{"email":"florian.seitz@sae501.fr","password":"demo1234"}' \
+     -c cookies.txt http://localhost/api/login
+# → 200 {"ok": true}
+
+# Identifiants invalides : même message pour mot de passe faux, email inconnu ou compte bloqué
+# → 401 {"erreur": "Identifiants invalides."}
+
+# Toute route /api/* sans session
+# → 401 {"erreur": "Non authentifié. Connectez-vous via POST /api/login."}
+```
+
+Les requêtes suivantes réutilisent la session : `-b cookies.txt`.
+
+### Endpoints
+
+| Route | Méthodes | Accès |
+|---|---|---|
+| `/api/login` | POST | public |
+| `/api/projets` | GET | connecté (créateur ou membre ; admin : tous les projets) |
+| `/api/projets` | POST | connecté (le créateur devient `chef_projet`) |
+| `/api/projets/{id}` | GET | membre du projet ou admin (archivé → 404) |
+| `/api/projets/{id}` | PUT / DELETE | `chef_projet` du projet ou admin |
+| `/api/sprints?projetId={id}` | GET | membre du projet ou admin |
+| `/api/sprints` | POST | `chef_projet` du projet ou admin (`projetId` requis au corps) |
+| `/api/sprints/{id}` | PUT / DELETE | `chef_projet` du projet ou admin |
+| `/api/taches?projetId={id}` | GET | membre du projet ou admin |
+| `/api/taches` | POST | membre du projet ou admin (`projetId` requis au corps) |
+| `/api/taches/{id}` | PUT | `chef_projet`, admin ou responsable de la tâche |
+| `/api/taches/{id}` | DELETE | `chef_projet`, admin ou créateur de la tâche |
+
+### Codes d'erreur
+
+| Code | Réponse |
+|---|---|
+| 200 / 201 | succès (`201` à la création, la ressource créée est renvoyée) |
+| 400 | `{"erreur": "Le corps de la requête doit être un JSON valide."}` |
+| 401 | session absente ou expirée (voir « Connexion ») |
+| 403 | `{"erreur": "Action non autorisée."}` |
+| 404 | `{"erreur": "... introuvable."}` (inconnu ou archivé) |
+| 422 | `{"erreurs": {"champ": ["message", ...]}}` (validation, messages identiques aux formulaires web) |
+
+### Exemples
+
+```bash
+# Liste des projets du compte (actifs + archives, champ "archive")
+curl -b cookies.txt http://localhost/api/projets
+
+# Créer un projet (le créateur devient chef_projet, 3 colonnes kanban par défaut)
+curl -b cookies.txt -X POST -H "Content-Type: application/json" \
+     -d '{"nom":"Mon projet","description":"...","couleur":"#123456","dateDebut":"2026-09-01","dateFinPrevue":"2026-12-01"}' \
+     http://localhost/api/projets
+# → 201 {"id": 1, "nom": "Mon projet", ..., "membres": [...], "colonnes": [...]}
+
+# Détail d'un projet (avec membres et colonnes)
+curl -b cookies.txt http://localhost/api/projets/1
+
+# Modifier un projet (état complet : les champs absents repassent à null)
+curl -b cookies.txt -X PUT -H "Content-Type: application/json" \
+     -d '{"nom":"Mon projet (maj)","couleur":"#ff0000"}' http://localhost/api/projets/1
+
+# Supprimer un projet (cascades tâches / sprints / colonnes)
+curl -b cookies.txt -X DELETE http://localhost/api/projets/1
+# → 200 {"supprimees": {"taches": 3}}
+
+# Sprints d'un projet (avec progression terminé / en cours / à faire)
+curl -b cookies.txt "http://localhost/api/sprints?projetId=1"
+
+# Créer un sprint
+curl -b cookies.txt -X POST -H "Content-Type: application/json" \
+     -d '{"projetId":1,"nom":"Sprint 1","objectif":"...","dateDebut":"2026-09-01","dateFin":"2026-09-14"}' \
+     http://localhost/api/sprints
+# → 201 {"id": 1, ..., "progression": {"terminees": 0, "enCours": 0, "aFaire": 0}}
+
+# Supprimer un sprint (les tâches sont conservées, orphelines)
+curl -b cookies.txt -X DELETE http://localhost/api/sprints/1
+# → 200 {"orphelines": 3}
+
+# Tâches d'un projet
+curl -b cookies.txt "http://localhost/api/taches?projetId=1"
+
+# Créer une tâche (défauts : priorite "normale", première colonne du projet, ordre en fin de colonne)
+curl -b cookies.txt -X POST -H "Content-Type: application/json" \
+     -d '{"projetId":1,"titre":"Ma tâche","responsableId":2,"colonneId":2,"sprintId":1}' \
+     http://localhost/api/taches
+# → 201 {"id": 1, "titre": "Ma tâche", "priorite": "normale", ...}
+
+# Mettre à jour une tâche (partiel : un champ absent conserve sa valeur ; null efface description / dateEcheance / responsableId / sprintId, mais pas priorite / colonneId, obligatoires)
+curl -b cookies.txt -X PUT -H "Content-Type: application/json" \
+     -d '{"titre":"Ma tâche (maj)"}' http://localhost/api/taches/1
+
+# Supprimer une tâche
+curl -b cookies.txt -X DELETE http://localhost/api/taches/1
+# → 200 {"ok": true}
+```
+
+À noter :
+
+- `responsableId` doit être un utilisateur existant membre du projet, et `sprintId` / `colonneId` appartenir au projet, sinon 422 ; sans `colonneId`, la première colonne du projet est utilisée (défaut du board web).
+- La suppression d'un sprint conserve ses tâches (orphelines, comptées dans la réponse) ; celle d'un projet supprime ses tâches (comptées dans `supprimees`), mêmes cascades que le web.
+- Les tests fonctionnels de l'API : `tests/Functional/ApiProjetTest.php`, `ApiSprintTest.php`, `ApiTacheTest.php`.
 
 ## Tests
 

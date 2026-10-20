@@ -20,6 +20,19 @@ security:
             provider: app_users
             # Refus du login des comptes bloqués (blocage admin / anonymisation).
             user_checker: App\Security\CompteChecker
+            # Refus de session : JSON 401 sur /api, redirection /connexion
+            # pour le reste (comportement web inchangé).
+            entry_point: App\Service\ApiLoginEntryPoint
+
+            # Connexion API en JSON (POST /api/login, corps email / password):
+            # même session que le web, sans token CSRF (l'API n'a pas de
+            # formulaires).
+            json_login:
+                check_path: /api/login
+                username_path: email
+                password_path: password
+                success_handler: App\Service\ApiLoginSuccessHandler
+                failure_handler: App\Service\ApiLoginFailureHandler
 
             # Connexion par formulaire (parcours n°1 du CDC). Le token CSRF
             # est l'identifiant stateless "authenticate" (config/packages/csrf.yaml).
@@ -33,6 +46,11 @@ security:
                 username_parameter: email
                 password_parameter: password
 
+            # Persistance de la connexion après fermeture du navigateur
+            # (case "Se souvenir de moi"): cookie signé, sans table en base.
+            remember_me:
+                lifetime: 31536000
+
             # Déconnexion (token CSRF stateless "logout").
             logout:
                 path: app_security_logout
@@ -40,13 +58,16 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        # L'API exige une session ; /api/login est public (c'est le point
+        # d'entrée de la session).
+        - { path: ^/api/login, roles: PUBLIC }
+        - { path: ^/api/, roles: IS_AUTHENTICATED_FULLY }
         # L'administration exige le rôle admin (les autres rôles app, chef
         # de projet / membre, n'y ont pas accès).
         - { path: ^/admin, roles: ROLE_ADMIN }
-        # L'application exige d'être connecté (tout l'espace est sous /home);
-        # les pages publiques (plan du site, mentions légales, connexion) ne
-        # sont pas couvertes: publiques.
-        - { path: ^/home, roles: IS_AUTHENTICATED_FULLY }
+        # L'application exige une connexion (session ou remember-me, le token
+        # remember-me ne satisfait pas IS_AUTHENTICATED_FULLY).
+        - { path: ^/home, roles: IS_AUTHENTICATED_REMEMBERED }
 
 when@test:
     security:

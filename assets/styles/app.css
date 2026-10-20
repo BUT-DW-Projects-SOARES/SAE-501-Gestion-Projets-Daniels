@@ -1587,19 +1587,22 @@ footer {
     }
 }
 
-/* Entre 576px et 768px: les tables admin et les cartes projets sont
-   compactes, leurs boutons passent en icone seule sur cette fourchette. */
+/* Entre 576px et 768px: les tables admin et projets sont compactes,
+   leurs boutons passent en icone seule sur cette fourchette. */
 @media (min-width: 576px) and (max-width: 767.98px) {
     .admin-user-actions .btn-label,
     .admin-project-actions .btn-label,
-    .projets-row-actions .btn-label {
+    .projets-actions .btn-label {
         display: none;
     }
 }
 
-/* Modale membres: le groupe "Ajouter un membre" (selects + bouton)
-   reste strictement au centre de la modale. */
-.admin-project-membre-ajouter-form {
+/* Modale membres: les groupes "Ajouter un membre" et "Inviter par e-mail"
+   (selects + bouton) restent strictement au centre de la modale (pages
+   admin et home). */
+.admin-project-membre-ajouter-form,
+.projets-membre-ajouter-form,
+.projets-inviter-form {
     display: flex;
     justify-content: center;
     width: 100%;

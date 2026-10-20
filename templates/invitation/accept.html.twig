@@ -1,0 +1,40 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Invitation au projet{% endblock %}
+
+{% block site_title %}Invitation au projet{% endblock %}
+
+{% block body %}
+	{# Page publique (id. reset_password) : carte de connexion, sidebar masquée. #}
+	<div class="login-page">
+		<div class="login-card">
+			<img class="login-logo" src="{{ asset('images/logo.png') }}" alt="Logo de l'application de gestion de projets">
+			<h1>Invitation au projet</h1>
+
+			{% if mode == 'refus' %}
+				<p class="login-subtitle">Votre invitation n'est pas utilisable.</p>
+
+				<div class="alert alert-danger login-error" role="alert">{{ message }}</div>
+			{% elseif mode == 'non_connecte' %}
+				<p class="login-subtitle">{{ projetNom }} · {{ roleLibelle }}</p>
+
+				<div class="alert alert-info login-error" role="alert">
+					Connectez-vous, ou créez un compte avec l'adresse e-mail <strong>{{ emailInvite }}</strong>, pour accepter l'invitation.
+				</div>
+
+				<p class="login-alt">
+					<a href="{{ path('app_security_login') }}">Se connecter</a>
+					ou
+					<a href="{{ path('app_security_register') }}">Créer un compte</a>
+				</p>
+			{% else %}
+				<p class="login-subtitle">Invitation de {{ projetNom }} · {{ roleLibelle }} ({{ emailInvite }})</p>
+
+				<form action="{{ path('app_invitation_accept', { token: token }) }}" method="post" novalidate>
+					<input type="hidden" name="_csrf_token" value="{{ csrf_token('submit') }}">
+					<button type="submit" class="btn btn-icone login-btn" title="Accepter l'invitation" aria-label="Accepter l'invitation"><i class="bi bi-check-lg" aria-hidden="true"></i><span class="btn-label">Accepter l'invitation</span></button>
+				</form>
+			{% endif %}
+		</div>
+	</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<meta charset="UTF-8" />
+		<title>Invitation au projet {{ projet }}</title>
+	</head>
+	<body>
+		{# Apparence : en-tête avec le logo et la couleur
+		   principale de la config. #}
+		{% set logo = platform_logo() %}
+		<div style="background: {{ platform_color() }}; padding: 12px 20px;">
+			<img src="{{ absolute_url(logo starts with 'http' ? logo : asset(logo)) }}" alt="{{ platform_name() }}" height="34">
+			<span style="color: #ffffff; font-weight: bold; margin-left: 10px;">{{ platform_name() }}</span>
+		</div>
+
+		<p>{{ email_accueil() }}</p>
+
+		<p>{{ inviteur }} vous a invité(e) à rejoindre le projet
+		<strong>{{ projet }}</strong> de {{ platform_name() }} en tant que
+		<strong>{{ role }}</strong>.</p>
+
+		<p>Cliquez sur le lien ci-dessous pour accepter l'invitation:</p>
+
+		<p><a href="{{ lien }}" style="color: {{ platform_color() }}">{{ lien }}</a></p>
+
+		<p>Ce lien est valable jusqu'au {{ expiration }} et ne peut être utilisé
+		qu'une seule fois. Pour l'accepter, connectez-vous (ou créez un compte)
+		avec l'adresse e-mail à laquelle cet e-mail a été envoyé.</p>
+
+		<p>Si vous ne vous attendiez pas à recevoir cette invitation,
+		vous pouvez l'ignorer: elle ne sera pas acceptée.</p>
+
+		<p>{{ email_signature() }}<br>
+		Gestion de projets collaboratifs</p>
+	</body>
+</html>

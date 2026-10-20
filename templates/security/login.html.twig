@@ -28,6 +28,10 @@
 					<input type="password" class="form-control" id="inputPassword" name="password"
 						required autocomplete="current-password">
 				</div>
+				<div class="mb-3 form-check">
+					<input type="checkbox" class="form-check-input" id="inputRememberMe" name="_remember_me" value="on">
+					<label for="inputRememberMe" class="form-check-label">Se souvenir de moi</label>
+				</div>
 				<input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 				<button type="submit" class="btn btn-icone login-btn" title="Se connecter" aria-label="Se connecter"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span class="btn-label">Se connecter</span></button>
 			</form>

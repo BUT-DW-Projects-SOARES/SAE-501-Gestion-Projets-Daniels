@@ -13,8 +13,8 @@ doctrine:
         profiling_collect_backtrace: '%kernel.debug%'
 
         # Tables sans entité Doctrine: sans ce filtre, migrations:diff proposerait leur suppression.
-        # La regex matche les tables À GARDER (négation des 9 noms); retirer une table dès que son entité est créée.
-        schema_filter: '~^(?!invitation_projet$|notification$|etiquette$|tache_etiquette$|dependance_tache$|commentaire$|piece_jointe$|preference_notification$|historique_activite$)~'
+        # La regex matche les tables À GARDER (négation des 8 noms); retirer une table dès que son entité est créée.
+        schema_filter: '~^(?!notification$|etiquette$|tache_etiquette$|dependance_tache$|commentaire$|piece_jointe$|preference_notification$|historique_activite$)~'
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true
