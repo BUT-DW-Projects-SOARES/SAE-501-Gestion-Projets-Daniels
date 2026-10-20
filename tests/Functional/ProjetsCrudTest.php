@@ -73,17 +73,17 @@ final class ProjetsCrudTest extends WebTestCase
 
         $ligne = $crawler->filter('#projet-ligne-'.$projet->getId());
         $this->assertSame(1, $ligne->count());
-        $this->assertStringContainsString($nom, $ligne->filter('.projets-row-titre')->text());
-        $this->assertStringContainsString('Créé par Chef Crud', $ligne->filter('.projets-meta')->text());
-        $this->assertStringContainsString('01/09/2026', $ligne->filter('.projets-meta')->text());
-        $this->assertStringContainsString('01/12/2026', $ligne->filter('.projets-meta')->text());
+        $this->assertStringContainsString($nom, $ligne->filter('.projets-nom')->text());
+        $this->assertStringContainsString('Chef Crud', $ligne->filter('.projets-createur')->text());
+        $this->assertStringContainsString('01/09/2026', $ligne->filter('.projets-debut')->text());
+        $this->assertStringContainsString('01/12/2026', $ligne->filter('.projets-fin')->text());
         $this->assertStringContainsString('background: #123456', $ligne->filter('.projets-couleur')->attr('style'));
         $this->assertSame(1, $ligne->filter('button.projets-modifier-btn')->count());
         $this->assertSame(1, $ligne->filter('button.projets-archive-btn')->count());
         $this->assertSame(0, $ligne->filter('.projets-archived')->count());
         // Badge du role par projet : le createur est chef (ligne membre_projet).
         $this->assertSame(1, $ligne->filter('.projets-role-chef')->count());
-        $this->assertStringContainsString('Chef de projet', $ligne->filter('.projets-row-titre')->text());
+        $this->assertStringContainsString('Chef de projet', $ligne->filter('.projets-role-chef')->text());
         $this->assertSame(0, $ligne->filter('.projets-role-membre')->count());
 
         // Le sélecteur sidebar pointe vers le dashboard du projet.
@@ -146,6 +146,35 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertSame(3, $crawler->filter('.kb-column')->count());
         $this->assertSame(['À faire', 'En cours', 'Terminés'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column header h2'), false)));
         $this->assertSame(['0', '0', '0'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column .col-count'), false)));
+    }
+
+    /**
+     * Ligne home : les cellules "Membres" et "Progression" reflètent les
+     * lignes membre_projet et les tâches (même source que la page admin).
+     */
+    public function testHomeRowShowsMemberCountAndTaskProgression(): void
+    {
+        $projet = $this->createProjet('Projet Progression '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Mia', 'Crud'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $aFaire = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $terminees = $this->createColonne($projet, 'Terminés', 2, null, null, Colonne::TYPE_FIN);
+        $this->createTache($aFaire, 'Tache Progression 1 '.$this->runId, $this->chef);
+        $this->createTache($aFaire, 'Tache Progression 2 '.$this->runId, $this->chef);
+        $this->createTache($terminees, 'Tache Progression 3 '.$this->runId, $this->chef);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
+        $this->assertResponseIsSuccessful();
+        $ligne = $crawler->filter('#projet-ligne-'.$id);
+        $this->assertSame(1, $ligne->count());
+
+        // Cellule "Membres" : le nombre de lignes membre_projet (chef + membre).
+        $this->assertSame('2', trim($ligne->filter('.projets-membres')->text()));
+        // Cellule "Progression" : libelle terminees/total, barre a 1/3.
+        $this->assertSame('1/3', trim($ligne->filter('.projets-progress-label')->text()));
+        $this->assertStringContainsString('width: 33%', $ligne->filter('.progress-bar')->attr('style'));
     }
 
     public function testCreateWithEmptyNomIsRejectedWith422(): void

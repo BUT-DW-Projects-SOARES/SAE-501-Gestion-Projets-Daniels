@@ -13,7 +13,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 - **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, entité `Utilisateur`, rôles globaux `ROLE_ADMIN` / `ROLE_MEMBRE`, le chef de projet est un rôle par projet)
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
 - **Membres** : ajout de membres à un projet, rôles `chef_projet` / `membre`
-- **Invitations** : invitations par e-mail avec jeton et date d'expiration
+- **Invitations** : invitations par e-mail avec jeton et date d'expiration (acceptation sur `/invitation/{token}`, lien envoyé à l'invité, validité de 7 jours, rôle choisi par le gestionnaire)
 - **Sprints** : planification avec objectif et statut
 - **Kanban** : colonnes ordonnées, tâches avec titre, description, priorité, échéance, ordre, responsable
 - **Tâches enrichies** : étiquettes, dépendances entre tâches, commentaires, pièces jointes
