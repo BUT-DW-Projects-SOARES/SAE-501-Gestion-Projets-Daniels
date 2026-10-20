@@ -46,6 +46,11 @@ security:
                 username_parameter: email
                 password_parameter: password
 
+            # Persistance de la connexion après fermeture du navigateur
+            # (case "Se souvenir de moi"): cookie signé, sans table en base.
+            remember_me:
+                lifetime: 31536000
+
             # Déconnexion (token CSRF stateless "logout").
             logout:
                 path: app_security_logout
@@ -60,10 +65,9 @@ security:
         # L'administration exige le rôle admin (les autres rôles app, chef
         # de projet / membre, n'y ont pas accès).
         - { path: ^/admin, roles: ROLE_ADMIN }
-        # L'application exige d'être connecté (tout l'espace est sous /home);
-        # les pages publiques (plan du site, mentions légales, connexion) ne
-        # sont pas couvertes: publiques.
-        - { path: ^/home, roles: IS_AUTHENTICATED_FULLY }
+        # L'application exige une connexion (session ou remember-me, le token
+        # remember-me ne satisfait pas IS_AUTHENTICATED_FULLY).
+        - { path: ^/home, roles: IS_AUTHENTICATED_REMEMBERED }
 
 when@test:
     security:
