@@ -10,7 +10,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 
 ### Planifiées / en cours
 
-- **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, entité `Utilisateur`, rôles globaux `ROLE_ADMIN` / `ROLE_MEMBRE`, le chef de projet est un rôle par projet)
+- **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, case « Se souvenir de moi » pour une session persistante de 1 an, entité `Utilisateur`, rôles globaux `ROLE_ADMIN` / `ROLE_MEMBRE`, le chef de projet est un rôle par projet)
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
 - **Membres** : ajout de membres à un projet, rôles `chef_projet` / `membre`
 - **Invitations** : invitations par e-mail avec jeton et date d'expiration (acceptation sur `/invitation/{token}`, lien envoyé à l'invité, validité de 7 jours, rôle choisi par le gestionnaire)
@@ -210,6 +210,8 @@ curl -X POST -H "Content-Type: application/json" \
 # Toute route /api/* sans session
 # → 401 {"erreur": "Non authentifié. Connectez-vous via POST /api/login."}
 ```
+
+Côté web, la case « Se souvenir de moi » du formulaire `/connexion` pose un cookie `REMEMBERME` signé (1 an, sans table en base) : l'utilisateur reste connecté après fermeture du navigateur. Décochée, un éventuel cookie ancien est effacé, et le cookie est effacé à la déconnexion.
 
 Les requêtes suivantes réutilisent la session : `-b cookies.txt`.
 
