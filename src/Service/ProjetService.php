@@ -59,14 +59,15 @@ final class ProjetService
         // Colonnes par défaut du kanban (seed de données, pas de migration);
         // les projets déjà existants ne sont pas modifiés.
         $colonnesDefaut = [
-            [AdminDashboardService::COLONNE_A_FAIRE, 1],
-            [AdminDashboardService::COLONNE_EN_COURS, 2],
-            [AdminDashboardService::COLONNE_TERMINEES, 3],
+            ['À faire', Colonne::TYPE_A_FAIRE, 1],
+            ['En cours', Colonne::TYPE_EN_COURS, 2],
+            ['Terminés', Colonne::TYPE_FIN, 3],
         ];
-        foreach ($colonnesDefaut as [$nomColonne, $ordreColonne]) {
+        foreach ($colonnesDefaut as [$nomColonne, $typeColonne, $ordreColonne]) {
             $colonne = new Colonne();
             $colonne->setProjet($projet);
             $colonne->setNom($nomColonne);
+            $colonne->setType($typeColonne);
             $colonne->setOrdre($ordreColonne);
             $this->entityManager->persist($colonne);
         }

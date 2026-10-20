@@ -40,9 +40,10 @@ final class AdminConfigService
     private const LONGUEUR_MAX = 16;
 
     /**
-     * Jamais ROLE_ADMIN : un admin ne s'obtient pas à l'inscription.
+     * Seuls les rôles globaux : le chef est un rôle par projet, l'admin ne
+     * s'obtient pas à l'inscription.
      */
-    private const ROLES_DEFAUT = [Utilisateur::ROLE_MEMBRE, Utilisateur::ROLE_CHEF_PROJET];
+    private const ROLES_DEFAUT = [Utilisateur::ROLE_MEMBRE];
 
     private const NOM_DEFAUT = 'SAE501';
 
@@ -358,7 +359,7 @@ final class AdminConfigService
                     throw new AdminConfigException('Choisissez le rôle par défaut des inscriptions.');
                 }
                 if (!in_array($valeur, self::ROLES_DEFAUT, true)) {
-                    throw new AdminConfigException('Le rôle par défaut ne peut être que membre ou chef de projet.');
+                    throw new AdminConfigException('Le rôle par défaut ne peut être que membre.');
                 }
                 break;
 

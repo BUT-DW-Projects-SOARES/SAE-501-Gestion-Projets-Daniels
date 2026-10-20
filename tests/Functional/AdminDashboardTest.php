@@ -98,7 +98,7 @@ final class AdminDashboardTest extends WebTestCase
         // 3 membres, 2 tâches dont 1 en "Terminés" (progression 1/2).
         $membre1 = $this->createUser('Alice', 'Projet'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         $membre2 = $this->createUser('Bruno', 'Projet'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
-        $chef = $this->createUser('Chloe', 'Projet'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
+        $chef = $this->createUser('Chloe', 'Projet'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
 
         $projet = $this->createProjet('Fixtures Dashboard '.$this->runId, $this->admin);
         $dateDebut = new \DateTimeImmutable('-5 days');
@@ -111,7 +111,7 @@ final class AdminDashboardTest extends WebTestCase
         $this->createMembreProjet($chef, $projet, 'chef_projet');
 
         $aFaire = $this->createColonne($projet, 'A faire', 1);
-        $terminees = $this->createColonne($projet, 'Terminés', 2);
+        $terminees = $this->createColonne($projet, 'Terminés', 2, Colonne::TYPE_FIN);
         $this->createTache($aFaire, 'Tache en cours '.$this->runId, $this->admin, $membre1);
         $this->createTache($terminees, 'Tache terminee '.$this->runId, $this->admin, $membre2);
 
@@ -121,7 +121,7 @@ final class AdminDashboardTest extends WebTestCase
         // 1/3 → 33 % : troncature par intdiv, pas d'arrondi à 34 %.
         $projetArrondi = $this->createProjet('Fixtures Arrondi '.$this->runId, $this->admin);
         $arrondiAFaire = $this->createColonne($projetArrondi, 'A faire', 1);
-        $arrondiTerminees = $this->createColonne($projetArrondi, 'Terminés', 2);
+        $arrondiTerminees = $this->createColonne($projetArrondi, 'Terminés', 2, Colonne::TYPE_FIN);
         $this->createTache($arrondiAFaire, 'Tache arrondi 1 '.$this->runId, $this->admin, $membre1);
         $this->createTache($arrondiAFaire, 'Tache arrondi 2 '.$this->runId, $this->admin, $membre2);
         $this->createTache($arrondiTerminees, 'Tache arrondi 3 '.$this->runId, $this->admin, $chef);
@@ -241,11 +241,11 @@ final class AdminDashboardTest extends WebTestCase
 
         $this->admin = $this->refind($this->admin);
 
-        $chef = $this->createUser('Omar', 'Retard'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
+        $chef = $this->createUser('Omar', 'Retard'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
 
         $projet = $this->createProjet('Fixtures Retards '.$this->runId, $this->admin);
         $aFaire = $this->createColonne($projet, 'A faire', 1);
-        $terminees = $this->createColonne($projet, 'Terminés', 2);
+        $terminees = $this->createColonne($projet, 'Terminés', 2, Colonne::TYPE_FIN);
 
         $echeance = new \DateTimeImmutable('-30 days');
         $this->createTache($aFaire, 'Tache en retard '.$this->runId, $this->admin, $chef, $echeance);
@@ -292,19 +292,18 @@ final class AdminDashboardTest extends WebTestCase
         ];
         $rolesAvant = [
             'admin' => $this->counterValue($crawler, '#admin-count-role-admin'),
-            'chef' => $this->counterValue($crawler, '#admin-count-role-chef-projet'),
             'membre' => $this->counterValue($crawler, '#admin-count-role-membre'),
         ];
 
         $this->admin = $this->refind($this->admin);
 
-        // 1 admin, 1 chef, 3 membres, 1 multi-rôles (compté par rôle) et 1 rôle inconnu (ignoré).
+        // 1 admin, 4 membres, 1 multi-rôles (compté par rôle) et 1 rôle inconnu (ignoré).
         $this->createUser('Adel', 'Role'.$this->runId, [Utilisateur::ROLE_ADMIN]);
-        $this->createUser('Camille', 'Role'.$this->runId, [Utilisateur::ROLE_CHEF_PROJET]);
+        $this->createUser('Camille', 'Role'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         foreach (['Un', 'Deux', 'Trois'] as $membre) {
             $this->createUser($membre, 'Role'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
         }
-        $this->createUser('Multi', 'Role'.$this->runId, [Utilisateur::ROLE_ADMIN, Utilisateur::ROLE_CHEF_PROJET]);
+        $this->createUser('Multi', 'Role'.$this->runId, [Utilisateur::ROLE_ADMIN, Utilisateur::ROLE_MEMBRE]);
         $this->createUser('Inconnu', 'Role'.$this->runId, ['ROLE_INCONNU']);
 
         // 4 sprints : en cours (finit aujourd'hui, borne inclusive), planifié, terminé,
@@ -320,8 +319,7 @@ final class AdminDashboardTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $this->assertSame($rolesAvant['admin'] + 2, $this->counterValue($crawler, '#admin-count-role-admin'));
-        $this->assertSame($rolesAvant['chef'] + 2, $this->counterValue($crawler, '#admin-count-role-chef-projet'));
-        $this->assertSame($rolesAvant['membre'] + 3, $this->counterValue($crawler, '#admin-count-role-membre'));
+        $this->assertSame($rolesAvant['membre'] + 5, $this->counterValue($crawler, '#admin-count-role-membre'));
 
         // Le sprint invalide n'entre dans aucun compteur ; les 3 valides se
         // répartissent : 1 à faire, 1 en cours, 1 terminé, 0 en retard.
@@ -555,11 +553,17 @@ final class AdminDashboardTest extends WebTestCase
     {
         $em = $this->entityManager();
 
+        // Ordre en fin de projet, comme la creation par l'app.
+        $max = $em->createQuery('SELECT MAX(s.ordre) FROM App\Entity\Sprint s WHERE s.projet = :projet')
+            ->setParameter('projet', $projet)
+            ->getSingleScalarResult();
+
         $sprint = new Sprint();
         $sprint->setNom($nom);
         $sprint->setProjet($projet);
         $sprint->setDateDebut($dateDebut);
         $sprint->setDateFin($dateFin);
+        $sprint->setOrdre((int) ($max ?? 0) + 1);
         $em->persist($sprint);
         $em->flush();
         $this->fixtureIds['sprints'][] = $sprint->getId();
@@ -567,7 +571,7 @@ final class AdminDashboardTest extends WebTestCase
         return $sprint;
     }
 
-    private function createColonne(Projet $projet, string $nom, int $ordre): Colonne
+    private function createColonne(Projet $projet, string $nom, int $ordre, ?string $type = null): Colonne
     {
         $em = $this->entityManager();
 
@@ -575,6 +579,9 @@ final class AdminDashboardTest extends WebTestCase
         $colonne->setProjet($projet);
         $colonne->setNom($nom);
         $colonne->setOrdre($ordre);
+        if (null !== $type) {
+            $colonne->setType($type);
+        }
         $em->persist($colonne);
         $em->flush();
         $this->fixtureIds['colonnes'][] = $colonne->getId();

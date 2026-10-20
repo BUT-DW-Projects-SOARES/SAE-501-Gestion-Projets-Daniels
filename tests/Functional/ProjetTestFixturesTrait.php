@@ -185,7 +185,7 @@ trait ProjetTestFixturesTrait
         return $membre;
     }
 
-    private function createColonne(Projet $projet, string $nom, int $ordre, ?string $couleur = null, ?string $icone = null): Colonne
+    private function createColonne(Projet $projet, string $nom, int $ordre, ?string $couleur = null, ?string $icone = null, ?string $type = null): Colonne
     {
         $em = $this->entityManager();
 
@@ -195,6 +195,9 @@ trait ProjetTestFixturesTrait
         $colonne->setOrdre($ordre);
         $colonne->setCouleur($couleur);
         $colonne->setIcone($icone);
+        if (null !== $type) {
+            $colonne->setType($type);
+        }
         $em->persist($colonne);
         $em->flush();
         $this->fixtureIds['colonnes'][] = $colonne->getId();
@@ -206,11 +209,17 @@ trait ProjetTestFixturesTrait
     {
         $em = $this->entityManager();
 
+        // Ordre en fin de projet, comme la creation par l'app.
+        $max = $em->createQuery('SELECT MAX(s.ordre) FROM App\Entity\Sprint s WHERE s.projet = :projet')
+            ->setParameter('projet', $projet)
+            ->getSingleScalarResult();
+
         $sprint = new Sprint();
         $sprint->setNom($nom);
         $sprint->setProjet($projet);
         $sprint->setDateDebut($dateDebut);
         $sprint->setDateFin($dateFin);
+        $sprint->setOrdre((int) ($max ?? 0) + 1);
         $em->persist($sprint);
         $em->flush();
         $this->fixtureIds['sprints'][] = $sprint->getId();
@@ -218,7 +227,7 @@ trait ProjetTestFixturesTrait
         return $sprint;
     }
 
-    private function createTache(Colonne $colonne, string $titre, Utilisateur $createur, ?Utilisateur $responsable = null): Tache
+    private function createTache(Colonne $colonne, string $titre, Utilisateur $createur, ?Utilisateur $responsable = null, ?int $ordre = null): Tache
     {
         $em = $this->entityManager();
 
@@ -228,6 +237,9 @@ trait ProjetTestFixturesTrait
         $tache->setCreateur($createur);
         $tache->setResponsable($responsable);
         $tache->setDateCreation(new \DateTimeImmutable());
+        if (null !== $ordre) {
+            $tache->setOrdre($ordre);
+        }
         $em->persist($tache);
         $em->flush();
         $this->fixtureIds['taches'][] = $tache->getId();

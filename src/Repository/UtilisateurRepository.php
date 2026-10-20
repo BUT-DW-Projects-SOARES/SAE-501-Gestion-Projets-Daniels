@@ -25,13 +25,12 @@ class UtilisateurRepository extends ServiceEntityRepository
      * Comptage par rôle sur la colonne JSON brute, jamais via getRoles() (qui
      * injecte le rôle virtuel ROLE_USER).
      *
-     * @return array<string, int> clés : les trois rôles applicatifs
+     * @return array<string, int> clés : les deux rôles globaux
      */
     public function countByRoles(): array
     {
         $compteurs = [
             Utilisateur::ROLE_MEMBRE => 0,
-            Utilisateur::ROLE_CHEF_PROJET => 0,
             Utilisateur::ROLE_ADMIN => 0,
         ];
 

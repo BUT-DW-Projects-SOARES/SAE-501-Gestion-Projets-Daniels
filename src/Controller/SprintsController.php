@@ -5,16 +5,17 @@ namespace App\Controller;
 use App\Entity\Colonne;
 use App\Entity\Projet;
 use App\Entity\Sprint;
+use App\Entity\Tache;
 use App\Entity\Utilisateur;
 use App\Repository\ColonneRepository;
 use App\Repository\MembreProjetRepository;
 use App\Repository\ProjetRepository;
 use App\Repository\SprintRepository;
 use App\Repository\TacheRepository;
-use App\Service\AdminDashboardService;
 use App\Service\ProjetService;
 use App\Service\SprintService;
 use App\Service\TacheService;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -25,6 +26,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Form;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -102,6 +104,313 @@ final class SprintsController extends AbstractController
         return $this->rendu($request, $projet, $user, $projetService, $sprintService, $tacheService, $sprintRepository, $tacheRepository, $colonneRepository, $membreProjetRepository, 'app_sprints_projet', ['id' => $projet->getId()]);
     }
 
+    /**
+     * Déplacement d'un sprint (drop du drag-and-drop) : réponse courte
+     * (statut + message) sur tous les cas, le JS en fait le rollback et le toast.
+     */
+    #[Route('/home/sprints/projet-{id}/sprint/{sprintId}/deplacer', name: 'app_sprints_sprint_deplacer', methods: ['POST'], requirements: ['id' => '\d+', 'sprintId' => '\d+'])]
+    public function deplacerSprint(
+        Request $request,
+        Projet $projet,
+        #[MapEntity(id: 'sprintId')]
+        Sprint $sprint,
+        ProjetService $projetService,
+        SprintService $sprintService,
+        SprintRepository $sprintRepository,
+    ): Response {
+        $user = $this->requireUtilisateur();
+        $paramsRoute = ['id' => $projet->getId()];
+        $echec = fn (string $message, int $statut) => $this->jsonDeplacement($message, $statut, $request, 'app_sprints_projet', $paramsRoute);
+
+        if (!$projetService->peutGerer($projet, $user)) {
+            return $echec('Action non autorisée.', Response::HTTP_FORBIDDEN);
+        }
+
+        if ($projet->isArchive()) {
+            return $echec('Projet archivé.', Response::HTTP_NOT_FOUND);
+        }
+
+        // Le sprint déplacé doit être sur le board de ce projet.
+        if ($sprint->getProjet()->getId() !== $projet->getId()) {
+            return $echec('Sprint introuvable.', Response::HTTP_NOT_FOUND);
+        }
+
+        $form = $this->container->get('form.factory')
+            ->createNamedBuilder('sprint_'.$sprint->getId().'_deplacer', FormType::class, null, ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true])
+            ->add('position', TextType::class)
+            ->getForm();
+        $form->handleRequest($request);
+
+        if (!$form->isValid()) {
+            $message = $this->estJetonInvalide($form) ? 'Requête invalide.' : 'Déplacement refusé.';
+
+            return $echec($message, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $position = (string) $form->get('position')->getData();
+        $avant = null;
+
+        if ('fin' !== $position) {
+            if (!ctype_digit($position)) {
+                return $echec('Position invalide.', Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            $avant = $sprintRepository->find((int) $position);
+
+            if (null === $avant) {
+                return $echec("Ce sprint n'existe plus.", Response::HTTP_NOT_FOUND);
+            }
+
+            if ($avant->getProjet()->getId() !== $projet->getId()) {
+                return $echec('Position invalide.', Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+        }
+
+        try {
+            $sprintService->deplacer($sprint, $avant);
+        } catch (\InvalidArgumentException) {
+            return $echec('Position invalide.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($this->estModeFormulaire($request)) {
+            $this->addFlash('success', 'Sprint déplacé.');
+
+            return $this->redirectToRoute('app_sprints_projet', $paramsRoute);
+        }
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Déplacement d'une tâche entre sprints (drop du drag-and-drop) :
+     * réponse courte (statut + message) sur tous les cas, "sans-sprint"
+     * = tâche orpheline (sprint NULL).
+     */
+    #[Route('/home/sprints/projet-{id}/tache/{tacheId}/deplacer-sprint', name: 'app_sprints_tache_deplacer', methods: ['POST'], requirements: ['id' => '\d+', 'tacheId' => '\d+'])]
+    public function deplacerTacheSprint(
+        Request $request,
+        Projet $projet,
+        #[MapEntity(id: 'tacheId')]
+        Tache $tache,
+        ProjetService $projetService,
+        TacheService $tacheService,
+        SprintRepository $sprintRepository,
+    ): Response {
+        $user = $this->requireUtilisateur();
+        $paramsRoute = ['id' => $projet->getId()];
+        $echec = fn (string $message, int $statut) => $this->jsonDeplacement($message, $statut, $request, 'app_sprints_projet', $paramsRoute);
+
+        if (!$projetService->peutVoir($projet, $user)) {
+            return $echec('Action non autorisée.', Response::HTTP_FORBIDDEN);
+        }
+
+        if ($projet->isArchive()) {
+            return $echec('Projet archivé.', Response::HTTP_NOT_FOUND);
+        }
+
+        // La tâche déplacée doit être sur le board de ce projet (FK colonne).
+        if ($tache->getColonne()->getProjet()->getId() !== $projet->getId()) {
+            return $echec('Tâche introuvable.', Response::HTTP_NOT_FOUND);
+        }
+
+        $form = $this->container->get('form.factory')
+            ->createNamedBuilder('tache_'.$tache->getId().'_deplacer_sprint', FormType::class, null, ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true])
+            ->add('sprint', TextType::class)
+            ->getForm();
+        $form->handleRequest($request);
+
+        if (!$form->isValid()) {
+            $message = $this->estJetonInvalide($form) ? 'Requête invalide.' : 'Déplacement refusé.';
+
+            return $echec($message, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $cible = null;
+        $cibleSoumise = (string) $form->get('sprint')->getData();
+
+        if ('sans-sprint' !== $cibleSoumise) {
+            if (!ctype_digit($cibleSoumise)) {
+                return $echec('Sprint invalide.', Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            $cible = $sprintRepository->find((int) $cibleSoumise);
+
+            if (null === $cible) {
+                return $echec("Ce sprint n'existe plus.", Response::HTTP_NOT_FOUND);
+            }
+
+            if ($cible->getProjet()->getId() !== $projet->getId()) {
+                return $echec('Sprint invalide.', Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+        }
+
+        try {
+            $tacheService->deplacerSprint($tache, $cible);
+        } catch (\InvalidArgumentException) {
+            return $echec('Sprint invalide.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($this->estModeFormulaire($request)) {
+            $this->addFlash('success', 'Tâche déplacée.');
+
+            return $this->redirectToRoute('app_sprints_projet', $paramsRoute);
+        }
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Réponse du déplacement : JSON sur le fetch (message non échappé pour
+     * le toast), PRG + flash danger sur un formulaire classique (jamais de
+     * refus silencieux).
+     */
+    private function jsonDeplacement(string $message, int $statut, ?Request $request = null, ?string $route = null, array $paramsRoute = []): Response
+    {
+        if (null !== $request && null !== $route && $this->estModeFormulaire($request)) {
+            $this->addFlash('danger', $message);
+
+            return $this->redirectToRoute($route, $paramsRoute);
+        }
+
+        return (new JsonResponse(['message' => $message], $statut))
+            ->setEncodingOptions(JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Vrai si l'erreur racine vient du jeton (falsifié ou périmé) : le
+     * toast affiche "Requête invalide." plutôt qu'un détail de champ.
+     */
+    private function estJetonInvalide(Form $form): bool
+    {
+        foreach ($form->getErrors(false) as $erreur) {
+            if (in_array($erreur->getMessage(), self::JETONS_INVALIDES, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Choix « Avant la tâche » : tâches de chaque colonne dans l'ordre
+     * d'affichage, la tâche éditée exclue (on ne se place pas avant soi).
+     *
+     * @param array<int, list<Tache>> $tachesParColonne
+     * @param array<int, Colonne> $colonnesParId
+     */
+    private function choixPositionTache(array $tachesParColonne, array $colonnesParId, ?int $idExclure): array
+    {
+        $choix = ['À la fin' => 'fin'];
+
+        foreach ($colonnesParId as $idColonne => $colonne) {
+            $sous = [];
+            foreach ($tachesParColonne[$idColonne] ?? [] as $tache) {
+                if ($tache->getId() === $idExclure) {
+                    continue;
+                }
+                // Deux tâches au même titre ne doivent pas se neutraliser.
+                $cle = $tache->getTitre();
+                if (isset($sous[$cle])) {
+                    $cle .= ' (' . $tache->getId() . ')';
+                }
+                $sous[$cle] = 'avant:' . $tache->getId();
+            }
+            if ([] === $sous) {
+                continue;
+            }
+            // Deux colonnes au même nom ne doivent pas se neutraliser.
+            $cle = $colonne->getNom();
+            if (isset($choix[$cle])) {
+                $cle .= ' (' . $idColonne . ')';
+            }
+            $choix[$cle] = $sous;
+        }
+
+        return $choix;
+    }
+
+    /**
+     * Choix « Position » du formulaire de colonne ou de sprint: début, puis
+     * après/avant chaque élément dans l'ordre d'affichage, l'élément édité
+     * exclu.
+     *
+     * @param array<int, Colonne> $elements
+     */
+    private function choixPositionColonne(array $elements, ?int $idExclu, string $libellDefaut, string $libellDebut): array
+    {
+        $choix = [
+            $libellDefaut => $idExclu !== null ? 'ne-pas' : 'fin',
+            $libellDebut => 'debut',
+        ];
+
+        foreach ($elements as $id => $element) {
+            if ($id === $idExclu) {
+                continue;
+            }
+            $cleApr = 'Après : ' . $element->getNom();
+            if (isset($choix[$cleApr])) {
+                $cleApr .= ' (' . $id . ')';
+            }
+            $cleAvant = 'Avant : ' . $element->getNom();
+            if (isset($choix[$cleAvant])) {
+                $cleAvant .= ' (' . $id . ')';
+            }
+            $choix[$cleApr] = 'apres:' . $id;
+            $choix[$cleAvant] = 'avant:' . $id;
+        }
+
+        return $choix;
+    }
+
+    /**
+     * Map le choix « Position » sur l'élément avant lequel insérer :
+     * « debut » = premier, « apres:{id} » = élément suivant (fin si dernier).
+     *
+     * @param array<int, Colonne> $elements Ordre d'affichage, id en clés.
+     *
+     * @return array{ avant: ?int, invalide: bool }
+     */
+    private function resolutionPosition(string $position, array $elements): array
+    {
+        if ('' === $position || 'fin' === $position || 'ne-pas' === $position) {
+            return ['avant' => null, 'invalide' => false];
+        }
+
+        if ('debut' === $position) {
+            $id = array_key_first($elements);
+
+            return null !== $id ? ['avant' => $id, 'invalide' => false] : ['avant' => null, 'invalide' => false];
+        }
+
+        if (preg_match('/^(avant|apres):(\d+)$/', $position, $m)) {
+            $id = (int) $m[2];
+
+            if (!isset($elements[$id])) {
+                return ['avant' => null, 'invalide' => true];
+            }
+
+            if ('avant' === $m[1]) {
+                return ['avant' => $id, 'invalide' => false];
+            }
+
+            $ids = array_keys($elements);
+            $i = array_search($id, $ids, true);
+
+            return ['avant' => $ids[$i + 1] ?? null, 'invalide' => false];
+        }
+
+        return ['avant' => null, 'invalide' => true];
+    }
+
+    /**
+     * Le drag-and-drop passe par fetch (Sec-Fetch-Mode: cors); un formulaire
+     * classique (Sec-Fetch-Mode: navigate) est répondu en PRG + flash.
+     */
+    private function estModeFormulaire(Request $request): bool
+    {
+        return 'navigate' === $request->headers->get('Sec-Fetch-Mode');
+    }
+
     private function rendu(
         Request $request,
         ?Projet $projet,
@@ -121,6 +430,7 @@ final class SprintsController extends AbstractController
         $lignes = [];
         $sprintParId = [];
         $tachesParSprint = [];
+        $tachesSansSprint = [];
         $tachesListe = [];
         $colonnes = [];
         $colonnesParId = [];
@@ -135,7 +445,7 @@ final class SprintsController extends AbstractController
         $compteurs = ['total' => 0, 'aFaire' => 0, 'enCours' => 0, 'fait' => 0, 'enRetard' => 0];
 
         if (null !== $projet) {
-            $lignes = $sprintRepository->findProjet($projet->getId(), AdminDashboardService::COLONNE_TERMINEES, AdminDashboardService::COLONNE_EN_COURS);
+            $lignes = $sprintRepository->findProjet($projet->getId(), Colonne::TYPE_FIN, Colonne::TYPE_EN_COURS);
 
             $aujourdhui = (new \DateTimeImmutable())->format('Y-m-d');
             foreach ($lignes as $ligne) {
@@ -159,15 +469,24 @@ final class SprintsController extends AbstractController
                 }
             }
 
-            // Tâches du projet, regroupées par sprint pour les cartes des
-            // colonnes du board. Les seules affichées (celles avec un
-            // sprint) portent les actions d'édition et de suppression.
+            // Tâches du projet, regroupées par sprint pour les cartes du
+            // board (triées par ordre du sprint: le drag-and-drop insere
+            // toujours en fin de sprint), plus le groupe sans sprint
+            // (orphelines) dans sa colonne dédiée. Toutes les tâches
+            // affichées portent les actions d'édition et de suppression.
             foreach ($tacheRepository->findProjet($projet->getId()) as $tache) {
                 if (null !== $tache->getSprint()) {
                     $tachesParSprint[$tache->getSprint()->getId()][] = $tache;
-                    $tachesListe[$tache->getId()] = $tache;
+                } else {
+                    $tachesSansSprint[] = $tache;
                 }
+                $tachesListe[$tache->getId()] = $tache;
             }
+            $comparateurOrdre = static fn (Tache $a, Tache $b): int => [$a->getOrdre(), $a->getId()] <=> [$b->getOrdre(), $b->getId()];
+            foreach ($tachesParSprint as &$tachesSprint) {
+                usort($tachesSprint, $comparateurOrdre);
+            }
+            usort($tachesSansSprint, $comparateurOrdre);
 
             $colonnes = $colonneRepository->findProjet($projet->getId());
             foreach ($colonnes as $colonne) {
@@ -231,13 +550,23 @@ final class SprintsController extends AbstractController
         $formsTaches = [];
         $colonneDefaut = $colonnes[0] ?? null;
 
+        // Tâches regroupées par colonne dans l'ordre d'affichage (findProjet),
+        // pour les choix « Avant la tâche ».
+        $tachesParColonne = [];
+        foreach ($tachesListe as $tache) {
+            $tachesParColonne[$tache->getColonne()->getId()][] = $tache;
+        }
+
         if (null !== $projet) {
+            // Le sélecteur « Position » réutilise le contrat du drag-and-drop
+            // (deplacer) en mode formulaire.
             $creer = $factory
                 ->createNamedBuilder('sprint_creer', FormType::class, null, $options)
                 ->add('nom', TextType::class, $this->optionsNom())
                 ->add('objectif', TextareaType::class, ['label' => 'Objectif', 'required' => false])
                 ->add('dateDebut', DateType::class, $this->optionsDate('Date de début', 'Saisissez la date de début.'))
                 ->add('dateFin', DateType::class, $this->optionsDate('Date de fin', 'Saisissez la date de fin.'))
+                ->add('position', ChoiceType::class, ['label' => 'Position', 'data' => 'fin', 'invalid_message' => 'Position invalide.', 'choices' => $this->choixPositionColonne($sprintsParId, null, 'Fin', 'Début')])
                 ->getForm();
 
             // Formulaires de toutes les lignes visibles : un POST forgé doit
@@ -252,6 +581,7 @@ final class SprintsController extends AbstractController
                     ->add('objectif', TextareaType::class, ['data' => $sprint->getObjectif(), 'required' => false])
                     ->add('dateDebut', DateType::class, ['data' => $sprint->getDateDebut()] + $this->optionsDate('Date de début', 'Saisissez la date de début.'))
                     ->add('dateFin', DateType::class, ['data' => $sprint->getDateFin()] + $this->optionsDate('Date de fin', 'Saisissez la date de fin.'))
+                    ->add('position', ChoiceType::class, ['label' => 'Position', 'data' => 'ne-pas', 'invalid_message' => 'Position invalide.', 'choices' => $this->choixPositionColonne($sprintsParId, $id, 'Ne pas déplacer', 'Début')])
                     ->getForm();
 
                 // Suppression sans perte : les tâches restent, orphelines.
@@ -260,7 +590,8 @@ final class SprintsController extends AbstractController
                     ->getForm();
 
                 // Création d'une tâche dans le sprint (bouton + de la colonne) :
-                // sprint présélectionné, colonne par défaut la première.
+                // sprint par défaut "Sans sprint", colonne par défaut la
+                // première, position par défaut fin de colonne.
                 $formsTacheCreer[$id] = $this->formulaireTacheCreer(
                     $factory,
                     'tache_creer_sprint_' . $id,
@@ -268,8 +599,9 @@ final class SprintsController extends AbstractController
                     $utilisateurs,
                     $sprintsParId,
                     $colonnesParId,
-                    $sprint,
+                    null,
                     $colonneDefaut,
+                    $this->choixPositionTache($tachesParColonne, $colonnesParId, null),
                 );
             }
 
@@ -282,15 +614,26 @@ final class SprintsController extends AbstractController
             foreach ($tachesListe as $tache) {
                 $idTache = $tache->getId();
 
-                $formsTaches[$idTache]['modifier'] = $factory
-                    ->createNamedBuilder('tache_' . $idTache . '_modifier', FormType::class, null, $options)
-                    ->add('titre', TextType::class, ['data' => $tache->getTitre()] + $this->optionsTitre())
-                    ->add('description', TextareaType::class, ['data' => $tache->getDescription(), 'required' => false])
-                    ->add('priorite', ChoiceType::class, ['choices' => TacheService::PRIORITES, 'data' => $tache->getPriorite()])
-                    ->add('dateEcheance', DateTimeType::class, $this->optionsEcheance($tache->getDateEcheance()))
-                    ->add('responsable', ChoiceType::class, ['required' => false, 'placeholder' => 'Non assignée', 'choice_value' => 'id', 'choice_label' => static fn (Utilisateur $u): string => $u->getPrenom().' '.$u->getNom(), 'choices' => $utilisateurs, 'data' => $tache->getResponsable()])
+                // Le formulaire miroir la modale: sans droit d'édition,
+                // seuls les champs de déplacement (sprint, colonne,
+                // position), sinon tous les champs du DOM seraient effacés
+                // à la soumission partielle (clearMissing du handler natif).
+                $peutEditer = in_array($idTache, $idsModifier, true);
+                $builder = $factory->createNamedBuilder('tache_' . $idTache . '_modifier', FormType::class, null, $options);
+
+                if ($peutEditer) {
+                    $builder
+                        ->add('titre', TextType::class, ['data' => $tache->getTitre()] + $this->optionsTitre())
+                        ->add('description', TextareaType::class, ['data' => $tache->getDescription(), 'required' => false])
+                        ->add('priorite', ChoiceType::class, ['choices' => TacheService::PRIORITES, 'data' => $tache->getPriorite()])
+                        ->add('dateEcheance', DateTimeType::class, $this->optionsEcheance($tache->getDateEcheance()))
+                        ->add('responsable', ChoiceType::class, ['required' => false, 'placeholder' => 'Non assignée', 'choice_value' => 'id', 'choice_label' => static fn (Utilisateur $u): string => $u->getPrenom().' '.$u->getNom(), 'choices' => $utilisateurs, 'data' => $tache->getResponsable()]);
+                }
+
+                $formsTaches[$idTache]['modifier'] = $builder
                     ->add('sprint', ChoiceType::class, ['required' => false, 'placeholder' => 'Aucun sprint', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $sprintsParId, 'data' => $tache->getSprint()])
                     ->add('colonne', ChoiceType::class, ['label' => 'Colonne', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $colonnesParId, 'data' => $tache->getColonne()])
+                    ->add('position', ChoiceType::class, ['label' => 'Avant la tâche', 'data' => 'fin', 'invalid_message' => 'Position invalide.', 'choices' => $this->choixPositionTache($tachesParColonne, $colonnesParId, $idTache)])
                     ->getForm();
 
                 $formsTaches[$idTache]['supprimer'] = $factory
@@ -326,7 +669,17 @@ final class SprintsController extends AbstractController
                     if (!$creer->isValid() || !$this->datesCoherentes($creer)) {
                         $this->flashJetonInvalide($creer);
 
-                        return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-creer');
+                        return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-creer');
+                    }
+
+                    // Position résolue avant la création: un choix incohérent
+                    // ne doit pas créer le sprint pour le refuser après.
+                    $resolution = $this->resolutionPosition((string) $creer->get('position')->getData(), $sprintsParId);
+
+                    if ($resolution['invalide']) {
+                        $creer->get('position')->addError(new FormError('Position invalide.'));
+
+                        return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-creer');
                     }
 
                     $sprint = $sprintService->creer(
@@ -336,6 +689,13 @@ final class SprintsController extends AbstractController
                         $creer->get('dateDebut')->getData(),
                         $creer->get('dateFin')->getData(),
                     );
+
+                    if (null !== $resolution['avant']) {
+                        // Même chemin de persistance que le drag-and-drop.
+                        $sprintService->deplacer($sprint, $sprintsParId[$resolution['avant']]);
+
+                        $this->addFlash('success', 'Sprint déplacé.');
+                    }
 
                     $this->addFlash('success', sprintf('Le sprint %s a été créé.', $sprint->getNom()));
 
@@ -361,7 +721,19 @@ final class SprintsController extends AbstractController
                         if (!$form->isValid() || !$this->datesCoherentes($form)) {
                             $this->flashJetonInvalide($form);
 
-                            return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-' . $id . '-' . $type);
+                            return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-' . $id . '-' . $type);
+                        }
+
+                        if ('modifier' === $type) {
+                            // Position résolue avant la modification : un choix
+                            // incohérent ne doit pas modifier le sprint.
+                            $resolution = $this->resolutionPosition((string) $form->get('position')->getData(), $sprintsParId);
+
+                            if ($resolution['invalide']) {
+                                $form->get('position')->addError(new FormError('Position invalide.'));
+
+                                return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-' . $id . '-' . $type);
+                            }
                         }
 
                         $nomAvant = $sprint->getNom();
@@ -377,6 +749,13 @@ final class SprintsController extends AbstractController
                             ),
                             'supprimer' => $orphelines = $sprintService->supprimer($sprint),
                         };
+
+                        if ('modifier' === $type && null !== $resolution['avant']) {
+                            // Position choisie : même contrat que le drag-and-drop.
+                            $sprintService->deplacer($sprint, $sprintsParId[$resolution['avant']]);
+
+                            $this->addFlash('success', 'Sprint déplacé.');
+                        }
 
                         $this->addFlash('success', match ($type) {
                             'modifier' => sprintf('Le sprint %s a été modifié.', $nomAvant),
@@ -407,7 +786,25 @@ final class SprintsController extends AbstractController
                     if (null === $colonneCible || !$form->isValid()) {
                         $this->flashJetonInvalide($form);
 
-                        return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-' . $idSprint . '-tache');
+                        return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-' . $idSprint . '-tache');
+                    }
+
+                    // Position (défaut fin): résolue avant la création, le
+                    // point d'insertion doit être une carte de la colonne
+                    // cible, sinon la création est refusée en 422.
+                    $positionSoumise = (string) $form->get('position')->getData();
+                    $avant = null;
+
+                    if ('' !== $positionSoumise && 'fin' !== $positionSoumise) {
+                        if (!preg_match('/^avant:(\d+)$/', $positionSoumise, $m)
+                            || !isset($tachesListe[(int) $m[1]])
+                            || $tachesListe[(int) $m[1]]->getColonne()->getId() !== $colonneCible->getId()) {
+                            $form->get('position')->addError(new FormError('Position invalide.'));
+
+                            return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'sprint-' . $idSprint . '-tache');
+                        }
+
+                        $avant = $tachesListe[(int) $m[1]];
                     }
 
                     $tache = $tacheService->creer(
@@ -421,13 +818,20 @@ final class SprintsController extends AbstractController
                         $form->get('sprint')->getData(),
                     );
 
+                    if (null !== $avant) {
+                        // Même chemin de persistance que le drag-and-drop.
+                        $tacheService->deplacer($tache, $colonneCible, $avant);
+                    }
+
                     $this->addFlash('success', sprintf('La tâche %s a été créée.', $tache->getTitre()));
 
                     return $this->redirectToRoute($route, $paramsRoute);
                 }
 
                 // Actions de tâche (modifier, supprimer): mêmes gardes que le
-                // kanban, édition par responsable, suppression par créateur.
+                // kanban. L'édition s'ouvre aux membres du projet (modale
+                // réduite: déplacement seul), le plein reste gardé par
+                // peutModifier.
                 foreach ($formsTaches as $idTache => $formsLigne) {
                     foreach ($formsLigne as $type => $form) {
                         if (!$form->isSubmitted()) {
@@ -439,40 +843,95 @@ final class SprintsController extends AbstractController
                         // Autorisation avant toute validation : un POST non
                         // autorisé est refusé (403), quel que soit le jeton
                         // soumis.
-                        $autorise = 'modifier' === $type
-                            ? $tacheService->peutModifier($tache, $user)
-                            : $tacheService->peutSupprimer($tache, $user);
-
-                        if (!$autorise) {
+                        if ('modifier' === $type) {
+                            if (!$tacheService->peutCreer($projet, $user)) {
+                                throw $this->createAccessDeniedException();
+                            }
+                        } elseif (!$tacheService->peutSupprimer($tache, $user)) {
                             throw $this->createAccessDeniedException();
                         }
 
                         if (!$form->isValid()) {
                             $this->flashJetonInvalide($form);
 
-                            return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'tache-' . $idTache . '-' . $type);
+                            return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'tache-' . $idTache . '-' . $type);
+                        }
+
+                        if ('supprimer' === $type) {
+                            $titreAvant = $tache->getTitre();
+                            $tacheService->supprimer($tache);
+
+                            $this->addFlash('success', sprintf('La tâche %s a été supprimée.', $titreAvant));
+
+                            return $this->redirectToRoute($route, $paramsRoute);
+                        }
+
+                        // Position du déplacement (défaut fin): le point
+                        // d'insertion doit être une carte de la colonne
+                        // cible, sinon la soumission est refusée en 422.
+                        $cible = $form->get('colonne')->getData();
+                        $positionSoumise = (string) $form->get('position')->getData();
+                        $avant = null;
+
+                        if ('' !== $positionSoumise && 'fin' !== $positionSoumise) {
+                            if (!preg_match('/^avant:(\d+)$/', $positionSoumise, $m)
+                                || !isset($tachesListe[(int) $m[1]])
+                                || $tachesListe[(int) $m[1]]->getColonne()->getId() !== $cible->getId()) {
+                                $form->get('position')->addError(new FormError('Position invalide.'));
+
+                                return $this->reRenduErreurs($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, 'tache-' . $idTache . '-' . $type);
+                            }
+
+                            $avant = $tachesListe[(int) $m[1]];
                         }
 
                         $titreAvant = $tache->getTitre();
+                        $deplace = null !== $avant || $cible->getId() !== $tache->getColonne()->getId();
+                        $sprintCible = $form->get('sprint')->getData();
+                        $sprintChange = $sprintCible !== $tache->getSprint();
+                        $peutEditer = $tacheService->peutModifier($tache, $user);
 
-                        match ($type) {
-                            'modifier' => $tacheService->modifier(
+                        if ($peutEditer) {
+                            // Modale pleine : champs d'édition + déplacement
+                            // (un seul chemin de persistance, modifier).
+                            $tacheService->modifier(
                                 $tache,
                                 (string) $form->get('titre')->getData(),
                                 $this->texteOuNull($form->get('description')->getData()),
                                 (string) $form->get('priorite')->getData(),
                                 $form->get('dateEcheance')->getData(),
                                 $form->get('responsable')->getData(),
-                                $form->get('sprint')->getData(),
-                                $form->get('colonne')->getData(),
-                            ),
-                            'supprimer' => $tacheService->supprimer($tache),
-                        };
+                                $sprintCible,
+                                $cible,
+                                $avant,
+                            );
+                        } else {
+                            // Modale réduite (membre sans droit d'édition) :
+                            // seuls le déplacement et le sprint sont
+                            // appliqués, les champs d'édition soumis sont
+                            // ignorés. Le sprint d'abord : l'ordre est
+                            // partagé (kanban et sprint), la position kanban
+                            // choisie par l'utilisateur doit rester la
+                            // dernière écrite.
+                            if ($sprintChange) {
+                                $tacheService->deplacerSprint($tache, $sprintCible);
+                            }
+                            if ($deplace) {
+                                $tacheService->deplacer($tache, $cible, $avant);
+                            }
+                        }
 
-                        $this->addFlash('success', match ($type) {
-                            'modifier' => sprintf('La tâche %s a été modifiée.', $titreAvant),
-                            default => sprintf('La tâche %s a été supprimée.', $titreAvant),
-                        });
+                        // Le flash de succès annonce ce qui a réellement été
+                        // écrit : pas de "déplacée" pour un submit sans changement.
+                        if ($peutEditer) {
+                            $this->addFlash('success', sprintf('La tâche %s a été modifiée.', $titreAvant));
+
+                            if ($deplace) {
+                                $this->addFlash('success', 'Tâche déplacée.');
+                            }
+                        } elseif ($deplace || $sprintChange) {
+                            $this->addFlash('success', 'Tâche déplacée.');
+                        }
 
                         return $this->redirectToRoute($route, $paramsRoute);
                     }
@@ -480,7 +939,7 @@ final class SprintsController extends AbstractController
             } catch (AccessDeniedException) {
                 $this->addFlash('danger', 'Action non autorisée.');
 
-                return $this->reRenduAccesRefuse($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer);
+                return $this->reRenduAccesRefuse($this->vues($creer, $formsTacheCreer, $forms, $formsTaches), $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer);
             }
         }
 
@@ -488,6 +947,7 @@ final class SprintsController extends AbstractController
             'projet' => $projet,
             'lignes' => $lignes,
             'tachesParSprint' => $tachesParSprint,
+            'tachesSansSprint' => $tachesSansSprint,
             'taches' => null !== $projet ? array_values($tachesListe) : [],
             'compteurs' => $compteurs,
             'membres' => $utilisateurs,
@@ -518,8 +978,8 @@ final class SprintsController extends AbstractController
     }
 
     /**
-     * Formulaire de création d'une tâche, sprint et colonne présélectionnés
-     * (modale de la colonne du board concernée).
+     * Formulaire de création d'une tâche, colonne présélectionnée, sprint
+     * par défaut "Sans sprint" (modale de la colonne du board concernée).
      *
      * @param array<string, Utilisateur> $utilisateurs
      * @param array<int, Sprint> $sprintsParId
@@ -532,8 +992,9 @@ final class SprintsController extends AbstractController
         array $utilisateurs,
         array $sprintsParId,
         array $colonnesParId,
-        Sprint $sprintDefaut,
+        ?Sprint $sprintDefaut,
         ?Colonne $colonneDefaut,
+        array $choixPosition,
     ): Form {
         return $factory
             ->createNamedBuilder($nomForm, FormType::class, null, $options)
@@ -544,6 +1005,7 @@ final class SprintsController extends AbstractController
             ->add('responsable', ChoiceType::class, ['label' => 'Responsable', 'required' => false, 'placeholder' => 'Non assignée', 'choice_value' => 'id', 'choice_label' => static fn (Utilisateur $u): string => $u->getPrenom().' '.$u->getNom(), 'choices' => $utilisateurs])
             ->add('sprint', ChoiceType::class, ['label' => 'Sprint', 'required' => false, 'placeholder' => 'Aucun sprint', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $sprintsParId, 'data' => $sprintDefaut])
             ->add('colonne', ChoiceType::class, ['label' => 'Colonne', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $colonnesParId, 'data' => $colonneDefaut])
+            ->add('position', ChoiceType::class, ['label' => 'Avant la tâche', 'data' => 'fin', 'invalid_message' => 'Position invalide.', 'choices' => $choixPosition])
             ->getForm();
     }
 
@@ -586,14 +1048,15 @@ final class SprintsController extends AbstractController
      * @param array<int|string, mixed> $vues
      * @param list<array{ 'sprint': Sprint, 'terminees': int, 'enCours': int, 'aFaire': int }> $lignes
      * @param array<int, list<\App\Entity\Tache>> $tachesParSprint
+     * @param list<\App\Entity\Tache> $tachesSansSprint
      * @param array<string, int> $compteurs
      * @param array<string, Utilisateur> $utilisateurs
      * @param list<int> $idsModifier
      * @param list<int> $idsSupprimer
      */
-    private function reRenduErreurs(array $vues, ?Projet $projet, array $lignes, array $tachesParSprint, array $tachesListe, array $compteurs, array $utilisateurs, bool $peutGerer, array $idsModifier, array $idsSupprimer, string $modalOuverte): Response
+    private function reRenduErreurs(array $vues, ?Projet $projet, array $lignes, array $tachesParSprint, array $tachesSansSprint, array $tachesListe, array $compteurs, array $utilisateurs, bool $peutGerer, array $idsModifier, array $idsSupprimer, string $modalOuverte): Response
     {
-        return $this->reRenduBoard($vues, $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, $modalOuverte, Response::HTTP_UNPROCESSABLE_ENTITY);
+        return $this->reRenduBoard($vues, $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, $modalOuverte, Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     /**
@@ -603,31 +1066,34 @@ final class SprintsController extends AbstractController
      * @param array<int|string, mixed> $vues
      * @param list<array{ 'sprint': Sprint, 'terminees': int, 'enCours': int, 'aFaire': int }> $lignes
      * @param array<int, list<\App\Entity\Tache>> $tachesParSprint
+     * @param list<\App\Entity\Tache> $tachesSansSprint
      * @param array<string, int> $compteurs
      * @param array<string, Utilisateur> $utilisateurs
      * @param list<int> $idsModifier
      * @param list<int> $idsSupprimer
      */
-    private function reRenduAccesRefuse(array $vues, ?Projet $projet, array $lignes, array $tachesParSprint, array $tachesListe, array $compteurs, array $utilisateurs, bool $peutGerer, array $idsModifier, array $idsSupprimer): Response
+    private function reRenduAccesRefuse(array $vues, ?Projet $projet, array $lignes, array $tachesParSprint, array $tachesSansSprint, array $tachesListe, array $compteurs, array $utilisateurs, bool $peutGerer, array $idsModifier, array $idsSupprimer): Response
     {
-        return $this->reRenduBoard($vues, $projet, $lignes, $tachesParSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, null, Response::HTTP_FORBIDDEN);
+        return $this->reRenduBoard($vues, $projet, $lignes, $tachesParSprint, $tachesSansSprint, $tachesListe, $compteurs, $utilisateurs, $peutGerer, $idsModifier, $idsSupprimer, null, Response::HTTP_FORBIDDEN);
     }
 
     /**
      * @param array<int|string, mixed> $vues
      * @param list<array{ 'sprint': Sprint, 'terminees': int, 'enCours': int, 'aFaire': int }> $lignes
      * @param array<int, list<\App\Entity\Tache>> $tachesParSprint
+     * @param list<\App\Entity\Tache> $tachesSansSprint
      * @param array<string, int> $compteurs
      * @param array<string, Utilisateur> $utilisateurs
      * @param list<int> $idsModifier
      * @param list<int> $idsSupprimer
      */
-    private function reRenduBoard(array $vues, ?Projet $projet, array $lignes, array $tachesParSprint, array $tachesListe, array $compteurs, array $utilisateurs, bool $peutGerer, array $idsModifier, array $idsSupprimer, ?string $modalOuverte, int $statut): Response
+    private function reRenduBoard(array $vues, ?Projet $projet, array $lignes, array $tachesParSprint, array $tachesSansSprint, array $tachesListe, array $compteurs, array $utilisateurs, bool $peutGerer, array $idsModifier, array $idsSupprimer, ?string $modalOuverte, int $statut): Response
     {
         $reponse = $this->render('home/sprints.html.twig', [
             'projet' => $projet,
             'lignes' => $lignes,
             'tachesParSprint' => $tachesParSprint,
+            'tachesSansSprint' => $tachesSansSprint,
             'taches' => array_values($tachesListe),
             'compteurs' => $compteurs,
             'membres' => $utilisateurs,

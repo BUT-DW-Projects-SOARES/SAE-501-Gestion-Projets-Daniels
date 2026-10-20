@@ -11,7 +11,7 @@
             <div class="dashboard-empty" role="status">
                 <h2>Aucun projet actif</h2>
                 <p>Vous n'êtes membre d'aucun projet actif. Créez votre premier projet pour afficher ici colonnes, tâches, membres et retards.</p>
-                <a href="{{ path('app_gestion_projets') }}" class="btn btn-primary">Créer un projet</a>
+                <a href="{{ path('app_gestion_projets') }}" class="btn btn-icone btn-primary" title="Créer un projet" aria-label="Créer un projet"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer un projet</span></a>
             </div>
         </div>
     {% else %}
@@ -285,8 +285,8 @@
                         <div class="dashboard-export">
                             <h3>Exporter les données</h3>
                             <div>
-                                <button type="button" class="db-btn">CSV</button>
-                                <button type="button" class="db-btn">PDF</button>
+                                <button type="button" class="db-btn btn-icone" title="Exporter en CSV" aria-label="Exporter en CSV"><i class="bi bi-filetype-csv" aria-hidden="true"></i><span class="btn-label">CSV</span></button>
+                                <button type="button" class="db-btn btn-icone" title="Exporter en PDF" aria-label="Exporter en PDF"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="btn-label">PDF</span></button>
                             </div>
                         </div>
                     </div>

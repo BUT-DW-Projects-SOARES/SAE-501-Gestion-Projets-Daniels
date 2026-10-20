@@ -64,7 +64,7 @@
 					{% endfor %}
 				</div>
 				<input type="hidden" name="_csrf_token" value="{{ csrf_token('submit') }}">
-				<button type="submit" class="btn login-btn">Créer mon compte</button>
+				<button type="submit" class="btn btn-icone login-btn" title="Créer mon compte" aria-label="Créer mon compte"><i class="bi bi-person-plus" aria-hidden="true"></i><span class="btn-label">Créer mon compte</span></button>
 			</form>
 
 			<p class="login-alt">Déjà un compte ? <a href="{{ path('app_security_login') }}">Se connecter</a></p>

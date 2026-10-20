@@ -35,3 +35,17 @@
         <div class="invalid-feedback d-block">{{ error.message }}</div>
     {% endfor %}
 </div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-position" class="form-label">Position</label>
+    <select class="form-select {{ form.position.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-position"
+        name="{{ nomForm }}[position]">
+        {% for choix in form.position.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.position.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    <div class="form-text">Position du sprint dans le plan, {{ form.position.vars.value == 'ne-pas' ? 'sans changement par défaut.' : 'par défaut en fin de plan.' }}</div>
+    {% for error in form.position.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>

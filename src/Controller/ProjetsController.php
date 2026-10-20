@@ -52,6 +52,9 @@ final class ProjetsController extends AbstractController
         }
 
         $estAdmin = in_array(Utilisateur::ROLE_ADMIN, $user->getRoles(), true);
+
+        // Role par projet (membre_projet) pour les badges : jamais pour l'admin.
+        $rolesProjet = $estAdmin ? [] : $projetRepository->findRolesUtilisateur($user->getId());
         $tri = ['dateCreation' => 'DESC', 'id' => 'DESC'];
 
         // Visibilité totale de l'admin, sinon ses projets (créateur ou membre).
@@ -115,7 +118,7 @@ final class ProjetsController extends AbstractController
 
         if ($creer->isSubmitted()) {
             if (!$creer->isValid() || !$this->datesCoherentes($creer)) {
-                return $this->reRenduErreurs($this->vues($creer, $forms), $actifs, $archives, $user, $projetService);
+                return $this->reRenduErreurs($this->vues($creer, $forms), $actifs, $archives, $user, $projetService, $rolesProjet);
             }
 
             $projet = $projetService->creer(
@@ -149,7 +152,7 @@ final class ProjetsController extends AbstractController
                 }
 
                 if (!$form->isValid() || !$this->datesCoherentes($form)) {
-                    return $this->reRenduErreurs($this->vues($creer, $forms), $actifs, $archives, $user, $projetService);
+                    return $this->reRenduErreurs($this->vues($creer, $forms), $actifs, $archives, $user, $projetService, $rolesProjet);
                 }
 
                 $nomAvant = $cible->getNom();
@@ -191,6 +194,7 @@ final class ProjetsController extends AbstractController
             'archives' => $archives,
             'forms' => $this->vues($creer, $forms),
             'gerables' => $this->idsGerables($actifs, $archives, $user, $projetService),
+            'rolesProjet' => $rolesProjet,
         ]);
     }
 
@@ -313,13 +317,14 @@ final class ProjetsController extends AbstractController
      * @param list<Projet> $actifs
      * @param list<Projet> $archives
      */
-    private function reRenduErreurs(array $vues, array $actifs, array $archives, Utilisateur $user, ProjetService $projetService): Response
+    private function reRenduErreurs(array $vues, array $actifs, array $archives, Utilisateur $user, ProjetService $projetService, array $rolesProjet): Response
     {
         $reponse = $this->render('projets/index.html.twig', [
             'actifs' => $actifs,
             'archives' => $archives,
             'forms' => $vues,
             'gerables' => $this->idsGerables($actifs, $archives, $user, $projetService),
+            'rolesProjet' => $rolesProjet,
         ]);
         $reponse->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
 

@@ -30,6 +30,7 @@
 				{{ importmap('app') }}
 			{% endblock %}
 			<script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.bundle.min.js"></script>
+			<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
 		{% endblock %}
 	</head>
 
@@ -54,7 +55,7 @@
 						<span class="user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
 						<form action="{{ path('app_security_logout') }}" method="post">
 							<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-							<button type="submit" class="log-btn">Se déconnecter</button>
+							<button type="submit" class="log-btn btn-icone" title="Se déconnecter" aria-label="Se déconnecter"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="btn-label">Se déconnecter</span></button>
 						</form>
 					</div>
 					<div class="dropdown user-dropdown">
@@ -65,12 +66,12 @@
 							<span class="dropdown-item-text user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
 							<form action="{{ path('app_security_logout') }}" method="post">
 								<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-								<button type="submit" class="dropdown-item log-btn">Se déconnecter</button>
+								<button type="submit" class="dropdown-item log-btn btn-icone" title="Se déconnecter" aria-label="Se déconnecter"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="btn-label">Se déconnecter</span></button>
 							</form>
 						</div>
 					</div>
 				{% elseif current_route != 'app_security_login' %}
-					<a href="{{ path('app_security_login') }}" class="log-btn">Se connecter</a>
+					<a href="{{ path('app_security_login') }}" class="log-btn btn-icone" title="Se connecter" aria-label="Se connecter"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span class="btn-label">Se connecter</span></a>
 				{% endif %}
 			</div>
 		</header>

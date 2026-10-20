@@ -2,6 +2,9 @@ import './stimulus_bootstrap.js';
 import './app-shell.js';
 import './drag-scroll.js';
 import './icon-picker.js';
+import './kanban-dnd.js';
+import './sprint-dnd.js';
+import './tache-position.js';
 /*
  * Welcome to your app's main JavaScript file!
  *

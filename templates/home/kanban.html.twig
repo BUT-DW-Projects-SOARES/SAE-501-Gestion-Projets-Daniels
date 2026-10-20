@@ -12,18 +12,20 @@
         <div class="dashboard-empty" role="status">
             <h2>Aucun projet actif</h2>
             <p>Vous n'êtes membre d'aucun projet actif. Créez votre premier projet pour afficher ici son kanban.</p>
-            <a href="{{ path('app_gestion_projets') }}" class="btn btn-primary">Créer un projet</a>
+            <a href="{{ path('app_gestion_projets') }}" class="btn btn-icone btn-primary" title="Créer un projet" aria-label="Créer un projet"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer un projet</span></a>
         </div>
     {% else %}
         {% if colonnes|length == 0 %}
             <p class="page-subtitle">Aucune colonne sur ce projet.</p>
         {% endif %}
 
-        <div class="kanban-board" data-scroll-drag>
+        {# Cible du POST deplacement (drag-and-drop) et jeton CSRF submit :
+           l'endpoint est derive de l'URL du board (tache-{id}/deplacer). #}
+        <div class="kanban-board" data-scroll-drag data-url-base="{{ path('app_kanban_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
             {% for colonne in colonnes %}
                 {% set idColonne = colonne.id %}
                 {% set tete = colonnesTetes[idColonne] %}
-                <section class="column kb-column" id="colonne-ligne-{{ idColonne }}">
+                <section class="column kb-column" id="colonne-ligne-{{ idColonne }}" data-colonne-id="{{ idColonne }}">
                     <header class="{{ tete[0] }}"{% if tete[2] is not empty %} style="{{ tete[2] }}"{% endif %}>
                         <i class="bi {{ tete[1] }}" aria-hidden="true"></i>
                         <h2>{{ colonne.nom }}</h2>
@@ -31,17 +33,17 @@
                         {# Actions de colonne: même garde que la création
                            (membre du projet ou admin global). #}
                         <div class="colonne-actions">
-                            <button type="button" class="btn btn-sm btn-warning colonne-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-modifier" title="Modifier la colonne {{ colonne.nom }}" aria-label="Modifier la colonne {{ colonne.nom }}">
+                            <button type="button" class="btn btn-icone btn-sm btn-primary colonne-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-modifier" title="Modifier la colonne {{ colonne.nom }}" aria-label="Modifier la colonne {{ colonne.nom }}">
                                 <i class="bi bi-pencil" aria-hidden="true"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-danger colonne-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-supprimer" title="Supprimer la colonne {{ colonne.nom }}" aria-label="Supprimer la colonne {{ colonne.nom }}">
+                            <button type="button" class="btn btn-icone btn-sm btn-danger colonne-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-supprimer" title="Supprimer la colonne {{ colonne.nom }}" aria-label="Supprimer la colonne {{ colonne.nom }}">
                                 <i class="bi bi-trash" aria-hidden="true"></i>
                             </button>
                         </div>
                     </header>
-                    <div class="col-cards">
+                    <div class="col-cards" data-colonne-id="{{ idColonne }}">
                         {% for tache in tachesParColonne[idColonne]|default([]) %}
-                            <article class="col-card" id="tache-ligne-{{ tache.id }}">
+                            <article class="col-card" id="tache-ligne-{{ tache.id }}" data-tache-id="{{ tache.id }}">
                                 <h3>{{ tache.titre }}</h3>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
@@ -50,21 +52,25 @@
                                 {% if tache.dateEcheance %}
                                     <div class="tache-echeance"><i class="bi bi-clock" aria-hidden="true"></i> {{ tache.dateEcheance|date('d/m/Y H:i') }}</div>
                                 {% endif %}
-                                {% if tache.id in peutModifier or tache.id in peutSupprimer %}
-                                    {# Actions en icônes, boutons d'action du site. #}
-                                    <div class="tache-actions">
-                                        {% if tache.id in peutModifier %}
-                                            <button type="button" class="btn btn-sm btn-warning tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
-                                                <i class="bi bi-pencil" aria-hidden="true"></i>
-                                            </button>
-                                        {% endif %}
-                                        {% if tache.id in peutSupprimer %}
-                                            <button type="button" class="btn btn-sm btn-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer" title="Supprimer la tâche {{ tache.titre }}" aria-label="Supprimer la tâche {{ tache.titre }}">
-                                                <i class="bi bi-trash" aria-hidden="true"></i>
-                                            </button>
-                                        {% endif %}
-                                    </div>
-                                {% endif %}
+                                {# Actions en icônes, boutons d'action du site.
+                                   "Editer" si habilité, sinon "Déplacer"
+                                   (modale reduite, tous membres du projet). #}
+                                <div class="tache-actions">
+                                    {% if tache.id in peutModifier %}
+                                        <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </button>
+                                    {% else %}
+                                        <button type="button" class="btn btn-icone btn-sm btn-warning tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Déplacer la tâche {{ tache.titre }}" aria-label="Déplacer la tâche {{ tache.titre }}">
+                                            <i class="bi bi-arrows-move" aria-hidden="true"></i>
+                                        </button>
+                                    {% endif %}
+                                    {% if tache.id in peutSupprimer %}
+                                        <button type="button" class="btn btn-icone btn-sm btn-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer" title="Supprimer la tâche {{ tache.titre }}" aria-label="Supprimer la tâche {{ tache.titre }}">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
                             </article>
                         {% else %}
                             <p class="text-muted col-vide">Aucune tâche.</p>
@@ -107,6 +113,19 @@
                                 {% endfor %}
                             </div>
                             <div class="mb-3">
+                                <label for="colonne-creer-type" class="form-label">Type</label>
+                                <select class="form-select {{ forms.colonneCreer.type.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-type"
+                                    name="colonne_creer[type]">
+                                    {% for choix in forms.colonneCreer.type.vars.choices %}
+                                        <option value="{{ choix.value }}" {{ forms.colonneCreer.type.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Le type pilote les compteurs (dashboard, sprints, admin), pas le nom de la colonne.</div>
+                                {% for error in forms.colonneCreer.type.vars.errors %}
+                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="mb-3">
                                 <label for="colonne-creer-couleur" class="form-label">Couleur</label>
                                 <input type="color" class="form-control form-control-color {{ forms.colonneCreer.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-couleur"
                                     name="colonne_creer[couleur]" value="{{ forms.colonneCreer.couleur.vars.value ?: platform_color() }}">
@@ -121,8 +140,21 @@
                                 'erreurs': forms.colonneCreer.icone.vars.errors,
                                 'icones': icones
                             } %}
+                            <div class="mb-3">
+                                <label for="colonne-creer-position" class="form-label">Position</label>
+                                <select class="form-select {{ forms.colonneCreer.position.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-position"
+                                    name="colonne_creer[position]">
+                                    {% for choix in forms.colonneCreer.position.vars.choices %}
+                                        <option value="{{ choix.value }}" {{ forms.colonneCreer.position.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Position de la colonne dans le tableau, par défaut en fin de tableau.</div>
+                                {% for error in forms.colonneCreer.position.vars.errors %}
+                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                {% endfor %}
+                            </div>
                             {{ form_widget(forms.colonneCreer._csrf_token) }}
-                            <button type="submit" class="btn btn-primary colonne-creer-submit">Créer la colonne</button>
+                            <button type="submit" class="btn btn-icone btn-primary colonne-creer-submit" title="Créer la colonne" aria-label="Créer la colonne"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer la colonne</span></button>
                         </form>
                     </div>
                 </div>
@@ -146,11 +178,10 @@
                                     'form': forms.tacheCreer[idColonne],
                                     'idPrefixe': 'tache-creer-colonne-' ~ idColonne,
                                     'nomForm': 'tache_creer_colonne_' ~ idColonne,
-                                    'classeErreurs': 'kanban-action-error',
-                                    'afficherColonne': false
+                                    'classeErreurs': 'kanban-action-error'
                                 } %}
                                 {{ form_widget(forms.tacheCreer[idColonne]._csrf_token) }}
-                                <button type="submit" class="btn btn-primary tache-creer-submit">Créer la tâche</button>
+                                <button type="submit" class="btn btn-icone btn-primary tache-creer-submit" title="Créer la tâche" aria-label="Créer la tâche"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer la tâche</span></button>
                             </form>
                         </div>
                     </div>
@@ -183,6 +214,19 @@
                                     {% endfor %}
                                 </div>
                                 <div class="mb-3">
+                                    <label for="colonne-{{ idColonne }}-modifier-type" class="form-label">Type</label>
+                                    <select class="form-select {{ forms.colonne[idColonne].modifier.type.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-type"
+                                        name="colonne_{{ idColonne }}_modifier[type]">
+                                        {% for choix in forms.colonne[idColonne].modifier.type.vars.choices %}
+                                            <option value="{{ choix.value }}" {{ forms.colonne[idColonne].modifier.type.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">Le type pilote les compteurs (dashboard, sprints, admin), pas le nom de la colonne.</div>
+                                    {% for error in forms.colonne[idColonne].modifier.type.vars.errors %}
+                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="mb-3">
                                     <label for="colonne-{{ idColonne }}-modifier-couleur" class="form-label">Couleur</label>
                                     <input type="color" class="form-control form-control-color {{ forms.colonne[idColonne].modifier.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-couleur"
                                         name="colonne_{{ idColonne }}_modifier[couleur]" value="{{ forms.colonne[idColonne].modifier.couleur.vars.value ?: platform_color() }}">
@@ -197,8 +241,21 @@
                                     'erreurs': forms.colonne[idColonne].modifier.icone.vars.errors,
                                     'icones': icones
                                 } %}
+                                <div class="mb-3">
+                                    <label for="colonne-{{ idColonne }}-modifier-position" class="form-label">Position</label>
+                                    <select class="form-select {{ forms.colonne[idColonne].modifier.position.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-position"
+                                        name="colonne_{{ idColonne }}_modifier[position]">
+                                        {% for choix in forms.colonne[idColonne].modifier.position.vars.choices %}
+                                            <option value="{{ choix.value }}" {{ forms.colonne[idColonne].modifier.position.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">Position de la colonne dans le tableau, sans changement par défaut.</div>
+                                    {% for error in forms.colonne[idColonne].modifier.position.vars.errors %}
+                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                    {% endfor %}
+                                </div>
                                 {{ form_widget(forms.colonne[idColonne].modifier._csrf_token) }}
-                                <button type="submit" class="btn btn-primary colonne-modifier-submit">Enregistrer</button>
+                                <button type="submit" class="btn btn-icone btn-primary colonne-modifier-submit" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                             </form>
                         </div>
                     </div>
@@ -221,10 +278,9 @@
                             {% endfor %}
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-sm btn-secondary colonne-delete-cancel" data-bs-dismiss="modal">Non</button>
                             <form action="{{ path('app_kanban_projet', {id: projet.id}) }}" method="post" class="m-0 colonne-delete-form" id="colonne-{{ idColonne }}-delete">
                                 {{ form_widget(forms.colonne[idColonne].supprimer._csrf_token) }}
-                                <button type="submit" class="btn btn-sm btn-danger colonne-delete-confirm">Supprimer la colonne</button>
+                                <button type="submit" class="btn btn-icone btn-sm btn-danger colonne-delete-confirm" title="Supprimer la colonne" aria-label="Supprimer la colonne"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer la colonne</span></button>
                             </form>
                         </div>
                     </div>
@@ -233,13 +289,13 @@
         {% endfor %}
 
         {% for tache in taches %}
-            {# Modale de modification de la tâche. #}
-            {% if tache.id in peutModifier %}
+            {# Modale de modification de la tâche (pleine si habilité) ou de
+               déplacement (reduite, membres sans droit d'edition). #}
             <div class="modal fade tache-modifier-modal" id="modal-tache-{{ tache.id }}-modifier" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Modifier la tâche {{ tache.titre }}</h5>
+                            <h5 class="modal-title">{{ tache.id in peutModifier ? 'Modifier la tâche ' ~ tache.titre : 'Déplacer la tâche ' ~ tache.titre }}</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">
@@ -249,16 +305,15 @@
                                     'idPrefixe': 'tache-' ~ tache.id ~ '-modifier',
                                     'nomForm': 'tache_' ~ tache.id ~ '_modifier',
                                     'classeErreurs': 'kanban-action-error',
-                                    'afficherColonne': false
+                                    'peutEditer': tache.id in peutModifier
                                 } %}
                                 {{ form_widget(forms[tache.id].modifier._csrf_token) }}
-                                <button type="submit" class="btn btn-primary tache-modifier-submit">Enregistrer</button>
+                                <button type="submit" class="btn btn-icone btn-primary tache-modifier-submit" title="{{ tache.id in peutModifier ? 'Enregistrer' : 'Déplacer la tâche' }}" aria-label="{{ tache.id in peutModifier ? 'Enregistrer' : 'Déplacer la tâche' }}"><i class="bi {{ tache.id in peutModifier ? 'bi-save' : 'bi-arrows-move' }}" aria-hidden="true"></i><span class="btn-label">{{ tache.id in peutModifier ? 'Enregistrer' : 'Déplacer la tâche' }}</span></button>
                             </form>
                         </div>
                     </div>
                 </div>
             </div>
-            {% endif %}
 
             {# Modale de suppression de la tâche (pattern G1). #}
             {% if tache.id in peutSupprimer %}
@@ -276,10 +331,9 @@
                             {% endfor %}
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-sm btn-secondary tache-delete-cancel" data-bs-dismiss="modal">Non</button>
                             <form action="{{ path('app_kanban_projet', {id: projet.id}) }}" method="post" class="m-0 tache-delete-form" id="tache-{{ tache.id }}-delete">
                                 {{ form_widget(forms[tache.id].supprimer._csrf_token) }}
-                                <button type="submit" class="btn btn-sm btn-danger tache-delete-confirm">Supprimer la tâche</button>
+                                <button type="submit" class="btn btn-icone btn-sm btn-danger tache-delete-confirm" title="Supprimer la tâche" aria-label="Supprimer la tâche"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer la tâche</span></button>
                             </form>
                         </div>
                     </div>

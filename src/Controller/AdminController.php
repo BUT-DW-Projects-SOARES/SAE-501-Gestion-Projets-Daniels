@@ -2,7 +2,9 @@
 
 namespace App\Controller;
 
+use App\Entity\MembreProjet;
 use App\Entity\Utilisateur;
+use App\Repository\MembreProjetRepository;
 use App\Repository\ProjetRepository;
 use App\Repository\UtilisateurRepository;
 use App\Service\AdminConfigException;
@@ -11,18 +13,35 @@ use App\Service\AdminDashboardService;
 use App\Service\AdminProjectService;
 use App\Service\AdminUserActionException;
 use App\Service\AdminUserService;
+use App\Service\ProjetService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 
 final class AdminController extends AbstractController
 {
+    /**
+     * Messages d'erreur racine des jetons CSRF invalides : seul un match
+     * sur ces messages déclenche le toast "Requête invalide.".
+     */
+    private const JETONS_INVALIDES = [
+        'Le jeton CSRF est invalide. Veuillez renvoyer le formulaire.',
+        'The CSRF token is invalid. Please try to resubmit the form.',
+    ];
+
     /**
      * Dashboard admin : /admin n'existe plus (404), la racine de la section
      * est directement /admin/dashboard.
@@ -40,13 +59,32 @@ final class AdminController extends AbstractController
      * déduite de l'identité du formulaire POST, jamais d'un champ client.
      */
     #[Route('/admin/users', name: 'app_admin_users')]
-    public function users(Request $request, UtilisateurRepository $userRepository, AdminUserService $adminUserService): Response
+    public function users(Request $request, UtilisateurRepository $userRepository, MembreProjetRepository $membreProjetRepository, AdminUserService $adminUserService): Response
     {
         $admin = $this->getUser();
         $utilisateurs = $userRepository->findAllTriee();
         $utilisateursParId = [];
         foreach ($utilisateurs as $utilisateur) {
             $utilisateursParId[$utilisateur->getId()] = $utilisateur;
+        }
+
+        // Roles par projet (membre_projet) : le chef n'est pas un role global.
+        $rolesParProjet = [];
+        foreach ($utilisateurs as $utilisateur) {
+            $rolesParProjet[$utilisateur->getId()] = [ProjetService::ROLE_CHEF_PROJET => [], 'membre' => []];
+        }
+        foreach ($membreProjetRepository->findAll() as $membre) {
+            $id = $membre->getUtilisateur()->getId();
+            if (isset($rolesParProjet[$id])) {
+                $rolesParProjet[$id][$membre->getRole()][] = $membre->getProjet()->getNom();
+            }
+        }
+        foreach ($rolesParProjet as $id => $parRole) {
+            foreach (array_keys($parRole) as $role) {
+                $noms = array_values($rolesParProjet[$id][$role]);
+                sort($noms);
+                $rolesParProjet[$id][$role] = $noms;
+            }
         }
 
         $factory = $this->container->get('form.factory');
@@ -121,29 +159,90 @@ final class AdminController extends AbstractController
         return $this->render('admin/users.html.twig', [
             'utilisateurs' => $utilisateurs,
             'forms' => $this->formViews($forms),
+            'rolesParProjet' => $rolesParProjet,
         ]);
     }
 
     /**
-     * Gestion des projets (suppression = cascade complète, option B), même
-     * pattern que /admin/users; un POST périmé est ignoré silencieusement.
+     * Gestion des projets : édition complète, membres par projet (ajout,
+     * rôle, retrait), archivage, suppression (cascade complète, option B).
+     * Même pattern que /admin/users, un POST périmé est ignoré.
      */
     #[Route('/admin/projects', name: 'app_admin_projects')]
-    public function projects(Request $request, ProjetRepository $projetRepository, AdminDashboardService $dashboard, AdminProjectService $adminProjectService): Response
-    {
+    public function projects(
+        Request $request,
+        ProjetRepository $projetRepository,
+        UtilisateurRepository $userRepository,
+        MembreProjetRepository $membreProjetRepository,
+        ProjetService $projetService,
+        AdminDashboardService $dashboard,
+        AdminProjectService $adminProjectService,
+        EntityManagerInterface $entityManager,
+    ): Response {
         $projets = $dashboard->buildProjets();
+
+        // Liste des comptes chargée une seule fois : le sélecteur d'ajout
+        // de membre de chaque ligne filtre cette liste.
+        $utilisateursTriees = $userRepository->findAllTriee();
 
         $factory = $this->container->get('form.factory');
         $forms = [];
+        $membresParProjet = [];
 
-        foreach ($projets as $projet) {
-            $id = $projet['id'];
+        foreach ($projets as $ligne) {
+            $id = $ligne['id'];
+            $projet = $projetRepository->find($id);
+
+            // La ligne de buildProjets() n'a pas description/couleur :
+            // l'entité complète pré-remplit le formulaire d'édition.
+            $membres = $membreProjetRepository->findProjet($id);
+            $membresParProjet[$id] = $membres;
+            $idsMembres = array_map(static fn (MembreProjet $membre): int => $membre->getUtilisateur()->getId(), $membres);
+
+            $forms[$id]['modifier'] = $factory
+                ->createNamedBuilder('projet_' . $id . '_modifier', FormType::class, null, ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true])
+                ->add('nom', TextType::class, ['data' => $projet->getNom()] + $this->optionsNom())
+                ->add('description', TextareaType::class, ['label' => 'Description', 'required' => false, 'data' => $projet->getDescription()])
+                ->add('couleur', TextType::class, ['data' => $projet->getCouleur()] + $this->optionsCouleur())
+                ->add('dateDebut', DateType::class, ['data' => $projet->getDateDebut()] + $this->optionsDate('Date de début'))
+                ->add('dateFinPrevue', DateType::class, ['data' => $projet->getDateFinPrevue()] + $this->optionsDate('Date de fin prévue'))
+                ->getForm();
 
             // allow_extra_fields : un champ " action " falsifié est ignoré,
             // l'action vient de l'identité du formulaire soumis.
             $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
 
-            // Un seul formulaire par ligne : archiver/déarchiver est déduit de l'état du projet.
+            // Ajout de membre : les comptes déjà membres et anonymisés ne sont pas proposés.
+            $choixUtilisateurs = [];
+            foreach ($utilisateursTriees as $utilisateur) {
+                if (in_array($utilisateur->getId(), $idsMembres, true) || str_ends_with($utilisateur->getEmail(), '@sae501.local')) {
+                    continue;
+                }
+
+                $choixUtilisateurs[] = $utilisateur;
+            }
+
+            $forms[$id]['membre_ajouter'] = $factory
+                ->createNamedBuilder('projet_' . $id . '_membre_ajouter', FormType::class, null, $options)
+                ->add('utilisateur', ChoiceType::class, ['label' => 'Compte', 'choice_value' => 'id', 'choice_label' => static fn (Utilisateur $u): string => $u->getPrenom() . ' ' . $u->getNom(), 'choices' => $choixUtilisateurs, 'invalid_message' => 'Compte introuvable.'])
+                ->add('role', ChoiceType::class, ['label' => 'Rôle', 'choices' => $this->choixRolesMembre(), 'data' => 'membre', 'invalid_message' => 'Rôle invalide.'])
+                ->getForm();
+
+            foreach ($membres as $membre) {
+                $idUtilisateur = $membre->getUtilisateur()->getId();
+
+                $forms[$id]['membre_' . $idUtilisateur . '_role'] = $factory
+                    ->createNamedBuilder('projet_' . $id . '_membre_' . $idUtilisateur . '_role', FormType::class, null, $options)
+                    ->add('role', ChoiceType::class, ['label' => 'Rôle', 'choices' => $this->choixRolesMembre(), 'data' => $membre->getRole(), 'invalid_message' => 'Rôle invalide.'])
+                    ->getForm();
+
+                // Retrait d'un membre : la confirmation est le clic dans la modale du template.
+                $forms[$id]['membre_' . $idUtilisateur . '_retirer'] = $factory
+                    ->createNamedBuilder('projet_' . $id . '_membre_' . $idUtilisateur . '_retirer', FormType::class, null, $options)
+                    ->getForm();
+            }
+
+            // Archiver/déarchiver est déduit de l'état du projet.
             $forms[$id]['toggle'] = $factory
                 ->createNamedBuilder('projet_' . $id . '_toggle', FormType::class, null, $options)
                 ->getForm();
@@ -160,6 +259,32 @@ final class AdminController extends AbstractController
             }
         }
 
+        // Validation : les erreurs de garde sont ajoutées avant le premier
+        // isValid() (le résultat est en cache). Un POST périmé (projet absent
+        // de la liste) n'a pas de formulaire ici : ignoré sans rien.
+        foreach ($forms as $id => $formsLigne) {
+            foreach ($formsLigne as $type => $form) {
+                if (!$form->isSubmitted()) {
+                    continue;
+                }
+
+                if (null === $projetRepository->find($id)) {
+                    continue;
+                }
+
+                match ($type) {
+                    'modifier' => $this->datesCoherentes($form),
+                    'membre_ajouter' => $this->gardeAjoutMembre($form, $id, $this->valeurCompteSoumise($request, $id), $userRepository, $membreProjetRepository),
+                    default => null,
+                };
+
+                if (!$form->isValid()) {
+                    $this->flashErreurForm($form);
+                }
+            }
+        }
+
+        // Une seule action par requête : PRG + flash vert.
         foreach ($forms as $id => $formsLigne) {
             foreach ($formsLigne as $type => $form) {
                 if (!$form->isSubmitted() || !$form->isValid()) {
@@ -174,22 +299,77 @@ final class AdminController extends AbstractController
                 }
 
                 $nomAvant = $cible->getNom();
-                $action = match ($type) {
-                    'toggle' => $cible->isArchive() ? 'dearchiver' : 'archiver',
-                    'supprimer' => 'supprimer',
-                };
+
+                if (str_starts_with($type, 'membre_')) {
+                    if ('membre_ajouter' === $type) {
+                        $utilisateur = $form->get('utilisateur')->getData();
+
+                        if (!$utilisateur instanceof Utilisateur) {
+                            continue;
+                        }
+
+                        $role = (string) $form->get('role')->getData();
+                        $membreNouveau = new MembreProjet();
+                        $membreNouveau->setUtilisateur($utilisateur);
+                        $membreNouveau->setProjet($cible);
+                        $membreNouveau->setRole($role);
+                        $membreNouveau->setDateAjout(new \DateTimeImmutable());
+                        $entityManager->persist($membreNouveau);
+                        $entityManager->flush();
+
+                        $this->addFlash('success', sprintf('%s a été ajouté au projet %s en tant que %s.', $utilisateur->getPrenom() . ' ' . $utilisateur->getNom(), $nomAvant, $this->libelleRole($role)));
+
+                        return $this->redirectToRoute('app_admin_projects');
+                    }
+
+                    [$sousType, $idUtilisateur] = $this->identiteMembre($type);
+                    $membre = $membreProjetRepository->findMembre($id, $idUtilisateur);
+
+                    // POST périmé (membre retiré depuis le rendu) : ignoré silencieusement.
+                    if (null === $membre) {
+                        continue;
+                    }
+
+                    $nomMembre = $membre->getUtilisateur()->getPrenom() . ' ' . $membre->getUtilisateur()->getNom();
+
+                    if ('retirer' === $sousType) {
+                        $entityManager->remove($membre);
+                        $entityManager->flush();
+
+                        $this->addFlash('success', sprintf('%s a été retiré du projet %s.', $nomMembre, $nomAvant));
+                    } else {
+                        $role = (string) $form->get('role')->getData();
+                        $membre->setRole($role);
+                        $entityManager->flush();
+
+                        $this->addFlash('success', sprintf('%s est maintenant %s de %s.', $nomMembre, $this->libelleRole($role), $nomAvant));
+                    }
+
+                    return $this->redirectToRoute('app_admin_projects');
+                }
 
                 $tachesSupprimees = 0;
-                match ($action) {
-                    'archiver' => $adminProjectService->archiver($cible),
-                    'dearchiver' => $adminProjectService->dearchiver($cible),
-                    'supprimer' => $tachesSupprimees = $adminProjectService->supprimer($cible),
+                match ($type) {
+                    'modifier' => $projetService->modifier(
+                        $cible,
+                        (string) $form->get('nom')->getData(),
+                        $this->texteOuNull($form->get('description')->getData()),
+                        $this->texteOuNull($form->get('couleur')->getData()),
+                        $form->get('dateDebut')->getData(),
+                        $form->get('dateFinPrevue')->getData(),
+                    ),
+                    'toggle' => $cible->isArchive()
+                        ? $adminProjectService->dearchiver($cible)
+                        : $adminProjectService->archiver($cible),
+                    default => $tachesSupprimees = $adminProjectService->supprimer($cible),
                 };
 
-                $this->addFlash('success', match ($action) {
-                    'archiver' => sprintf('Le projet %s a été archivé.', $nomAvant),
-                    'dearchiver' => sprintf('Le projet %s a été déarchivé.', $nomAvant),
-                    'supprimer' => match ($tachesSupprimees) {
+                $this->addFlash('success', match ($type) {
+                    'modifier' => sprintf('Le projet %s a été modifié.', $cible->getNom()),
+                    'toggle' => $cible->isArchive()
+                        ? sprintf('Le projet %s a été archivé.', $nomAvant)
+                        : sprintf('Le projet %s a été déarchivé.', $nomAvant),
+                    default => match ($tachesSupprimees) {
                         0 => sprintf('Le projet %s a été supprimé.', $nomAvant),
                         1 => sprintf('Le projet %s a été supprimé, ainsi que sa tâche.', $nomAvant),
                         default => sprintf('Le projet %s a été supprimé, ainsi que ses %d tâches.', $nomAvant, $tachesSupprimees),
@@ -203,7 +383,172 @@ final class AdminController extends AbstractController
         return $this->render('admin/projects.html.twig', [
             'projets' => $projets,
             'forms' => $this->formViews($forms),
+            'membres' => $membresParProjet,
         ]);
+    }
+
+    /**
+     * Libellés du rôle par projet : le libellé est la clé, la valeur soumise
+     * est le rôle stocké dans membre_projet.role.
+     *
+     * @return array<string, string>
+     */
+    private function choixRolesMembre(): array
+    {
+        return [
+            'Chef de projet' => ProjetService::ROLE_CHEF_PROJET,
+            'Membre' => 'membre',
+        ];
+    }
+
+    /**
+     * @return array{0: string, 1: int} le sous-type (role|retirer) et le compte visé
+     */
+    private function identiteMembre(string $type): array
+    {
+        $parties = explode('_', $type, 3);
+
+        return [$parties[2], (int) $parties[1]];
+    }
+
+    private function libelleRole(string $role): string
+    {
+        return ProjetService::ROLE_CHEF_PROJET === $role ? 'chef de projet' : 'membre';
+    }
+
+    /**
+     * Valeur brute du sélecteur "compte" du formulaire d'ajout de membre :
+     * la donnée convertie du formulaire ne conserve pas l'id forgé ou absent.
+     */
+    private function valeurCompteSoumise(Request $request, int $projetId): string
+    {
+        // InputBag::get() lève une BadRequestException sur une valeur tableau : lecture via all().
+        $donnees = $request->request->all()['projet_' . $projetId . '_membre_ajouter'] ?? [];
+
+        return \is_array($donnees) ? (string) ($donnees['utilisateur'] ?? '') : '';
+    }
+
+    /**
+     * Ajout de membre : erreur précise sur le champ compte (sélecteur vide,
+     * compte inconnu, compte déjà membre), ajoutée avant le premier
+     * isValid() (résultat en cache).
+     */
+    private function gardeAjoutMembre(FormInterface $form, int $projetId, string $soumis, UtilisateurRepository $userRepository, MembreProjetRepository $membreProjetRepository): void
+    {
+        $champ = $form->get('utilisateur');
+        $champ->clearErrors();
+
+        if ('' === $soumis) {
+            $champ->addError(new FormError('Choisissez un compte.'));
+
+            return;
+        }
+
+        $idUtilisateur = (int) $soumis;
+        $utilisateur = $userRepository->find($idUtilisateur);
+
+        if (null === $utilisateur || str_ends_with($utilisateur->getEmail(), '@sae501.local')) {
+            $champ->addError(new FormError('Compte introuvable.'));
+
+            return;
+        }
+
+        if (null !== $membreProjetRepository->findMembre($projetId, $idUtilisateur)) {
+            $champ->addError(new FormError(sprintf('%s est déjà membre du projet.', $utilisateur->getPrenom() . ' ' . $utilisateur->getNom())));
+        }
+    }
+
+    /**
+     * Toast rouge avec la première erreur du formulaire (profond) : le message
+     * "Requête invalide." pour un jeton invalide, la raison réelle sinon.
+     */
+    private function flashErreurForm(FormInterface $form): void
+    {
+        foreach ($form->getErrors(true) as $erreur) {
+            $message = $erreur->getMessage();
+            $this->addFlash('danger', in_array($message, self::JETONS_INVALIDES, true) ? 'Requête invalide.' : $message);
+
+            return;
+        }
+
+        $this->addFlash('danger', 'Requête invalide.');
+    }
+
+    /**
+     * Vide (ou espaces) vers null : les colonnes texte de la BDD sont NULL,
+     * jamais de chaîne vide.
+     */
+    private function texteOuNull(mixed $valeur): ?string
+    {
+        $valeur = trim((string) $valeur);
+
+        return '' === $valeur ? null : $valeur;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function optionsNom(): array
+    {
+        return [
+            'label' => 'Nom',
+            'constraints' => [
+                new NotBlank(message: 'Saisissez le nom du projet.'),
+                new Length(max: 150, maxMessage: 'Le nom ne peut pas dépasser {{ limit }} caractères.'),
+            ],
+        ];
+    }
+
+    /**
+     * Les colonnes date_debut / date_fin_prevue sont DATE (date_immutable) :
+     * le formulaire doit produire des DateTimeImmutable, pas des DateTime.
+     *
+     * @return array<string, string|bool>
+     */
+    private function optionsDate(string $label): array
+    {
+        return [
+            'label' => $label,
+            'required' => false,
+            'input' => 'datetime_immutable',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function optionsCouleur(): array
+    {
+        return [
+            'label' => 'Couleur (hexadécimal, ex. #123456)',
+            'required' => false,
+            'constraints' => [
+                new Length(max: 7, maxMessage: 'La couleur doit être au format #rrggbb.'),
+                new Regex(pattern: '/^#[0-9a-fA-F]{6}$/', match: true, message: 'La couleur doit être au format #rrggbb.'),
+            ],
+        ];
+    }
+
+    /**
+     * Contrôle inter-champs (une contrainte ne voit qu'un seul champ) : début
+     * postérieur à la fin prévue, erreur lisible re-rendue avec le formulaire.
+     */
+    private function datesCoherentes(FormInterface $form): bool
+    {
+        if (!$form->has('dateDebut') || !$form->has('dateFinPrevue')) {
+            return true;
+        }
+
+        $debut = $form->get('dateDebut')->getData();
+        $fin = $form->get('dateFinPrevue')->getData();
+
+        if (null !== $debut && null !== $fin && $debut > $fin) {
+            $form->addError(new FormError('La date de fin prévue doit être postérieure à la date de début.'));
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

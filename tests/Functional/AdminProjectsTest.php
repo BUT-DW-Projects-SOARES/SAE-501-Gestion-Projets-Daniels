@@ -137,7 +137,7 @@ final class AdminProjectsTest extends WebTestCase
         $em->flush();
         $this->createMembreProjet($membre, $projetA);
         $aFaire = $this->createColonne($projetA, 'A faire', 1);
-        $terminees = $this->createColonne($projetA, 'Terminés', 2);
+        $terminees = $this->createColonne($projetA, 'Terminés', 2, Colonne::TYPE_FIN);
         $this->createTache($aFaire, 'Tache en cours '.$this->runId, $this->admin, $membre);
         $this->createTache($terminees, 'Tache terminee '.$this->runId, $this->admin, $membre);
 
@@ -253,7 +253,8 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(1, $modale->count());
         $this->assertStringContainsString('Supprimer ?', $modale->filter('.modal-title')->text());
         $this->assertStringContainsString('Fixtures Vide '.$this->runId, $modale->filter('.modal-body')->text());
-        $this->assertSame(1, $modale->filter('.admin-project-delete-cancel')->count());
+        // Le X de la modale suffit pour annuler: pas de bouton "Non".
+        $this->assertSame(0, $modale->filter('.admin-project-delete-cancel')->count());
         $this->assertSame(1, $modale->filter('.admin-project-delete-confirm')->count());
 
         $crawler = $this->client->request('GET', '/admin/projects');
@@ -525,7 +526,254 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame('Aucune donnée.', $crawler->filter('.admin-empty')->text());
     }
 
+    /**
+     * Édition complète (nom, description, couleur, dates) : PRG + flash vert
+     * avec le nouveau nom, valeurs re-pré-remplies, flash consommé au F5.
+     */
+    public function testAdminCanEditAllProjectFieldsWithPrgAndFlash(): void
+    {
+        $projet = $this->createProjet('Fixtures Edit '.$this->runId, $this->admin);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $ligne = $crawler->filter('#admin-project-'.$id);
+        $this->assertSame(1, $ligne->filter('button.admin-project-modifier-btn')->count());
+        $this->assertSame(1, $ligne->filter('button.admin-project-membres-btn')->count());
+
+        // La modale d'édition est pré-remplie avec les valeurs courantes (dates et description nulles).
+        $this->assertSame('Fixtures Edit '.$this->runId, $ligne->filter('#admin-project-'.$id.'-modifier-nom')->attr('value'));
+        $this->assertSame('', $ligne->filter('#admin-project-'.$id.'-modifier-description')->text());
+        $this->assertSame('', $ligne->filter('#admin-project-'.$id.'-modifier-date-debut')->attr('value'));
+
+        $form = $ligne->filter('#admin-project-'.$id.'-modifier')->form();
+        $this->client->submit($form, [
+            'projet_'.$id.'_modifier[nom]' => 'Projet Edité '.$this->runId,
+            'projet_'.$id.'_modifier[description]' => 'Description de test',
+            'projet_'.$id.'_modifier[couleur]' => '#123abc',
+            'projet_'.$id.'_modifier[dateDebut]' => '2026-11-02',
+            'projet_'.$id.'_modifier[dateFinPrevue]' => '2026-12-01',
+        ]);
+        $this->assertResponseRedirects('/admin/projects');
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Le projet Projet Edité '.$this->runId.' a été modifié.');
+        $ligne = $crawler->filter('#admin-project-'.$id);
+        $this->assertStringContainsString('Projet Edité '.$this->runId, $ligne->filter('td:first-child')->text());
+        $this->assertSame('Projet Edité '.$this->runId, $ligne->filter('#admin-project-'.$id.'-modifier-nom')->attr('value'));
+        $this->assertSame('Description de test', $ligne->filter('#admin-project-'.$id.'-modifier-description')->text());
+        $this->assertSame('2026-11-02', $ligne->filter('#admin-project-'.$id.'-modifier-date-debut')->attr('value'));
+        $this->assertSame('2026-12-01', $ligne->filter('#admin-project-'.$id.'-modifier-date-fin')->attr('value'));
+
+        // F5 : le flash est consommé, il n'apparaît pas deux fois.
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(0, $crawler->filter('.flash-message')->count());
+
+        $this->admin = $this->refind($this->admin);
+        $retrouve = $this->refind($projet);
+        $this->assertSame('Projet Edité '.$this->runId, $retrouve->getNom());
+        $this->assertSame('Description de test', $retrouve->getDescription());
+        $this->assertSame('#123abc', $retrouve->getCouleur());
+        $this->assertSame('2026-11-02', $retrouve->getDateDebut()->format('Y-m-d'));
+        $this->assertSame('2026-12-01', $retrouve->getDateFinPrevue()->format('Y-m-d'));
+    }
+
+    /**
+     * Ajout d'un compte en "membre" puis promotion "chef de projet" via le
+     * formulaire de rôle de la ligne du membre : rôle persisté dans membre_projet.
+     */
+    public function testAdminAddMembreThenPromoteToChefDeProjet(): void
+    {
+        $membre = $this->createUser('Marie', 'Projects'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $projet = $this->createProjet('Fixtures Membres '.$this->runId, $this->admin);
+        $id = $projet->getId();
+        $idMembre = $membre->getId();
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $modale = $crawler->filter('#modal-membres-'.$id);
+        $this->assertSame(1, $modale->count());
+        $this->assertSame(0, $modale->filter('tr.admin-project-membre-row')->count());
+        $this->assertStringContainsString('Marie Projects'.$this->runId, $modale->filter('.admin-project-membre-ajouter-form')->text());
+
+        $form = $modale->filter('#admin-project-'.$id.'-membre-ajouter')->form();
+        $this->client->submit($form, [
+            'projet_'.$id.'_membre_ajouter[utilisateur]' => (string) $idMembre,
+            'projet_'.$id.'_membre_ajouter[role]' => 'membre',
+        ]);
+        $this->assertResponseRedirects('/admin/projects');
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Marie Projects'.$this->runId.' a été ajouté au projet Fixtures Membres '.$this->runId.' en tant que membre.');
+
+        // La ligne du membre est listée avec son badge de rôle.
+        $this->admin = $this->refind($this->admin);
+        $ligne = $crawler->filter('#admin-project-'.$id);
+        $this->assertSame('1', $ligne->filter('.admin-project-members')->text());
+        $ligneMembre = $ligne->filter('#modal-membres-'.$id.' tr.admin-project-membre-row');
+        $this->assertSame(1, $ligneMembre->count());
+        $this->assertStringContainsString('Marie Projects'.$this->runId, $ligneMembre->filter('.admin-project-membre-nom')->text());
+        $this->assertSame('Membre', $ligneMembre->filter('.admin-project-membre-badge')->text());
+
+        // Promotion chef de projet via le formulaire de rôle de la ligne.
+        $form = $ligne->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-role')->form();
+        $this->client->submit($form, [
+            'projet_'.$id.'_membre_'.$idMembre.'_role[role]' => 'chef_projet',
+        ]);
+        $this->assertResponseRedirects('/admin/projects');
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Marie Projects'.$this->runId.' est maintenant chef de projet de Fixtures Membres '.$this->runId.'.');
+
+        $this->admin = $this->refind($this->admin);
+        $ligneMembre = $crawler->filter('#admin-project-'.$id.' #modal-membres-'.$id.' tr.admin-project-membre-row');
+        $this->assertSame('Chef de projet', $ligneMembre->filter('.admin-project-membre-badge')->text());
+
+        // La base : le rôle est bien chef_projet sur la ligne membre_projet.
+        $role = (string) $this->entityManager()
+            ->createQuery('SELECT m.role FROM App\Entity\MembreProjet m WHERE m.projet = :projetId AND m.utilisateur = :userId')
+            ->setParameter('projetId', $id)
+            ->setParameter('userId', $idMembre)
+            ->getSingleScalarResult();
+        $this->assertSame('chef_projet', $role);
+    }
+
+    /**
+     * Retrait d'un membre via la modale de confirmation (sœur de la modale
+     * membres) : ligne membre_projet supprimée, plus de membre listé.
+     */
+    public function testAdminRemoveMemberWithConfirmation(): void
+    {
+        $membre = $this->createUser('Luc', 'Projects'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $projet = $this->createProjet('Fixtures Retrait '.$this->runId, $this->admin);
+        $id = $projet->getId();
+        $idMembre = $membre->getId();
+        $this->createMembreProjet($membre, $projet, 'chef_projet');
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $modale = $crawler->filter('#modal-membre-'.$idMembre.'-retirer-'.$id);
+        $this->assertSame(1, $modale->count());
+        $this->assertStringContainsString('Luc Projects'.$this->runId, $modale->filter('.modal-body')->text());
+        $this->assertStringContainsString('Fixtures Retrait '.$this->runId, $modale->filter('.modal-body')->text());
+        // Le X de la modale suffit pour annuler: pas de bouton "Non".
+        $this->assertSame(0, $modale->filter('.admin-project-membre-retirer-cancel')->count());
+        $this->assertSame(1, $modale->filter('.admin-project-membre-retirer-confirm')->count());
+
+        $form = $modale->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-retirer')->form();
+        $this->client->submit($form);
+        $this->assertResponseRedirects('/admin/projects');
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Luc Projects'.$this->runId.' a été retiré du projet Fixtures Retrait '.$this->runId.'.');
+
+        $this->admin = $this->refind($this->admin);
+        $ligne = $crawler->filter('#admin-project-'.$id);
+        $this->assertSame(0, $ligne->filter('#modal-membres-'.$id.' tr.admin-project-membre-row')->count());
+        $this->assertStringContainsString('Aucun membre.', $ligne->filter('#modal-membres-'.$id.' .modal-body')->text());
+        $this->assertSame('0', $ligne->filter('.admin-project-members')->text());
+
+        $this->assertSame(0, (int) $this->entityManager()
+            ->createQuery('SELECT COUNT(m.utilisateur) FROM App\Entity\MembreProjet m WHERE m.projet = :projetId AND m.utilisateur = :userId')
+            ->setParameter('projetId', $id)
+            ->setParameter('userId', $idMembre)
+            ->getSingleScalarResult());
+    }
+
+    /**
+     * Ajout de membre refusé : compte inconnu (id forgé) et compte déjà membre
+     * (id absent du sélecteur) : erreur inline + toast rouge, rien n'est écrit.
+     */
+    public function testAdminAddMemberInvalidOrExistingUserShowsInlineErrorAndChangesNothing(): void
+    {
+        $membre = $this->createUser('Chloé', 'Projects'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $projet = $this->createProjet('Fixtures Erreur '.$this->runId, $this->admin);
+        $id = $projet->getId();
+        $idMembre = $membre->getId();
+        $this->createMembreProjet($membre, $projet);
+
+        // (a) Compte inconnu : l'id forgé n'est pas dans le sélecteur.
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#admin-project-'.$id.'-membre-ajouter')->form()->getPhpValues();
+        $valeurs['projet_'.$id.'_membre_ajouter']['utilisateur'] = '999999';
+
+        $this->client->request('POST', '/admin/projects', $valeurs);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $ligne = $this->client->getCrawler()->filter('#admin-project-'.$id);
+        $this->assertStringContainsString('Compte introuvable.', $ligne->filter('.admin-project-action-error')->text());
+        $this->assertSelectorTextContains('.flash-message', 'Compte introuvable.');
+
+        $this->admin = $this->refind($this->admin);
+        $this->assertSame(1, $this->countMembresProjet($id));
+
+        // (b) Compte déjà membre : son id n'est pas proposé, le POST est refusé.
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringNotContainsString('value="'.$idMembre.'"', $crawler->filter('#admin-project-'.$id.'-membre-ajouter-utilisateur')->html());
+        $valeurs = $crawler->filter('#admin-project-'.$id.'-membre-ajouter')->form()->getPhpValues();
+        $valeurs['projet_'.$id.'_membre_ajouter']['utilisateur'] = (string) $idMembre;
+
+        $this->client->request('POST', '/admin/projects', $valeurs);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $ligne = $this->client->getCrawler()->filter('#admin-project-'.$id);
+        $this->assertStringContainsString('Chloé Projects'.$this->runId.' est déjà membre du projet.', $ligne->filter('.admin-project-action-error')->text());
+        $this->assertSelectorTextContains('.flash-message', 'Chloé Projects'.$this->runId.' est déjà membre du projet.');
+
+        $this->admin = $this->refind($this->admin);
+        $this->assertSame(1, $this->countMembresProjet($id));
+    }
+
+    /**
+     * Ajout d'un compte anonymisé (RGPD) refusé : le compte n'est pas
+     * proposé au sélecteur, un POST falsifié est refusé (Compte
+     * introuvable.), aucune ligne membre_projet n'est écrite.
+     */
+    public function testAdminAddMemberAnonymizedAccountIsRefused(): void
+    {
+        $anonyme = $this->createUser('Ghost', 'Projects'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $projet = $this->createProjet('Fixtures Anonyme '.$this->runId, $this->admin);
+        $id = $projet->getId();
+        $idAnonyme = $anonyme->getId();
+
+        // Suppression = anonymisation : l'e-mail porte le marqueur sae501.local.
+        $anonyme->setEmail(sprintf('supprime-%d-%s@sae501.local', $idAnonyme, bin2hex(random_bytes(4))));
+        $this->entityManager()->flush();
+        $this->entityManager()->clear();
+
+        $crawler = $this->client->request('GET', '/admin/projects');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringNotContainsString('value="'.$idAnonyme.'"', $crawler->filter('#admin-project-'.$id.'-membre-ajouter-utilisateur')->html());
+        $valeurs = $crawler->filter('#admin-project-'.$id.'-membre-ajouter')->form()->getPhpValues();
+        $valeurs['projet_'.$id.'_membre_ajouter']['utilisateur'] = (string) $idAnonyme;
+
+        $this->client->request('POST', '/admin/projects', $valeurs);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $ligne = $this->client->getCrawler()->filter('#admin-project-'.$id);
+        $this->assertStringContainsString('Compte introuvable.', $ligne->filter('.admin-project-action-error')->text());
+        $this->assertSelectorTextContains('.flash-message', 'Compte introuvable.');
+
+        $this->admin = $this->refind($this->admin);
+        $this->assertSame(0, $this->countMembresProjet($id));
+    }
+
     // Helpers
+
+    private function countMembresProjet(int $projetId): int
+    {
+        return (int) $this->entityManager()
+            ->createQuery('SELECT COUNT(m.utilisateur) FROM App\Entity\MembreProjet m WHERE m.projet = :projetId')
+            ->setParameter('projetId', $projetId)
+            ->getSingleScalarResult();
+    }
 
     private function projectRowsText(Crawler $crawler): string
     {
@@ -703,11 +951,17 @@ final class AdminProjectsTest extends WebTestCase
     {
         $em = $this->entityManager();
 
+        // Ordre en fin de projet, comme la creation par l'app.
+        $max = $em->createQuery('SELECT MAX(s.ordre) FROM App\Entity\Sprint s WHERE s.projet = :projet')
+            ->setParameter('projet', $projet)
+            ->getSingleScalarResult();
+
         $sprint = new Sprint();
         $sprint->setNom($nom);
         $sprint->setProjet($projet);
         $sprint->setDateDebut($dateDebut);
         $sprint->setDateFin($dateFin);
+        $sprint->setOrdre((int) ($max ?? 0) + 1);
         $em->persist($sprint);
         $em->flush();
         $this->fixtureIds['sprints'][] = $sprint->getId();
@@ -715,7 +969,7 @@ final class AdminProjectsTest extends WebTestCase
         return $sprint;
     }
 
-    private function createColonne(Projet $projet, string $nom, int $ordre): Colonne
+    private function createColonne(Projet $projet, string $nom, int $ordre, ?string $type = null): Colonne
     {
         $em = $this->entityManager();
 
@@ -723,6 +977,9 @@ final class AdminProjectsTest extends WebTestCase
         $colonne->setProjet($projet);
         $colonne->setNom($nom);
         $colonne->setOrdre($ordre);
+        if (null !== $type) {
+            $colonne->setType($type);
+        }
         $em->persist($colonne);
         $em->flush();
         $this->fixtureIds['colonnes'][] = $colonne->getId();
