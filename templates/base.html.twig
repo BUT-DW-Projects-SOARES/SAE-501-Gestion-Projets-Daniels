@@ -4,19 +4,19 @@
 	{# Le menu suit le projet affiche (id de la route, meme derivation que le
 	   selecteur de projet ci-dessous), sinon routes par defaut. #}
 	{% set idProjetCourant = app.request.attributes.get('id') %}
-	<a class="menu-item {{ current_route in ['app_dashboard', 'app_dashboard_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_dashboard_projet', {id: idProjetCourant}) : path('app_dashboard') }}">
+	<a class="menu-item {{ current_route in ['app_dashboard', 'app_dashboard_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_dashboard_projet', {id : idProjetCourant}) : path('app_dashboard') }}">
 		<i class="bi bi-grid-1x2-fill"></i>
 		<span>Tableau de bord</span>
 	</a>
-	<a class="menu-item {{ current_route in ['app_kanban', 'app_kanban_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_kanban_projet', {id: idProjetCourant}) : path('app_kanban') }}">
+	<a class="menu-item {{ current_route in ['app_kanban', 'app_kanban_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_kanban_projet', {id : idProjetCourant}) : path('app_kanban') }}">
 		<i class="bi bi-kanban"></i>
 		<span>Kanban</span>
 	</a>
-	<a class="menu-item {{ current_route in ['app_sprints', 'app_sprints_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_sprints_projet', {id: idProjetCourant}) : path('app_sprints') }}">
+	<a class="menu-item {{ current_route in ['app_sprints', 'app_sprints_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_sprints_projet', {id : idProjetCourant}) : path('app_sprints') }}">
 		<i class="bi bi-check2-square"></i>
 		<span>Sprints</span>
 	</a>
-	<a class="menu-item {{ current_route in ['app_roadmap_index', 'app_roadmap_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_roadmap_projet', {id: idProjetCourant}) : path('app_roadmap_index') }}">
+	<a class="menu-item {{ current_route in ['app_roadmap_index', 'app_roadmap_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_roadmap_projet', {id : idProjetCourant}) : path('app_roadmap_index') }}">
 		<i class="bi bi-map"></i>
 		<span>Roadmap</span>
 	</a>
@@ -47,6 +47,10 @@
 	{% if projetAffiche is null %}
 		{% set projetAffiche = projetDefaut %}
 	{% endif %}
+	<a class="menu-item projet-gestion {{ current_route == 'app_gestion_projets' ? 'active' : '' }}" href="{{ path('app_gestion_projets') }}">
+		<i class="bi bi-folder-plus"></i>
+		<span>Gérer mes projets</span>
+	</a>
 	<div class="dropdown project-selector">
 		<button
 			type="button"
@@ -67,8 +71,4 @@
 			{% endfor %}
 		</ul>
 	</div>
-	<a class="menu-item projet-gestion {{ current_route == 'app_gestion_projets' ? 'active' : '' }}" href="{{ path('app_gestion_projets') }}">
-		<i class="bi bi-folder-plus"></i>
-		<span>Gérer mes projets</span>
-	</a>
 {% endblock %}
