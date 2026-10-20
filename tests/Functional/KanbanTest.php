@@ -13,7 +13,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Kanban (/home/kanban et /home/kanban/projet-{id}) : création de tâches
  * par colonne (modale, colonne présélectionnée), création, modification et
  * suppression de colonnes, édition et suppression gardées par tâche,
- * projet par défaut, 403/404 des gardes, CSRF forgé.
+ * projet par défaut, 403/404 des gardes, CSRF forgé, déplacements DnD
+ * (fetch 204 et mode formulaire PRG).
  */
 final class KanbanTest extends WebTestCase
 {
@@ -1953,6 +1954,73 @@ final class KanbanTest extends WebTestCase
         $this->assertSame(Colonne::TYPE_EN_COURS, $em->find(Colonne::class, $encours->getId())->getType());
         $this->assertSame(Colonne::TYPE_FIN, $em->find(Colonne::class, $fin->getId())->getType());
         $this->assertSame(Colonne::TYPE_LIBRE, $em->find(Colonne::class, $autre->getId())->getType());
+    }
+
+    /**
+     * PRG_KANBAN_TACHE : un membre POST le déplacement d'une tâche en mode
+     * formulaire (navigate), réponse PRG + flash au lieu de 204, persisté.
+     */
+    public function testTaskDndMoveInFormModeUsesPrg(): void
+    {
+        $projet = $this->createProjet('Projet Kanban PrgT '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'KanbanPrg'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $source = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $cible = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        // Une carte deja dans la cible : la position "fin" y est observable.
+        $this->createTache($cible, 'Tache Cible '.$this->runId, $this->chef, null, 1);
+        $tache = $this->createTache($source, 'Tache Prg '.$this->runId, $this->chef, null, 1);
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        $jeton = $this->jetonBoard($id);
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/tache/'.$tacheId.'/deplacer', [
+            'tache_'.$tacheId.'_deplacer' => ['colonne' => (string) $cible->getId(), 'position' => 'fin', '_csrf_token' => $jeton],
+        ], [], ['HTTP_SEC_FETCH_MODE' => 'navigate']);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        // F5 : flash de succès, la tâche arrive en fin de colonne, derriere
+        // la carte existante de la cible.
+        $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Tâche déplacée.');
+        $this->assertSame($cible->getId(), $this->refind($tache)->getColonne()->getId());
+        $this->assertSame(['Tache Cible '.$this->runId, 'Tache Prg '.$this->runId], $this->titresColonne($cible));
+    }
+
+    /**
+     * PRG_KANBAN_COLONNE : le chef de la fixture POST le déplacement d'une
+     * colonne en mode formulaire (navigate), réponse PRG + flash, persisté.
+     */
+    public function testColumnDndMoveInFormModeUsesPrg(): void
+    {
+        $projet = $this->createProjet('Projet Kanban PrgC '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A froid', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $b = $this->createColonne($projet, 'B cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $c = $this->createColonne($projet, 'C libre', 3);
+        $id = $projet->getId();
+
+        // C avant B, depuis le formulaire classique (navigate).
+        $jeton = $this->jetonBoard($id);
+        $this->client->request('POST', '/home/kanban/projet-'.$id.'/colonne/'.$c->getId().'/deplacer', [
+            'colonne_'.$c->getId().'_deplacer' => ['position' => (string) $b->getId(), '_csrf_token' => $jeton],
+        ], [], ['HTTP_SEC_FETCH_MODE' => 'navigate']);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        // F5 : flash de succès, colonnes réordonnées.
+        $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Colonne déplacée.');
+        $this->assertSame([
+            'A froid' => 1,
+            'C libre' => 2,
+            'B cours' => 3,
+        ], $this->ordresColonnes($id));
     }
 
     // Helpers
