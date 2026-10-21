@@ -8,7 +8,7 @@
     </button>
 </div>
 
-<div class="modal fade taches-recherche-modal" id="modal-taches-recherche" tabindex="-1" aria-hidden="true">
+<div class="modal fade taches-recherche-modal" id="modal-taches-recherche" tabindex="-1" aria-hidden="true" {% if recherche.active %}data-taches-recherche-ouverte{% endif %}>
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
@@ -139,10 +139,14 @@
 {% if recherche.active %}
 <script>
     // ?recherche=1 : la modale s'ouvre toute seule a l'arrivee (data API
-    // Bootstrap, pas de toggle maison).
-    document.addEventListener('DOMContentLoaded', function () {
-        if (typeof bootstrap !== 'undefined') {
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-taches-recherche')).show();
+    // Bootstrap, pas de toggle maison). turbo:load plutôt que DOMContentLoaded:
+    // la soumission du formulaire passe par Turbo Drive (swap du body,
+    // DOMContentLoaded ne refait pas). Le garde data-taches-recherche-ouverte
+    // évite qu'un listener d'une page précédente ne rouvre la modale.
+    document.addEventListener('turbo:load', function () {
+        var modale = document.getElementById('modal-taches-recherche');
+        if (typeof bootstrap !== 'undefined' && modale && modale.hasAttribute('data-taches-recherche-ouverte')) {
+            bootstrap.Modal.getOrCreateInstance(modale).show();
         }
     });
 </script>

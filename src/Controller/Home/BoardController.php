@@ -158,8 +158,9 @@ abstract class BoardController extends AbstractController
      * Variables de la recherche de tâches (loupe kanban et sprints, lecture
      * seule): les choix du formulaire (membres, colonnes, sprints) sont
      * toujours chargés pour un projet, le paramètre "recherche" conditionne
-     * seulement l'ouverture, les critères et les tâches filtrées. La garde
-     * d'accès est celle du board (403/404 avant d'ici).
+     * l'ouverture, les critères, les tâches filtrées et les ids qui
+     * surbrillent les cartes du board. La garde d'accès est celle du board
+     * (403/404 avant d'ici).
      *
      * @return array<string, mixed>
      */
@@ -168,6 +169,7 @@ abstract class BoardController extends AbstractController
         $vues = [
             'active' => false,
             'taches' => [],
+            'ids' => [],
             'membres' => [],
             'colonnes' => [],
             'sprints' => [],
@@ -210,6 +212,13 @@ abstract class BoardController extends AbstractController
         $vues['active'] = true;
         $vues['filtres'] = $this->filtresRecherche($request);
         $vues['taches'] = $this->tacheRepository->findFiltreesProjet($projet->getId(), $vues['filtres']);
+
+        // Ids des correspondances: surbrillance visuelle des cartes du board.
+        $ids = [];
+        foreach ($vues['taches'] as $tacheFiltreee) {
+            $ids[] = $tacheFiltreee->getId();
+        }
+        $vues['ids'] = $ids;
 
         return $vues;
     }

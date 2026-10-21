@@ -120,6 +120,36 @@ final class TachesRechercheTest extends WebTestCase
     }
 
     /**
+     * HIGHLIGHT: recherche active, la carte du board correspondant aux
+     * critères porte la classe de surbrillance, les autres non; sans
+     * paramètre recherche, aucune carte surbrillannée.
+     */
+    #[DataProvider('providerBoards')]
+    public function testSurbrillanceDesCartesCorrespondantes(string $board, string $selecteurBoard): void
+    {
+        [$projet, , $aFaire, $enCours] = $this->fixtureProjet();
+        $id = $projet->getId();
+
+        $this->createTache($aFaire, 'Design du site '.$this->runId, $this->chef);
+        $this->createTache($enCours, 'Refonte du module '.$this->runId, $this->chef, null, null, 'basse');
+
+        // Sans paramètre recherche: les deux cartes sont rendues, aucune
+        // n'est surbrillonnée.
+        $crawler = $this->client->request('GET', $board.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(2, $crawler->filter('.col-card')->count());
+        $this->assertSame(0, $crawler->filter('.taches-recherche-match')->count());
+
+        // Recherche active: seule la carte correspondante est surbrillonnée.
+        $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'priorite' => 'basse']);
+        $this->assertSame(2, $crawler->filter('.col-card')->count());
+        $this->assertSame(1, $crawler->filter('.col-card.taches-recherche-match')->count());
+        $this->assertStringContainsString('Refonte du module '.$this->runId, (string) $crawler->filter('.col-card.taches-recherche-match')->text());
+        // Le board est intact derrière la surbrillance.
+        $this->assertSame(1, $crawler->filter($selecteurBoard)->count());
+    }
+
+    /**
      * MODALE_INITIALE + TRI: ?recherche=1 sans critère ouvre la modale avec
      * toutes les tâches du projet, tri échéance (sans échéance en dernier)
      * puis titre.
