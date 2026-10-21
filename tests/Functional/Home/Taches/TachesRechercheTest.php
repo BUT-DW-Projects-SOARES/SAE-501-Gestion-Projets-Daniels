@@ -518,8 +518,8 @@ final class TachesRechercheTest extends WebTestCase
     }
 
     /**
-     * FERMER: lien fermer/réinitialiser (URL du board sans paramètre), board
-     * affiché normalement, modale fermée, critères retirés de l'URL.
+     * FERMER: lien réinitialiser (URL du board sans paramètre), board affiché
+     * normalement, modale fermée, critères retirés de l'URL.
      */
     #[DataProvider('providerBoards')]
     public function testFermetureRetourneAuBoardNormal(string $board, string $selecteurBoard): void
@@ -531,8 +531,7 @@ final class TachesRechercheTest extends WebTestCase
         // Modale ouverte avec un résultat...
         $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'q' => 'unique']);
         $this->assertCount(1, $this->titresResultats($crawler));
-        // ...les liens fermer/réinitialiser pointent vers l'URL sans paramètre.
-        $this->assertSame($board.$id, (string) $crawler->filter('a.taches-recherche-fermer')->attr('href'));
+        // ...le lien réinitialiser pointe vers l'URL du board sans paramètre.
         $this->assertSame($board.$id, (string) $crawler->filter('a.taches-recherche-reinitialiser')->attr('href'));
 
         $crawler = $this->client->request('GET', $board.$id);
