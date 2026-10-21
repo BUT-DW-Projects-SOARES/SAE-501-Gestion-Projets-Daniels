@@ -48,8 +48,10 @@ abstract class AbstractBoardService
                     continue;
                 }
                 // Deux tâches au même titre ne doivent pas se neutraliser.
+                // Un titre littéral du type "X (id)" peut occuper la cle de
+                // desambiguisation : on complete jusqu'a une cle unique.
                 $cle = $tache->getTitre();
-                if (isset($sous[$cle])) {
+                while (isset($sous[$cle])) {
                     $cle .= ' (' . $tache->getId() . ')';
                 }
                 $sous[$cle] = 'avant:' . $tache->getId();
@@ -57,9 +59,10 @@ abstract class AbstractBoardService
             if ([] === $sous) {
                 continue;
             }
-            // Deux colonnes au même nom ne doivent pas se neutraliser.
+            // Deux colonnes au même nom ne doivent pas se neutraliser,
+            // meme regle de suffixe que pour les titres de tache.
             $cle = $colonne->getNom();
-            if (isset($choix[$cle])) {
+            while (isset($choix[$cle])) {
                 $cle .= ' (' . $idColonne . ')';
             }
             $choix[$cle] = $sous;
@@ -85,12 +88,14 @@ abstract class AbstractBoardService
             if ($id === $idExclu) {
                 continue;
             }
+            // Le suffixe " (id)" peut etre occupe par un nom litteral :
+            // on complete jusqu'a une cle unique.
             $cleApr = 'Après : ' . $element->getNom();
-            if (isset($choix[$cleApr])) {
+            while (isset($choix[$cleApr])) {
                 $cleApr .= ' (' . $id . ')';
             }
             $cleAvant = 'Avant : ' . $element->getNom();
-            if (isset($choix[$cleAvant])) {
+            while (isset($choix[$cleAvant])) {
                 $cleAvant .= ' (' . $id . ')';
             }
             $choix[$cleApr] = 'apres:' . $id;
