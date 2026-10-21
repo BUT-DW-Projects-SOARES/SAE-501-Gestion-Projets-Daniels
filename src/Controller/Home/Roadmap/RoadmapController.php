@@ -68,6 +68,10 @@ final class RoadmapController extends BoardController
         $duPrecedent = null;
         $duSuivant = null;
         $retourAujourdhui = null;
+        $duMin = null;
+        $duMax = null;
+        $joursPasses = [];
+        $joursPassesPercent = 0;
 
         if (null !== $projet) {
             $sprints = $sprintRepository->findProjet($projet->getId(), Colonne::TYPE_FIN, Colonne::TYPE_EN_COURS);
@@ -88,6 +92,8 @@ final class RoadmapController extends BoardController
                 if ($dernierDebut < $debutGlobal) {
                     $dernierDebut = $debutGlobal;
                 }
+                $duMin = $debutGlobal->format('Y-m-d');
+                $duMax = $dernierDebut->format('Y-m-d');
 
                 $auj = new \DateTimeImmutable('today');
                 $duDefaut = $auj->modify('monday this week');
@@ -107,8 +113,12 @@ final class RoadmapController extends BoardController
 
                 for ($jour = $du; $jour <= $finFenetre; $jour = $jour->modify('+1 day')) {
                     $jours[] = $jour;
+                    if ($jour < $auj) {
+                        $joursPasses[] = $jour->format('Y-m-d');
+                    }
                 }
                 $nbJours = count($jours);
+                $joursPassesPercent = 0 < $nbJours ? count($joursPasses) / $nbJours * 100 : 0;
 
                 if ($du <= $auj && $auj <= $finFenetre) {
                     $aujCourante = $auj;
@@ -134,6 +144,11 @@ final class RoadmapController extends BoardController
 
                     $debutBarre = $dateDebut < $du ? $du : $dateDebut;
                     $finBarre = $dateFin > $finFenetre ? $finFenetre : $dateFin;
+                    $finBarrePasse = $finBarre < $auj ? $finBarre : $auj->modify('-1 day');
+                    $joursBarre = (int) $debutBarre->diff($finBarre)->days + 1;
+                    $joursBarrePasses = $debutBarre <= $finBarrePasse
+                        ? (int) $debutBarre->diff($finBarrePasse)->days + 1
+                        : 0;
                     $lignes[] = [
                         'sprint' => $sprint,
                         'statut' => $statut,
@@ -142,6 +157,7 @@ final class RoadmapController extends BoardController
                         'left' => round((int) $du->diff($debutBarre)->days / $nbJours * 100, 2),
                         'width' => round(((int) $debutBarre->diff($finBarre)->days + 1) / $nbJours * 100, 2),
                         'progress' => $total > 0 ? (int) round($ligne['terminees'] / $total * 100) : 0,
+                        'pastWidth' => round($joursBarrePasses / $joursBarre * 100, 2),
                     ];
                 }
             }
@@ -157,6 +173,10 @@ final class RoadmapController extends BoardController
             'duPrecedent' => $duPrecedent,
             'duSuivant' => $duSuivant,
             'retourAujourdhui' => $retourAujourdhui,
+            'duMin' => $duMin,
+            'duMax' => $duMax,
+            'joursPasses' => $joursPasses,
+            'joursPassesPercent' => $joursPassesPercent,
             'lignes' => $lignes,
         ]);
     }
