@@ -2,33 +2,50 @@
 
 namespace App\Controller\Home\Roadmap;
 
+use App\Controller\Home\BoardController;
+use App\Entity\Colonne;
 use App\Entity\Projet;
-use App\Entity\Utilisateur;
+use App\Repository\ProjetRepository;
+use App\Repository\SprintRepository;
 use App\Service\Projet\ProjetService;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-final class RoadmapController extends AbstractController
+/**
+ * Roadmap Gantt des sprints : fenêtre de 10 jours navigable par semaines.
+ */
+final class RoadmapController extends BoardController
 {
-    /**
-     * Roadmap, vue Gantt par thèmes (démo, rendu statique) : la variante
-     * projet refuse en 403 l'id inconnu ou le non-membre, en 404 l'archivé.
-     */
+    private const LARGEUR_FENETRE_JOURS = 10;
+
+    private const PAS_NAVIGATION_JOURS = 7;
+
     #[Route('/home/roadmap', name: 'app_roadmap_index')]
     #[Route('/home/roadmap/projet-{id}', name: 'app_roadmap_projet', requirements: ['id' => '\d+'])]
-    public function index(?Projet $projet, ?string $id, ProjetService $projetService): Response
-    {
-        // Id présent mais projet introuvable: 403, l'existence du projet
-        // n'est pas confirmée (garde de cohérence, page statique).
+    public function index(
+        Request $request,
+        ?Projet $projet,
+        ?string $id,
+        ProjetRepository $projetRepository,
+        ProjetService $projetService,
+        SprintRepository $sprintRepository,
+    ): Response {
+        $user = $this->requireUtilisateur();
+
         if (null !== $id && null === $projet) {
             throw $this->createAccessDeniedException();
         }
 
-        if (null !== $projet) {
-            $user = $this->getUser();
+        if (null === $projet && null === $id) {
+            $projet = $this->premierProjetActif($projetRepository, $user);
+            if (null !== $projet) {
+                return $this->redirectToRoute('app_roadmap_projet', ['id' => $projet->getId()]);
+            }
+        }
 
-            if (!$user instanceof Utilisateur || !$projetService->peutVoir($projet, $user)) {
+        if (null !== $projet) {
+            if (!$projetService->peutVoir($projet, $user)) {
                 throw $this->createAccessDeniedException();
             }
 
@@ -36,44 +53,137 @@ final class RoadmapController extends AbstractController
                 throw $this->createNotFoundException();
             }
         }
-        $weeks = ['Sept 14-20', 'Sept 21-27', 'Sept 28-4', 'Oct 5-11', 'Oct 12-18', 'Oct 19-25'];
 
-        $themes = [
-            [
-                'name' => 'Thème 1',
-                'tasks' => [
-                    ['title' => 'Tâche 1', 'start' => 1, 'span' => 1.5, 'row' => 1],
-                    ['title' => 'Tâche 2', 'start' => 2, 'span' => 1, 'row' => 2],
-                    ['title' => 'Tâche 3', 'start' => 3, 'span' => 1, 'row' => 1],
-                    ['title' => 'Tâche 4', 'start' => 3, 'span' => 2.5, 'row' => 2],
-                    ['title' => 'Tâche 5', 'start' => 5, 'span' => 1.5, 'row' => 1],
-                ],
-            ],
-            [
-                'name' => 'Thème 2',
-                'tasks' => [
-                    ['title' => 'Tâche 1', 'start' => 1, 'span' => 1.5, 'row' => 1],
-                    ['title' => 'Tâche 2', 'start' => 1, 'span' => 1, 'row' => 2],
-                    ['title' => 'Tâche 3', 'start' => 3, 'span' => 1.8, 'row' => 1],
-                    ['title' => 'Tâche 4', 'start' => 2, 'span' => 2.7, 'row' => 2],
-                    ['title' => 'Tâche 5', 'start' => 5.5, 'span' => 1, 'row' => 2],
-                ],
-            ],
-            [
-                'name' => 'Thème 3',
-                'tasks' => [
-                    ['title' => 'Tâche 1', 'start' => 1.5, 'span' => 1.5, 'row' => 1],
-                    ['title' => 'Tâche 2', 'start' => 2, 'span' => 1.5, 'row' => 2],
-                    ['title' => 'Tâche 3', 'start' => 3.5, 'span' => 1.5, 'row' => 1],
-                    ['title' => 'Tâche 4', 'start' => 3.5, 'span' => 1.5, 'row' => 2],
-                    ['title' => 'Tâche 5', 'start' => 5, 'span' => 1, 'row' => 1],
-                ],
-            ],
-        ];
+        return $this->rendu($request, $projet, $sprintRepository);
+    }
+
+    private function rendu(Request $request, ?Projet $projet, SprintRepository $sprintRepository): Response
+    {
+        $jours = [];
+        $du = null;
+        $finFenetre = null;
+        $aujCourante = null;
+        $aujourdhui = null;
+        $lignes = [];
+        $duPrecedent = null;
+        $duSuivant = null;
+        $retourAujourdhui = null;
+
+        if (null !== $projet) {
+            $sprints = $sprintRepository->findProjet($projet->getId(), Colonne::TYPE_FIN, Colonne::TYPE_EN_COURS);
+            $debutSprints = null;
+            $finSprints = null;
+
+            foreach ($sprints as $ligne) {
+                $debutSprint = $ligne['sprint']->getDateDebut()->setTime(0, 0);
+                $finSprint = $ligne['sprint']->getDateFin()->setTime(0, 0);
+                $debutSprints = null === $debutSprints || $debutSprint < $debutSprints ? $debutSprint : $debutSprints;
+                $finSprints = null === $finSprints || $finSprint > $finSprints ? $finSprint : $finSprints;
+            }
+
+            if (null !== $debutSprints && null !== $finSprints) {
+                $debutGlobal = $debutSprints->modify('monday this week');
+                $finGlobal = $finSprints->modify('sunday this week');
+                $dernierDebut = $finGlobal->modify('-'.(self::LARGEUR_FENETRE_JOURS - 1).' days');
+                if ($dernierDebut < $debutGlobal) {
+                    $dernierDebut = $debutGlobal;
+                }
+
+                $auj = new \DateTimeImmutable('today');
+                $duDefaut = $auj->modify('monday this week');
+                $du = $this->debutFenetre($request->query->all()['du'] ?? null, $debutGlobal, $dernierDebut, $duDefaut);
+                $finFenetre = $du->modify('+'.(self::LARGEUR_FENETRE_JOURS - 1).' days');
+                if ($finFenetre > $finGlobal) {
+                    $finFenetre = $finGlobal;
+                }
+
+                $precedent = $du->modify('-'.self::PAS_NAVIGATION_JOURS.' days');
+                $duPrecedent = $precedent >= $debutGlobal ? $precedent->format('Y-m-d') : null;
+                $suivant = $du->modify('+'.self::PAS_NAVIGATION_JOURS.' days');
+                $duSuivant = $suivant <= $dernierDebut ? $suivant->format('Y-m-d') : null;
+                $retourAujourdhui = $debutGlobal <= $auj && $auj <= $finGlobal && $du != $duDefaut
+                    ? $duDefaut->format('Y-m-d')
+                    : null;
+
+                for ($jour = $du; $jour <= $finFenetre; $jour = $jour->modify('+1 day')) {
+                    $jours[] = $jour;
+                }
+                $nbJours = count($jours);
+
+                if ($du <= $auj && $auj <= $finFenetre) {
+                    $aujCourante = $auj;
+                    $aujourdhui = round((int) $du->diff($auj)->days / $nbJours * 100, 2);
+                }
+
+                foreach ($sprints as $ligne) {
+                    $sprint = $ligne['sprint'];
+                    $dateDebut = $sprint->getDateDebut()->setTime(0, 0);
+                    $dateFin = $sprint->getDateFin()->setTime(0, 0);
+                    if ($dateDebut > $dateFin || $dateFin < $du || $dateDebut > $finFenetre) {
+                        continue;
+                    }
+
+                    $total = $ligne['terminees'] + $ligne['enCours'] + $ligne['aFaire'];
+                    if ($dateFin < $auj) {
+                        $statut = 0 < $ligne['enCours'] + $ligne['aFaire'] ? 'retard' : 'termine';
+                    } elseif ($dateDebut > $auj) {
+                        $statut = 'planifie';
+                    } else {
+                        $statut = 'encours';
+                    }
+
+                    $debutBarre = $dateDebut < $du ? $du : $dateDebut;
+                    $finBarre = $dateFin > $finFenetre ? $finFenetre : $dateFin;
+                    $lignes[] = [
+                        'sprint' => $sprint,
+                        'statut' => $statut,
+                        'total' => $total,
+                        'terminees' => $ligne['terminees'],
+                        'left' => round((int) $du->diff($debutBarre)->days / $nbJours * 100, 2),
+                        'width' => round(((int) $debutBarre->diff($finBarre)->days + 1) / $nbJours * 100, 2),
+                        'progress' => $total > 0 ? (int) round($ligne['terminees'] / $total * 100) : 0,
+                    ];
+                }
+            }
+        }
 
         return $this->render('home/roadmap.html.twig', [
-            'weeks' => $weeks,
-            'themes' => $themes,
+            'projet' => $projet,
+            'jours' => $jours,
+            'du' => $du,
+            'finFenetre' => $finFenetre,
+            'aujCourante' => $aujCourante,
+            'aujourdhui' => $aujourdhui,
+            'duPrecedent' => $duPrecedent,
+            'duSuivant' => $duSuivant,
+            'retourAujourdhui' => $retourAujourdhui,
+            'lignes' => $lignes,
         ]);
+    }
+
+    private function debutFenetre(
+        mixed $du,
+        \DateTimeImmutable $debutGlobal,
+        \DateTimeImmutable $dernierDebut,
+        \DateTimeImmutable $duDefaut,
+    ): \DateTimeImmutable {
+        if (!is_string($du)) {
+            return $duDefaut;
+        }
+
+        $candidat = \DateTimeImmutable::createFromFormat('!Y-m-d', $du);
+        $erreurs = \DateTimeImmutable::getLastErrors();
+        if (false === $candidat || (false !== $erreurs && (0 !== $erreurs['warning_count'] || 0 !== $erreurs['error_count'])) || $candidat->format('Y-m-d') !== $du) {
+            return $duDefaut;
+        }
+
+        if ($candidat < $debutGlobal) {
+            return $debutGlobal;
+        }
+        if ($candidat > $dernierDebut) {
+            return $dernierDebut;
+        }
+
+        return $candidat;
     }
 }

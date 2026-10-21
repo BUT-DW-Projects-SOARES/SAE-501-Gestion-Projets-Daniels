@@ -6,33 +6,99 @@
 {% block body %}
     <div class="roadmap-page" data-scroll-drag>
         <h1>Roadmap</h1>
-        <p class="roadmap-subtitle">Feuille de route du projet: les thèmes et les tâches planifiés sur les semaines à venir.</p>
+        <p class="roadmap-subtitle">{{ projet ? projet.nom ~ ': ' }}Feuille de route du projet: les sprints tracés jour par jour, fenêtre de 10 jours.</p>
 
-        <div class="roadmap">
-            <div class="roadmap-head">
-                <div class="roadmap-head-band" style="grid-template-columns: repeat({{ weeks|length }}, 1fr);">
-                    {% for week in weeks %}
-                        <span>{{ week }}</span>
-                    {% endfor %}
-                </div>
+        {% if projet is null %}
+            {# Compte sans projet actif : état vide, pas de projet-id dans l'URL. #}
+            <div class="dashboard-empty" role="status">
+                <h2>Aucun projet actif</h2>
+                <p>Vous n'êtes membre d'aucun projet actif. Créez votre premier projet pour afficher ici sa feuille de route.</p>
+                <a href="{{ path('app_gestion_projets') }}" class="btn btn-primary">Créer un projet</a>
+            </div>
+        {% elseif du is null %}
+            {# Projet sans sprint : la frise se trace depuis les sprints. #}
+            <div class="dashboard-empty" role="status">
+                <h2>Aucun sprint planifié</h2>
+                <p>La feuille de route est tracée depuis les sprints du projet. Planifiez-en un pour l'afficher ici.</p>
+                <a href="{{ path('app_sprints_projet', {id: projet.id}) }}" class="btn btn-primary">Planifier les sprints</a>
+            </div>
+        {% else %}
+            {# Navigation de période : la fenêtre de 10 jours glisse par pas d'une semaine. #}
+            <div class="roadmap-nav">
+                {% if duPrecedent is not null %}
+                    <a class="roadmap-nav-btn" href="{{ path('app_roadmap_projet', {id: projet.id, du: duPrecedent}) }}" aria-label="Période précédente">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </a>
+                {% else %}
+                    <span class="roadmap-nav-btn roadmap-nav-btn--desactive" aria-hidden="true">
+                        <i class="bi bi-chevron-left"></i>
+                    </span>
+                {% endif %}
+                <span class="roadmap-nav-period">Du {{ du|date('j M Y') }} au {{ finFenetre|date('j M Y') }}</span>
+                {% if duSuivant is not null %}
+                    <a class="roadmap-nav-btn" href="{{ path('app_roadmap_projet', {id: projet.id, du: duSuivant}) }}" aria-label="Période suivante">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </a>
+                {% else %}
+                    <span class="roadmap-nav-btn roadmap-nav-btn--desactive" aria-hidden="true">
+                        <i class="bi bi-chevron-right"></i>
+                    </span>
+                {% endif %}
+                {% if retourAujourdhui is not null %}
+                    {# Fenêtre sans le jour : raccourci vers la semaine courante. #}
+                    <a class="roadmap-nav-auj" href="{{ path('app_roadmap_projet', {id: projet.id, du: retourAujourdhui}) }}">Aujourd'hui</a>
+                {% endif %}
             </div>
 
-            {% for theme in themes %}
-                <section class="roadmap-theme">
-                    <div class="roadmap-theme-label">
-                        <span>{{ theme.name }}</span>
-                    </div>
-                    <div class="roadmap-tasks" style="grid-template-columns: repeat({{ weeks|length }}, 1fr);">
-                        {% for task in theme.tasks %}
-                            <article class="roadmap-task"
-                                     style="grid-row: {{ task.row }}; grid-column: {{ task.start }} / span {{ task.span }};">
-                                <span class="roadmap-task-title">{{ task.title }}</span>
-                                <span class="roadmap-task-bar"></span>
-                            </article>
+            {% if lignes|length == 0 %}
+                {# Trou entre deux sprints dans la fenêtre : on navigue pour les retrouver. #}
+                <div class="dashboard-empty" role="status">
+                    <h2>Aucun sprint sur cette période</h2>
+                    <p>La fenêtre affichée ne recouvre aucun sprint du projet. Utilisez les flèches pour changer de période.</p>
+                </div>
+            {% else %}
+                <div class="roadmap-legend" aria-hidden="true">
+                    <span class="roadmap-legend-item roadmap-legend-item--planifie">À faire</span>
+                    <span class="roadmap-legend-item roadmap-legend-item--encours">En cours</span>
+                    <span class="roadmap-legend-item roadmap-legend-item--termine">Terminé</span>
+                    <span class="roadmap-legend-item roadmap-legend-item--retard">En retard</span>
+                </div>
+
+                <div class="roadmap" style="--nb-jours: {{ jours|length }};">
+                    <div class="roadmap-head-cell">Sprints</div>
+                    <div class="roadmap-days">
+                        {% for jour in jours %}
+                            {# Le jour courant est surligné dans le bandeau. #}
+                            <span{% if aujCourante is not null and jour == aujCourante %} class="roadmap-days-current"{% endif %}>{{ jour|date('j M') }}</span>
                         {% endfor %}
                     </div>
-                </section>
-            {% endfor %}
-        </div>
+
+                    {% for ligne in lignes %}
+                        <div class="roadmap-label">
+                            <h2>{{ ligne.sprint.nom }}</h2>
+                            <span class="roadmap-label-dates">Du {{ ligne.sprint.dateDebut|date('d/m/Y') }} au {{ ligne.sprint.dateFin|date('d/m/Y') }}</span>
+                            {% if ligne.sprint.objectif %}
+                                <span class="roadmap-label-objectif" title="{{ ligne.sprint.objectif }}">Objectif: {{ ligne.sprint.objectif }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="roadmap-track">
+                            <article class="roadmap-bar roadmap-bar--{{ ligne.statut }}"
+                                     style="left: {{ ligne.left }}%; width: {{ ligne.width }}%;"
+                                     title="{{ ligne.sprint.nom }}: du {{ ligne.sprint.dateDebut|date('d/m/Y') }} au {{ ligne.sprint.dateFin|date('d/m/Y') }}, {{ ligne.terminees }}/{{ ligne.total }} tâches terminées">
+                                <span class="roadmap-bar-fill" style="width: {{ ligne.progress }}%;"></span>
+                                <span class="roadmap-bar-text">{{ ligne.terminees }}/{{ ligne.total }} tâches</span>
+                            </article>
+                        </div>
+                    {% endfor %}
+
+                    {# Ligne du jour: cachée si la fenêtre affichée ne couvre pas aujourd'hui. #}
+                    {% if aujourdhui is not null %}
+                        <div class="roadmap-today" aria-hidden="true">
+                            <span class="roadmap-today-line" style="left: {{ aujourdhui }}%;"></span>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endif %}
     </div>
 {% endblock %}

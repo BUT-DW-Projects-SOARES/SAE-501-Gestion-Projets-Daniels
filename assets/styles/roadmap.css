@@ -1,7 +1,7 @@
-/* Roadmap */
+/* Roadmap (Gantt des sprints) */
 .roadmap-page {
-    /* La roadmap est large (6 semaines) : sur petit écran, défilement
-       horizontal plutôt qu'un écrasement de la grille.
+    /* Frise large : sur petit écran, défilement horizontal plutôt qu'un
+       écrasement de la grille.
        margin-inline négatif annule le padding de .content-panel ; padding-inline
        remis ici dans la zone scrollable pour ne pas couper le bord droit. */
     overflow-x: auto;
@@ -27,82 +27,247 @@
     }
 }
 
-.roadmap {
-    /* Largeur de la pastille "thème" et espacement interne : partagés entre le bandeau des semaines
-       et les lignes de thèmes pour que le bandeau s'aligne exactement sur la grille des barres. */
-    --label-w: 150px;
-    --cell-gap: 14px;
-    min-width: 720px;
+.roadmap-legend {
     display: flex;
-    flex-direction: column;
-    gap: 22px;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-bottom: 18px;
+    font-size: 0.9rem;
+    color: var(--surface-texte);
 }
 
-.roadmap-head {
-    background: var(--surface-elevee);
-    border-radius: 15px;
-    padding: var(--cell-gap);
-}
+.roadmap-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
 
-.roadmap-head-band {
-    /* Même décalage que la grille des tâches (pastille thème + gap). */
-    margin-left: calc(var(--label-w) + var(--cell-gap));
-    background: var(--panneau-profond);
-    color: var(--panneau-texte);
-    border-radius: 10px;
-    padding: 12px 0;
+    &::before {
+        content: "";
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+    }
 
-    span {
-        text-align: center;
-        font-size: 1rem;
-        font-weight: 600;
+    &.roadmap-legend-item--planifie::before {
+        background: var(--colonne-todo);
+    }
+
+    &.roadmap-legend-item--encours::before {
+        background: var(--colonne-doing);
+    }
+
+    &.roadmap-legend-item--termine::before {
+        background: var(--colonne-done);
+    }
+
+    &.roadmap-legend-item--retard::before {
+        background: var(--tag-urgente-fonce);
     }
 }
 
-.roadmap-theme {
+.roadmap {
+    /* --nb-jours (posé en inline) calibre la grille des pistes ; le bandeau
+       des jours partage la même colonne 2 pour rester aligné. */
+    --label-w: 230px;
+    min-width: 760px;
     display: grid;
     grid-template-columns: var(--label-w) 1fr;
-    gap: var(--cell-gap);
-    background: var(--surface-elevee);
-    border-radius: 15px;
-    padding: var(--cell-gap);
+    column-gap: 14px;
+    row-gap: 12px;
 }
 
-.roadmap-theme-label {
+.roadmap-nav {
     display: flex;
     align-items: center;
-    justify-content: center;
-    background: var(--panneau-profond);
-    border-radius: 10px;
-    color: var(--panneau-texte);
-    font-size: 1.4rem;
-    font-weight: 700;
-    padding: 16px 10px;
-    text-align: center;
-}
+    gap: 10px;
+    margin-bottom: 18px;
 
-.roadmap-tasks {
-    display: grid;
-    align-items: start;
-    row-gap: 30px;
-    padding: 18px 6px 18px 0;
-}
+    .roadmap-nav-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--surface-elevee);
+        color: var(--surface-texte);
+        font-size: 1.2rem;
+        line-height: 1;
+        text-decoration: none;
+        transition: background 0.15s ease, color 0.15s ease;
 
-.roadmap-task {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+        &:hover {
+            background: var(--bandeau-fond);
+            color: var(--bandeau-texte);
+        }
+    }
 
-    .roadmap-task-title {
-        font-size: 1.05rem;
+    /* Flèche bloquée aux bornes de la période des sprints. */
+    .roadmap-nav-btn--desactive {
+        opacity: 0.35;
+        pointer-events: none;
+    }
+
+    .roadmap-nav-period {
+        font-size: 0.95rem;
         font-weight: 600;
         color: var(--surface-texte);
     }
 
-    .roadmap-task-bar {
-        height: 26px;
-        border-radius: 4px;
-        background: var(--bandeau-fond);
+    /* Raccourci vers le jour courant, visible hors de sa fenêtre. */
+    .roadmap-nav-auj {
+        margin-left: auto;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: var(--surface-elevee);
+        color: var(--surface-texte);
+        text-decoration: none;
+        transition: background 0.15s ease, color 0.15s ease;
+
+        &:hover {
+            background: var(--bandeau-fond);
+            color: var(--bandeau-texte);
+        }
     }
 }
 
+.roadmap-head-cell {
+    display: flex;
+    align-items: center;
+    padding: 8px 4px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--surface-texte-attenue);
+}
+
+.roadmap-days {
+    display: flex;
+    background: var(--panneau-profond);
+    color: var(--panneau-texte);
+    border-radius: 10px;
+    padding: 10px 0;
+
+    /* Labels à gauche: chaque jour garde son emplacement dans le bandeau. */
+    span {
+        flex: 1 1 0;
+        min-width: 0;
+        text-align: left;
+        padding-inline: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        overflow-wrap: break-word;
+    }
+
+    .roadmap-days-current {
+        background: var(--bandeau-fond);
+        border-radius: 6px;
+    }
+}
+
+.roadmap-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    background: var(--surface-elevee);
+    border-radius: 10px;
+    padding: 10px 14px;
+
+    h2 {
+        margin: 0;
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--surface-texte);
+        overflow-wrap: break-word;
+    }
+
+    .roadmap-label-dates {
+        font-size: 0.85rem;
+        color: var(--surface-texte-attenue);
+    }
+
+    .roadmap-label-objectif {
+        font-size: 0.85rem;
+        color: var(--surface-texte-attenue);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.roadmap-track {
+    position: relative;
+    min-height: 44px;
+    /* Grille des jours : 1 trait par jour sur toute la piste. */
+    background-image: repeating-linear-gradient(
+        to right,
+        var(--bordure-grille) 0 1px,
+        transparent 1px calc(100% / var(--nb-jours))
+    );
+}
+
+.roadmap-bar {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    height: 34px;
+    min-width: 14px;
+    padding: 0 10px;
+    border-radius: 7px;
+    overflow: hidden;
+
+    &.roadmap-bar--planifie {
+        background: var(--colonne-todo);
+    }
+
+    &.roadmap-bar--encours {
+        background: var(--colonne-doing);
+    }
+
+    &.roadmap-bar--termine {
+        background: var(--colonne-done);
+    }
+
+    &.roadmap-bar--retard {
+        background: var(--tag-urgente-fonce);
+    }
+}
+
+.roadmap-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.roadmap-bar-text {
+    position: relative;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roadmap-today {
+    grid-column: 2;
+    grid-row: 2 / -1;
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+
+    .roadmap-today-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: var(--bandeau-fond);
+    }
+}
