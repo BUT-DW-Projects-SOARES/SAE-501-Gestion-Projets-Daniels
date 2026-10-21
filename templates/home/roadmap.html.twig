@@ -93,7 +93,7 @@
 
                     {# Ligne du jour: cachée si la fenêtre affichée ne couvre pas aujourd'hui. #}
                     {% if aujourdhui is not null %}
-                        <div class="roadmap-today" aria-hidden="true">
+                        <div class="roadmap-today" style="grid-column: 2; grid-row: 2 / span {{ lignes|length * 2 }};" aria-hidden="true">
                             <span class="roadmap-today-line" style="left: {{ aujourdhui }}%;"></span>
                         </div>
                     {% endif %}
