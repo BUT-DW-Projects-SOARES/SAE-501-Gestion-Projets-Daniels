@@ -433,6 +433,54 @@ final class KanbanTest extends WebTestCase
     }
 
     /**
+     * Sélecteur de position avec un titre littéral du type "X (id)": la cle de
+     * desambiguisation du dupliqué peut etre occupee par ce titre, les trois
+     * taches doivent rester selectionnables (aucune option ecrasee).
+     */
+    public function testPositionSelectorSurvivesALiteralDisambiguatedTitle(): void
+    {
+        $projet = $this->createProjet('Projet Kanban PosLit '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'KanbanPosLit'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $a = $this->createColonne($projet, 'A faire', 1);
+        $titre = 'PosDup X '.$this->runId;
+        $t1 = $this->createTache($a, $titre, $this->chef);
+        $t3 = $this->createTache($a, $titre, $this->chef);
+        $id = $projet->getId();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        // Tache au titre littéral égal à la cle de desambiguisation de $t3,
+        // placee entre $t1 et $t3.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#tache-creer-colonne-'.$a->getId())->form()->getPhpValues();
+        $valeurs['tache_creer_colonne_'.$a->getId()]['titre'] = $titre.' ('.$t3->getId().')';
+        $valeurs['tache_creer_colonne_'.$a->getId()]['position'] = 'avant:'.$t3->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+        $t2 = $this->tacheParTitre($titre.' ('.$t3->getId().')');
+        $this->assertNotNull($t2);
+
+        // Les trois taches restent dans le sélecteur, chacune sélectionnable
+        // une seule fois.
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeursPosition = [];
+        $crawler->filter('#tache-creer-colonne-'.$a->getId().' select[name="tache_creer_colonne_'.$a->getId().'[position]"] option')->each(function ($option) use (&$valeursPosition): void {
+            $valeursPosition[] = (string) $option->attr('value');
+        });
+
+        foreach ([$t1, $t2, $t3] as $tache) {
+            $compte = count(array_filter($valeursPosition, static fn (string $v): bool => $v === 'avant:'.$tache->getId()));
+            $this->assertSame(1, $compte, 'La tache '.$tache->getId().' doit rester selectionnable dans le sélecteur de position.');
+        }
+    }
+
+    /**
      * Position forgée sur une carte d'une autre colonne (ou une carte inexistante): 422, rien n'est créé.
      */
     public function testTaskCreationWithAForgedPositionIsRefusedWith422(): void
