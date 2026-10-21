@@ -49,7 +49,7 @@ final class NotificationService
             return false;
         }
 
-        return $this->notifier($tache, $responsable, Notification::TYPE_ATTRIBUTION);
+        return $this->notifier($tache, $responsable, Notification::TYPE_ATTRIBUTION, $acteur);
     }
 
     /**
@@ -90,7 +90,7 @@ final class NotificationService
     /**
      * @return bool Une ligne et/ou un e-mail a été émis
      */
-    private function notifier(Tache $tache, Utilisateur $destinataire, string $type): bool
+    private function notifier(Tache $tache, Utilisateur $destinataire, string $type, ?Utilisateur $acteur = null): bool
     {
         $evenement = Notification::TYPE_ATTRIBUTION === $type
             ? PreferenceNotification::EVENEMENT_ATTRIBUTION
@@ -114,7 +114,7 @@ final class NotificationService
             $notification->setUtilisateur($destinataire);
             $notification->setTache($tache);
             $notification->setType($type);
-            $notification->setContenu($this->contenu($tache, $type));
+            $notification->setContenu($this->contenu($tache, $type, $acteur));
             $notification->setLien($this->lien($tache));
             $notification->setDateCreation(new \DateTimeImmutable());
             $this->entityManager->persist($notification);
@@ -122,7 +122,7 @@ final class NotificationService
         }
 
         if ($canaux['email']) {
-            $this->envoyer($tache, $destinataire, $type);
+            $this->envoyer($tache, $destinataire, $type, $acteur);
         }
 
         return true;
@@ -132,16 +132,19 @@ final class NotificationService
      * Libellé in-app (VARCHAR(255) en base) : borné pour éviter l'overflow
      * sur une tâche ou un projet au nom long.
      */
-    private function contenu(Tache $tache, string $type): string
+    private function contenu(Tache $tache, string $type, ?Utilisateur $acteur = null): string
     {
         $titre = $tache->getTitre();
         $projet = $tache->getColonne()->getProjet()->getNom();
+        // L'attribuant est l'acteur de l'assignation (le createur de la tache
+        // n'a pas forcement fait l'assignation, ex. re-attribution).
+        $attribuant = $acteur ?? $tache->getCreateur();
 
         $contenu = match ($type) {
             Notification::TYPE_ATTRIBUTION => sprintf(
                 'Tâche « %s » attribuée par %s (projet %s)',
                 $titre,
-                $tache->getCreateur()->getPrenom().' '.$tache->getCreateur()->getNom(),
+                $attribuant->getPrenom().' '.$attribuant->getNom(),
                 $projet,
             ),
             Notification::TYPE_ECHEANCE_PROCHE => sprintf(
@@ -178,7 +181,7 @@ final class NotificationService
      * Envoi au pattern invitation (TemplatedEmail txt+html, effectiveMailFrom,
      * lien absolu) : false sur échec de transport, jamais de 500.
      */
-    private function envoyer(Tache $tache, Utilisateur $destinataire, string $type): bool
+    private function envoyer(Tache $tache, Utilisateur $destinataire, string $type, ?Utilisateur $acteur = null): bool
     {
         // Adresse morte d'un compte anonymisé (RGPD) : pas d'envoi.
         if (str_ends_with($destinataire->getEmail(), '@sae501.local')) {
@@ -200,7 +203,7 @@ final class NotificationService
                     'titre' => $tache->getTitre(),
                     'projet' => $projet->getNom(),
                     'echeance' => null !== $tache->getDateEcheance() ? $tache->getDateEcheance()->format('d/m/Y') : '',
-                    'acteur' => $tache->getCreateur()->getPrenom().' '.$tache->getCreateur()->getNom(),
+                    'acteur' => ($acteur ?? $tache->getCreateur())->getPrenom().' '.($acteur ?? $tache->getCreateur())->getNom(),
                     'lien' => $this->urlGenerator->generate('app_kanban_projet', ['id' => $projet->getId()], UrlGeneratorInterface::ABSOLUTE_URL).'#tache-ligne-'.$tache->getId(),
                 ]);
 

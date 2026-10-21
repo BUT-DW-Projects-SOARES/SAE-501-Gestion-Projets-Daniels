@@ -16,7 +16,7 @@
                 {% if nonLues > 0 %}
                 <form action="{{ path('app_notifications') }}" method="post" novalidate class="m-0">
                     {{ form_widget(forms.toutLu._csrf_token) }}
-                    <button type="submit" name="notifications_tout_lu" value="1" class="btn btn-icone btn-sm btn-secondary" title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><i class="bi bi-check2-all" aria-hidden="true"></i><span class="btn-label">Tout marquer comme lu</span></button>
+                    <button type="submit" class="btn btn-icone btn-sm btn-secondary" title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><i class="bi bi-check2-all" aria-hidden="true"></i><span class="btn-label">Tout marquer comme lu</span></button>
                 </form>
                 {% endif %}
             </div>
@@ -50,7 +50,7 @@
                                             {% if not notification.lue %}
                                             <form action="{{ path('app_notifications') }}" method="post" novalidate class="d-inline m-0">
                                                 {{ form_widget(forms.lue[notification.id]._csrf_token) }}
-                                                <button type="submit" name="notification_lue_{{ notification.id }}" value="1" class="btn btn-icone btn-sm btn-outline-light" title="Marquer comme lue" aria-label="Marquer comme lue"><i class="bi bi-check2" aria-hidden="true"></i><span class="btn-label">Marquer lu</span></button>
+                                                <button type="submit" class="btn btn-icone btn-sm btn-outline-light" title="Marquer comme lue" aria-label="Marquer comme lue"><i class="bi bi-check2" aria-hidden="true"></i><span class="btn-label">Marquer lu</span></button>
                                             </form>
                                             {% endif %}
                                         </td>
@@ -95,7 +95,7 @@
                                 <div class="invalid-feedback d-block">{{ error.message }}</div>
                             {% endfor %}
                         </div>
-                        <button type="submit" name="notifications_preferences" value="1" class="btn btn-icone btn-primary" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
+                        <button type="submit" class="btn btn-icone btn-primary" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
                     </form>
                 </div>
             </div>

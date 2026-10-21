@@ -26,7 +26,7 @@ use Symfony\Component\Validator\Constraints\Range;
  */
 final class NotificationController extends AbstractController
 {
-    #[Route('/home/notifications', name: 'app_notifications', methods: ['GET'])]
+    #[Route('/home/notifications', name: 'app_notifications')]
     public function index(
         Request $request,
         NotificationRepository $notificationRepository,
