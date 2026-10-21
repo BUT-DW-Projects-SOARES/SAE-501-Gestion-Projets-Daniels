@@ -104,9 +104,11 @@ final class TachesRechercheTest extends WebTestCase
         $crawler = $this->client->request('GET', $board.$id);
         $this->assertResponseIsSuccessful();
         $this->assertSame(1, $crawler->filter('button.taches-recherche-btn')->count());
-        // Modale rendue dans le DOM mais fermée, pas de script d'ouverture.
+        // Modale rendue dans le DOM mais fermée, pas de script d'ouverture ni
+        // d'attribut de garde.
         $this->assertSame(1, $crawler->filter('#modal-taches-recherche.modal:not(.show)')->count());
         $this->assertStringNotContainsString("getElementById('modal-taches-recherche')", (string) $this->client->getResponse()->getContent());
+        $this->assertStringNotContainsString('data-taches-recherche-ouverte', (string) $this->client->getResponse()->getContent());
         // Les sélecteurs sont déjà remplis (choix chargés hors paramètre
         // recherche): le formulaire est utilisable au premier clic.
         $this->assertStringContainsString($membre->getPrenom().' '.$membre->getNom(), (string) $crawler->filter('#taches-recherche-responsable')->text());
@@ -168,8 +170,14 @@ final class TachesRechercheTest extends WebTestCase
         $this->createTache($terminees, 'T Sans Echeance '.$this->runId, $this->chef);
 
         $crawler = $this->pageRecherche($board, $id, ['recherche' => '1']);
-        // La modale s'ouvre automatiquement au rendu.
+        // La modale s'ouvre automatiquement au rendu: l'attribut de garde est
+        // rendu dans le markup, le script le vérifie, sur l'event turbo:load,
+        // avant l'appel Bootstrap (pinné des deux côtés).
         $this->assertStringContainsString("getElementById('modal-taches-recherche')", (string) $this->client->getResponse()->getContent());
+        $this->assertStringContainsString('data-taches-recherche-ouverte', (string) $this->client->getResponse()->getContent());
+        $this->assertStringContainsString("hasAttribute('data-taches-recherche-ouverte')", (string) $this->client->getResponse()->getContent());
+        $this->assertStringContainsString("addEventListener('turbo:load'", (string) $this->client->getResponse()->getContent());
+        $this->assertStringContainsString('bootstrap.Modal.getOrCreateInstance', (string) $this->client->getResponse()->getContent());
         $this->assertSame([
             'T Retard '.$this->runId,
             'T Futur A '.$this->runId,
