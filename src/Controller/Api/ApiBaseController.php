@@ -4,8 +4,7 @@ namespace App\Controller\Api;
 
 use App\Entity\Projet;
 use App\Entity\Utilisateur;
-use App\Repository\ProjetRepository;
-use App\Service\ProjetService;
+use App\Service\Projet\ProjetService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,9 +13,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
- * Aides communes des controllers API : lecture du corps JSON, formes des
- * réponses d'erreur (400, 403, 404, 422 par champ) et garde d'accès projet.
- * Aucune règle métier ici : les gardes passent par les services G1/G2.
+ * Aides communes des controllers API: corps JSON, réponses d'erreur et garde d'accès projet; les règles métier passent par les services.
  */
 abstract class ApiBaseController extends AbstractController
 {
@@ -53,9 +50,8 @@ abstract class ApiBaseController extends AbstractController
 
         $corps = json_decode($contenu, true);
 
-        // json_decode renvoie des scalaires pour "123" / "chaine" ; un corps
-        // tableau JSON (qui commence par "[") est refusé, un objet vide "{}"
-        // est attendu et passe vers la 422 par champ (pas un 400).
+        // json_decode renvoie un scalaire pour "123" / "chaine"; un corps tableau (débutant par "[") est refusé.
+        // Un objet vide "{}" est attendu: il passe en 422 par champ, pas en 400.
         if (!is_array($corps) || str_starts_with($contenu, '[')) {
             return null;
         }
@@ -166,9 +162,8 @@ abstract class ApiBaseController extends AbstractController
     }
 
     /**
-     * "AAAA-MM-JJ" ou "AAAA-MM-JJ HH:MM[:SS]" en DateTimeImmutable, ou null ;
-     * une valeur incohérente ajoute un message sur le champ (le format lui
-     * même est déjà contrôlé par les contraintes du DTO).
+     * "AAAA-MM-JJ" ou "AAAA-MM-JJ HH:MM[:SS]" en DateTimeImmutable, ou null; une valeur
+     * incohérente ajoute un message sur le champ (le format est déjà contrôlé par le DTO).
      *
      * @param array<string, list<string>> $erreurs
      */
@@ -185,9 +180,8 @@ abstract class ApiBaseController extends AbstractController
 
         $date = \DateTimeImmutable::createFromFormat($format, $normale);
 
-        // Aller-retour : createFromFormat déborde au lieu d'erreur pour
-        // "2026-02-30" (28/29 jours), le format renvoyé révèle la fraude ;
-        // l'année < 1000 est hors borne DATE de MariaDB (min 1000-01-01).
+        // Aller-retour: createFromFormat déborde au lieu d'erreur pour "2026-02-30", le format renvoyé révèle la fraude.
+        // L'année < 1000 est hors borne DATE de MariaDB (min 1000-01-01).
         if (false === $date || $date->format($format) !== $normale || (int) $date->format('Y') < 1000) {
             $erreurs[$champ][] = 'Date invalide.';
 

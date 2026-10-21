@@ -29,7 +29,7 @@ class InvitationProjet
     #[ORM\JoinColumn(name: 'id_projet', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Projet $projet;
 
-    // FK sans clause ON DELETE : la " suppression " d'un utilisateur est une
+    // FK sans clause ON DELETE : la "suppression" d'un utilisateur est une
     // anonymisation (RGPD), un compte référencé n'est jamais purgé, la ligne subsiste.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_invite_par', referencedColumnName: 'id', nullable: false)]
@@ -48,7 +48,7 @@ class InvitationProjet
     #[ORM\Column(length: 20, options: ['default' => 'en_attente'])]
     private string $statut = self::STATUT_EN_ATTENTE;
 
-    // Type explicite requis : sans lui, Doctrine inférerait " string " pour un DateTimeInterface.
+    // Type explicite requis : sans lui, Doctrine inférerait "string" pour un DateTimeInterface.
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateCreation;
 

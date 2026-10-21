@@ -121,9 +121,8 @@ class Colonne
     }
 
     /**
-     * Style inline de l'en-tête de la colonne : couleur en fond, texte au
-     * contraste lisible (luminance), vide si pas de couleur (repli sur la
-     * classe kb-tag--* de la tête, style commun au kanban et au dashboard).
+     * Style inline de l'en-tête de la colonne: couleur en fond, texte au contraste lisible (luminance).
+     * Vide si pas de couleur (repli sur la classe kb-tag--* de la tête, kanban et dashboard).
      */
     public function styleEntete(): string
     {

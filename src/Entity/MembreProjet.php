@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_membre_projet_utilisateur', columns: ['id_utilisateur'])]
 class MembreProjet
 {
-    // FK sans clause ON DELETE : la " suppression " d'un utilisateur est une
+    // FK sans clause ON DELETE : la "suppression" d'un utilisateur est une
     // anonymisation (RGPD), un compte référencé n'est jamais purgé, la ligne subsiste.
     #[ORM\Id]
     #[ORM\ManyToOne]
@@ -30,7 +30,7 @@ class MembreProjet
     #[ORM\Column(length: 20, options: ['default' => 'membre', 'comment' => 'chef_projet ou membre (US1.2)'])]
     private string $role = 'membre';
 
-    // Type explicite requis : sans lui, Doctrine inférerait " string " pour un DateTimeInterface.
+    // Type explicite requis : sans lui, Doctrine inférerait "string" pour un DateTimeInterface.
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateAjout;
 

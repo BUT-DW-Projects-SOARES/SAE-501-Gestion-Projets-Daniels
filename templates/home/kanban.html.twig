@@ -19,8 +19,8 @@
             <p class="page-subtitle">Aucune colonne sur ce projet.</p>
         {% endif %}
 
-        {# Cible du POST deplacement (drag-and-drop) et jeton CSRF submit :
-           l'endpoint est derive de l'URL du board (tache-{id}/deplacer). #}
+        {# Cible du POST déplacement (drag-and-drop) et jeton CSRF submit :
+           l'endpoint est dérivé de l'URL du board (tache-{id}/deplacer). #}
         <div class="kanban-board" data-scroll-drag data-url-base="{{ path('app_kanban_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
             {% for colonne in colonnes %}
                 {% set idColonne = colonne.id %}
@@ -52,9 +52,7 @@
                                 {% if tache.dateEcheance %}
                                     <div class="tache-echeance"><i class="bi bi-clock" aria-hidden="true"></i> {{ tache.dateEcheance|date('d/m/Y H:i') }}</div>
                                 {% endif %}
-                                {# Actions en icônes, boutons d'action du site.
-                                   "Editer" si habilité, sinon "Déplacer"
-                                   (modale reduite, tous membres du projet). #}
+                                {# Actions en icônes: "Éditer" si habilité, sinon "Déplacer" (modale réduite, tous membres). #}
                                 <div class="tache-actions">
                                     {% if tache.id in peutModifier %}
                                         <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
@@ -134,7 +132,7 @@
                                     <div class="invalid-feedback d-block">{{ error.message }}</div>
                                 {% endfor %}
                             </div>
-                            {% include 'home/_icone_picker.html.twig' with {
+                            {% include 'home/partials/_icone_picker.html.twig' with {
                                 'nomChamp': 'colonne_creer[icone]',
                                 'valeurCourante': forms.colonneCreer.icone.vars.value,
                                 'erreurs': forms.colonneCreer.icone.vars.errors,
@@ -174,7 +172,7 @@
                         </div>
                         <div class="modal-body">
                             <form action="{{ path('app_kanban_projet', {id: projet.id}) }}" method="post" novalidate class="tache-creer-form" id="tache-creer-colonne-{{ idColonne }}">
-                                {% include 'home/_tache_form_champs.html.twig' with {
+                                {% include 'home/partials/_tache_form_champs.html.twig' with {
                                     'form': forms.tacheCreer[idColonne],
                                     'idPrefixe': 'tache-creer-colonne-' ~ idColonne,
                                     'nomForm': 'tache_creer_colonne_' ~ idColonne,
@@ -235,7 +233,7 @@
                                         <div class="invalid-feedback d-block">{{ error.message }}</div>
                                     {% endfor %}
                                 </div>
-                                {% include 'home/_icone_picker.html.twig' with {
+                                {% include 'home/partials/_icone_picker.html.twig' with {
                                     'nomChamp': 'colonne_' ~ idColonne ~ '_modifier[icone]',
                                     'valeurCourante': forms.colonne[idColonne].modifier.icone.vars.value,
                                     'erreurs': forms.colonne[idColonne].modifier.icone.vars.errors,
@@ -262,8 +260,7 @@
                 </div>
             </div>
 
-            {# Modale de suppression de la colonne (pattern G1): affiche le
-               nombre de tâches, une colonne avec des tâches est refusée. #}
+            {# Modale de suppression de colonne: affiche le nombre de tâches; une colonne avec des tâches est refusée. #}
             <div class="modal fade colonne-delete-modal" id="modal-colonne-{{ idColonne }}-supprimer" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
@@ -300,7 +297,7 @@
                         </div>
                         <div class="modal-body">
                             <form action="{{ path('app_kanban_projet', {id: projet.id}) }}" method="post" novalidate class="tache-modifier-form" id="tache-{{ tache.id }}-modifier">
-                                {% include 'home/_tache_form_champs.html.twig' with {
+                                {% include 'home/partials/_tache_form_champs.html.twig' with {
                                     'form': forms[tache.id].modifier,
                                     'idPrefixe': 'tache-' ~ tache.id ~ '-modifier',
                                     'nomForm': 'tache_' ~ tache.id ~ '_modifier',
@@ -315,7 +312,6 @@
                 </div>
             </div>
 
-            {# Modale de suppression de la tâche (pattern G1). #}
             {% if tache.id in peutSupprimer %}
             <div class="modal fade tache-delete-modal" id="modal-tache-{{ tache.id }}-supprimer" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">

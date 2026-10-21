@@ -15,9 +15,7 @@
             <a href="{{ path('app_gestion_projets') }}" class="btn btn-icone btn-primary" title="Créer un projet" aria-label="Créer un projet"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer un projet</span></a>
         </div>
     {% else %}
-        {# Progression du projet : tâches par type de colonne (fin, encours,
-           le reste), style compteurs du dashboard, un coloris et une icône
-           par statut. #}
+        {# Progression du projet : tâches par type de colonne (fin, encours, le reste), style compteurs du dashboard. #}
         <div class="dashboard-counters sprint-counters">
             <div class="card dashboard-counter sprint-counter sprint-counter--total">
                 <div class="card-header dashboard-counter-label"><i class="bi bi-flag" aria-hidden="true"></i>Total</div>
@@ -88,9 +86,7 @@
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
                                     <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                                 </div>
-                                {# Actions en icônes, mêmes gardes et style que
-                                   les cartes du kanban. "Editer" si habilité,
-                                   sinon "Déplacer" (modale reduite). #}
+                                {# Actions en icônes, mêmes gardes et style que les cartes du kanban: "Éditer" si habilité, sinon "Déplacer" (modale réduite). #}
                                 <div class="tache-actions">
                                     {% if tache.id in peutModifier %}
                                         <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
@@ -137,9 +133,7 @@
                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
                                 <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                             </div>
-                            {# Actions en icônes, mêmes gardes et style que
-                               les cartes du kanban. "Editer" si habilité,
-                               sinon "Déplacer" (modale reduite). #}
+                            {# Actions en icônes, mêmes gardes et style que les cartes du kanban: "Éditer" si habilité, sinon "Déplacer" (modale réduite). #}
                             <div class="tache-actions">
                                 {% if tache.id in peutModifier %}
                                     <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
@@ -163,8 +157,7 @@
                 </div>
             </section>
 
-            {# Création d'un sprint : bandeau en bout de board (même style que
-               le kanban), modale de création (pattern G1). #}
+            {# Création d'un sprint : bandeau en bout de board, même style que le kanban. #}
             {% if peutGerer %}
                 <button type="button" class="col-add-col sprint-creer-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-creer" aria-label="Ajouter un sprint">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter un sprint
@@ -185,7 +178,7 @@
                         </div>
                         <div class="modal-body">
                             <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="sprint-creer-form" id="sprint-creer">
-                                {% include 'home/_sprint_form_champs.html.twig' with {
+                                {% include 'home/partials/_sprint_form_champs.html.twig' with {
                                     'form': forms.creer,
                                     'idPrefixe': 'sprint-creer',
                                     'nomForm': 'sprint_creer',
@@ -215,7 +208,7 @@
                         </div>
                         <div class="modal-body">
                             <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="sprint-modifier-form" id="sprint-{{ idSprint }}-modifier">
-                                {% include 'home/_sprint_form_champs.html.twig' with {
+                                {% include 'home/partials/_sprint_form_champs.html.twig' with {
                                     'form': forms[idSprint].modifier,
                                     'idPrefixe': 'sprint-' ~ idSprint ~ '-modifier',
                                     'nomForm': 'sprint_' ~ idSprint ~ '_modifier',
@@ -230,8 +223,7 @@
             </div>
             {% endif %}
 
-            {# Modale de suppression du sprint : confirmation avec le nombre
-               de tâches orphelines (pattern G1). #}
+            {# Modale de suppression du sprint : confirmation avec le nombre de tâches orphelines. #}
             {% if peutGerer %}
             <div class="modal fade sprint-delete-modal" id="modal-sprint-{{ idSprint }}-supprimer" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
@@ -274,7 +266,7 @@
                         </div>
                         <div class="modal-body">
                             <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="tache-creer-form" id="tache-creer-sprint-{{ idSprint }}">
-                                {% include 'home/_tache_form_champs.html.twig' with {
+                                {% include 'home/partials/_tache_form_champs.html.twig' with {
                                     'form': forms.tacheCreer[idSprint],
                                     'idPrefixe': 'tache-creer-sprint-' ~ idSprint,
                                     'nomForm': 'tache_creer_sprint_' ~ idSprint,
@@ -290,9 +282,7 @@
         {% endfor %}
 
         {% for tache in taches %}
-            {# Modale de modification de la tâche (pleine si habilité) ou de
-               déplacement (reduite, membres sans droit d'edition): Sprint,
-               Colonne, position. #}
+            {# Modale de tâche: pleine (modification, si habilité) ou réduite au déplacement (membres sans droit d'édition). #}
             <div class="modal fade tache-modifier-modal" id="modal-tache-{{ tache.id }}-modifier" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
@@ -302,7 +292,7 @@
                         </div>
                         <div class="modal-body">
                             <form action="{{ path('app_sprints_projet', {id: projet.id}) }}" method="post" novalidate class="tache-modifier-form" id="tache-{{ tache.id }}-modifier">
-                                {% include 'home/_tache_form_champs.html.twig' with {
+                                {% include 'home/partials/_tache_form_champs.html.twig' with {
                                     'form': forms.tache[tache.id].modifier,
                                     'idPrefixe': 'tache-' ~ tache.id ~ '-modifier',
                                     'nomForm': 'tache_' ~ tache.id ~ '_modifier',
@@ -318,7 +308,6 @@
                 </div>
             </div>
 
-            {# Modale de suppression de la tâche (pattern G1). #}
             {% if tache.id in peutSupprimer %}
             <div class="modal fade tache-delete-modal" id="modal-tache-{{ tache.id }}-supprimer" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">

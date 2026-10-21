@@ -2,7 +2,7 @@
 
 namespace App\Twig;
 
-use App\Service\AdminConfigService;
+use App\Service\Admin\AdminConfigService;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 

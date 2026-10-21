@@ -6,8 +6,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Champs de création / modification d'une tâche, validés par le Validator.
- * La priorité est optionnelle : le défaut "normale" est appliqué à la
- * création, absent au corps = conserver la valeur courante.
+ * Priorité optionnelle: défaut "normale" à la création, champ absent = valeur courante.
  */
 class TacheInput
 {

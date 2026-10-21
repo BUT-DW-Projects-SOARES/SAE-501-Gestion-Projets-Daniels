@@ -34,9 +34,7 @@
                                             <td class="admin-user-name">{{ utilisateur.prenom }} {{ utilisateur.nom }}</td>
                                             <td class="admin-user-email">{{ utilisateur.email }}</td>
                                             <td class="admin-user-roles">
-                                                {# getRoles() injecte le rôle virtuel ROLE_USER (aucun badge),
-                                                   un compte anonymisé, rôles vidés, n'affiche donc aucun badge.
-                                                   Le chef de projet est un rôle par projet, pas un badge global. #}
+                                                {# getRoles() injecte le rôle virtuel ROLE_USER (aucun badge); le chef de projet est un rôle par projet, pas un badge global. #}
                                                 {% for role in utilisateur.roles %}
                                                     {% if role == 'ROLE_ADMIN' %}
                                                         <span class="badge text-bg-primary admin-user-role-admin">Admin</span>

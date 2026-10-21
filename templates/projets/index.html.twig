@@ -137,9 +137,7 @@
 
                                                             <button type="button" class="btn btn-icone btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                         </div>
-                                                        {# Erreurs de tous les formulaires de la ligne (formulaires et champs, jeton CSRF
-                                                           invalide); un POST périmé (ligne ou membre supprimé entre le rendu et la
-                                                           soumission) est ignoré silencieusement. #}
+                                                        {# Erreurs de la ligne (formulaires et champs, jeton CSRF invalide); un POST périmé (ligne supprimée) est ignoré silencieusement. #}
                                                         {% for formLigne in forms[id] %}
                                                             {% for error in formLigne.vars.errors %}
                                                                 <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
@@ -201,9 +199,7 @@
                                                             </div>
                                                         </div>
 
-                                                        {# Modale membres: identique à celle de l'admin (liste, rôle,
-                                                           retrait, ajout de compte existant) + invitation par e-mail
-                                                           (CAP-3) + liste des invitations en attente, lecture seule. #}
+                                                        {# Modale membres: comme celle de l'admin (liste, rôle, retrait, ajout) + invitation par e-mail et invitations en attente (lecture seule). #}
                                                         <div class="modal fade projets-membres-modal" id="modal-membres-{{ id }}" tabindex="-1" aria-hidden="true">
                                                             <div class="modal-dialog modal-dialog-centered modal-lg">
                                                                 <div class="modal-content">
@@ -288,8 +284,7 @@
                                                                             <p class="text-muted mb-0 projets-membres-tous">Tous les comptes sont déjà membres du projet.</p>
                                                                         {% endif %}
 
-                                                                        {# Invitation par e-mail (CAP-3) : le gestionnaire
-                                                                           choisit l'adresse et le rôle invité. #}
+                                                                        {# Invitation par e-mail: le gestionnaire choisit l'adresse et le rôle invité. #}
                                                                         <p class="text-muted fw-semibold mt-4 mb-2 projets-inviter-title">Inviter par e-mail</p>
                                                                         <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-inviter-form" id="projet-{{ id }}-inviter">
                                                                             {{ form_widget(forms[id].inviter._csrf_token) }}

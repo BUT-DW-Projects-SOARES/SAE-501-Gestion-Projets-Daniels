@@ -6,9 +6,8 @@ use App\Repository\SprintRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Sprint d'un projet; "ordre" est la position du sprint sur le board
- * (SMALLINT), la colonne " statut " n'est que mappée, jamais interrogée
- * (les compteurs du dashboard s'appuient sur les dates).
+ * Sprint d'un projet; "ordre" est la position du board (SMALLINT), la
+ * colonne "statut" n'est que mappée, jamais interrogée (compteurs par dates).
  */
 #[ORM\Entity(repositoryClass: SprintRepository::class)]
 #[ORM\Table(name: 'sprint')]
@@ -38,7 +37,7 @@ class Sprint
     #[ORM\Column(type: 'date_immutable')]
     private \DateTimeInterface $dateFin;
 
-    // " nullable " explicite : dans l'ORM 3 il vaudrait true par défaut.
+    // "nullable" explicite : dans l'ORM 3 il vaudrait true par défaut.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_projet', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Projet $projet;

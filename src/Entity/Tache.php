@@ -34,15 +34,15 @@ class Tache
     #[ORM\Column(options: ['default' => 0])]
     private int $ordre = 0;
 
-    // Type explicite requis : sans lui, Doctrine inférerait " string " pour un DateTimeInterface.
+    // Type explicite requis : sans lui, Doctrine inférerait "string" pour un DateTimeInterface.
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateCreation;
 
-    // Tâche sans échéance (NULL) : jamais " en retard ".
+    // Tâche sans échéance (NULL) : jamais "en retard".
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeInterface $dateEcheance = null;
 
-    // " nullable " explicite : dans l'ORM 3 il vaudrait true par défaut.
+    // "nullable" explicite : dans l'ORM 3 il vaudrait true par défaut.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_sprint', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Sprint $sprint = null;
