@@ -3,7 +3,7 @@
 -- section est titrée par sa version); source de vérité = les migrations
 -- (doctrine:migrations:migrate via deploy.sh). Sert à la revue et à phpMyAdmin:
 -- ne pas l'exécuter "en plus" des migrations. MariaDB (utf8mb4),
--- mis à jour le 2026-10-19.
+-- mis à jour le 2026-10-21.
 
 -- Version20260915120000 : Socle
 
@@ -260,3 +260,32 @@ ALTER TABLE utilisateur
     ADD COLUMN token_validation VARCHAR(64) DEFAULT NULL,
     ADD COLUMN date_validation_expiration DATETIME DEFAULT NULL,
     ADD COLUMN date_dernier_renvoi DATETIME DEFAULT NULL;
+
+-- Version20261019140000 : Kanban, icône optionnelle des colonnes
+--
+-- null = repli sur l'icône par défaut de l'en-tête.
+
+ALTER TABLE colonne
+    ADD COLUMN icone VARCHAR(50) DEFAULT NULL;
+
+-- Version20261020100000 : Kanban, type de colonne
+--
+-- Le compteur de l'en-tête passe du nom de colonne au type
+-- (afaire / encours / fin / libre, défaut libre).
+
+ALTER TABLE colonne
+    ADD COLUMN type VARCHAR(20) NOT NULL DEFAULT 'libre';
+
+-- Version20261020110000 : Sprints, ordre de position sur le board
+
+ALTER TABLE sprint
+    ADD COLUMN ordre SMALLINT NOT NULL;
+
+-- Version20261020120000 : Suppression du rôle global ROLE_CHEF_PROJET
+--
+-- Migration de données (JSON roles) : pas de changement de structure.
+
+-- Version20261020140000 : Invitations, rôle porté par l'invitation
+
+ALTER TABLE invitation_projet
+    ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'membre';

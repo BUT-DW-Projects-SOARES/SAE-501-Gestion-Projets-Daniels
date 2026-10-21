@@ -1,0 +1,408 @@
+/* Tableau de bord */
+.dashboard-page {
+    h1 {
+        margin: 0 0 4px;
+        font-size: 2.4rem;
+        font-weight: 800;
+    }
+
+    .dashboard-subtitle {
+        margin: 0 0 26px;
+        font-size: 1rem;
+    }
+}
+
+.dashboard-section {
+    margin-bottom: 44px;
+
+    h2 {
+        margin: 0 0 20px;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+}
+
+/* Colonnes d'avancement, de répartition et de sprints : mêmes structures que
+   le Kanban (`.column` / `.col-card`) mais hauteur automatique, le tableau de
+   bord empile plusieurs sections, les colonnes ne doivent pas faire 64vh. */
+.dashboard-progress,
+.dashboard-members,
+.dashboard-sprints {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+    overflow-x: auto;
+    /* Même principe que .kanban-board : margin-inline négatif annule le
+       padding de .content-panel, padding-inline remis dans la scroll area. */
+    margin-inline: -40px;
+    padding: 0 40px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bandeau-fond) transparent;
+
+    @media (max-width: 420px) {
+        margin-inline: -20px;
+        padding-inline: 20px;
+    }
+}
+
+.db-column {
+    height: auto;
+    min-height: 0;
+}
+
+/* Les colonnes de membres et de sprints tiennent rarement à la largeur
+   d'écran : largeur fixe + défilement horizontal plutôt que des colonnes
+   écrasées. */
+.dashboard-members .db-column,
+.dashboard-sprints .db-column {
+    flex: 0 0 280px;
+}
+
+/* Têtes de l'avancement global : mêmes couleurs que le kanban, mappées par
+   le nom de colonne dans le template (les autres colonnes restent neutres). */
+.dashboard-progress .db-column header {
+    &.kb-tag--todo {
+        background: var(--colonne-todo);
+    }
+    &.kb-tag--doing {
+        background: var(--colonne-doing);
+    }
+    &.kb-tag--done {
+        background: var(--colonne-done);
+    }
+}
+
+.db-delay-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dashboard-delay-total {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.db-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.db-burndown-grid {
+    stroke: var(--bordure-grille);
+    stroke-width: 1;
+}
+
+/* Fond de carte fixe sombre, texte clair dans les deux themes. */
+.db-burndown-axis {
+    fill: var(--panneau-texte);
+    font-size: 11px;
+}
+
+/* Exports en bas de la carte burndown, alignes a gauche. */
+.dashboard-export {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    div {
+        display: flex;
+        gap: 12px;
+    }
+}
+
+.db-btn {
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
+    border: none;
+    border-radius: 8px;
+    padding: 9px 26px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: var(--bandeau-fond-sombre);
+    }
+}
+
+/* Compteurs réels du dashboard (rangée tâches, puis rangée sprints),
+   en plus du burndown vitrine. */
+.dashboard-counters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 20px;
+}
+
+/* Les deux rangées du dashboard (tâches, sprints): même écart qu'une rangée. */
+.dashboard-counters + .dashboard-counters {
+    margin-top: 20px;
+}
+
+/* Compteur : carte standard du site, seule la taille du chiffre est specifique. */
+.dashboard-counter .dashboard-counter-value {
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Headers des cartes compteurs (dashboard et sprints): un coloris par statut,
+   couleurs du theme kanban, icône au style des en-têtes de colonnes. */
+.dashboard-counter .card-header,
+.sprint-counter .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    i {
+        font-size: 1.3rem;
+    }
+}
+
+.dashboard-counter--taches .card-header,
+.dashboard-counter--sprints .card-header {
+    background: var(--couleur-principale, #0d6efd);
+}
+
+.dashboard-counter--afaire .card-header {
+    background: var(--colonne-todo);
+}
+
+.dashboard-counter--terminees .card-header {
+    background: var(--colonne-done);
+}
+
+.dashboard-counter--encours .card-header {
+    background: var(--colonne-doing);
+}
+
+.dashboard-counter--retard .card-header {
+    background: var(--tag-urgente-texte);
+}
+
+.sprint-counter--fait .card-header {
+    background: var(--colonne-done);
+}
+
+.sprint-counter--encours .card-header {
+    background: var(--colonne-doing);
+}
+
+.sprint-counter--afaire .card-header {
+    background: var(--colonne-todo);
+}
+
+.sprint-counter--retard .card-header {
+    background: var(--tag-urgente-texte);
+}
+
+.sprint-counter--total .card-header {
+    background: var(--couleur-principale, #0d6efd);
+}
+
+/* Dashboard admin : headers des cartes avec icône, même rendu que les
+   compteurs, et badges recolores aux variables du theme : meme couleur de
+   statut partout dans l'application (admin, dashboard, sprints, kanban). */
+.admin-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    i {
+        font-size: 1.3rem;
+    }
+}
+
+/* Config admin: les boutons d'action des formulaires se calent a
+   droite comme les autres boutons d'action de l'application. */
+.admin-config-mail-save,
+.admin-config-mail-test-btn,
+.admin-config-security-save,
+.admin-config-general-save,
+.admin-config-theme-save {
+    display: block;
+    width: fit-content;
+    margin-left: auto;
+}
+
+.admin-badge {
+    color: #fff;
+}
+
+.admin-badge--cours,
+.admin-badge--encours {
+    background: var(--colonne-doing);
+}
+
+.admin-badge--afaire {
+    background: var(--colonne-todo);
+}
+
+.admin-badge--finis,
+.admin-badge--terminees {
+    background: var(--colonne-done);
+}
+
+.admin-badge--total {
+    background: var(--couleur-principale, #0d6efd);
+}
+
+.admin-badge--retard {
+    background: var(--tag-urgente-texte);
+}
+
+/* Page sprints: aération autour des compteurs (sous-titre, board). */
+.sprint-counters {
+    margin: 26px 0 30px;
+}
+
+/* Sprints du dashboard : board en lecture seule, les colonnes partagent les
+   règles sprint-col-* de la page sprints (nom, dates, objectif, cartes). */
+
+/* Modales (G1 et G2) : le theme de l'app l'emporte sur le blanc par defaut
+   de Bootstrap, la modale reprend le traitement de la carte (fond profond,
+   header colore "Nouveau projet", texte lisible, bouton pleine taille). */
+.modal .modal-content {
+    background: var(--panneau-profond);
+    color: var(--panneau-texte);
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    /* Fond fixe sombre : texte secondaire (form-text, muted) force en clair,
+       comme sur .card. */
+    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+}
+
+.modal .modal-header {
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
+    border: none;
+    padding: 12px 20px;
+
+    .modal-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+}
+
+.modal .modal-footer {
+    border-top-color: rgba(245, 245, 245, 0.15);
+}
+
+/* Picker d'icônes de la modale "Nouvelle colonne": recherche, grille
+   scrollable, aperçu de l'icône choisie. */
+.icone-picker-entete {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.icone-picker-apercu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--panneau-profond);
+    color: var(--panneau-texte);
+    font-size: 1.4rem;
+}
+
+.icone-picker-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+    gap: 2px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--bordure-grille);
+    border-radius: 10px;
+    background: var(--surface-elevee);
+}
+
+.icone-picker-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--surface-texte);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover {
+        background: rgba(128, 128, 128, 0.2);
+    }
+}
+
+.icone-picker-item.actif {
+    background: var(--couleur-principale, #0d6efd);
+    color: #fff;
+}
+
+/* État vide du dashboard : compte sans projet actif, pas de carte, le bloc est aligné
+   sur la même verticale que le titre de page (demande user, 2026-10-19). */
+.dashboard-empty {
+    max-width: 560px;
+    margin-top: 28px;
+    text-align: left;
+
+    h2 {
+        margin: 0 0 8px;
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+
+    p {
+        margin: 0 0 24px;
+        color: var(--surface-texte-attenue);
+    }
+}
+
+/* Colonne de couleur du projet (tête de dashboard, lignes /projets). */
+.projets-couleur {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    vertical-align: middle;
+}
+
+.dashboard-couleur {
+    margin-right: 10px;
+}
+
+/* Tête des membres du dashboard : badge chef de projet. */
+.db-role-chef {
+    margin-left: 8px;
+    font-size: 0.72rem;
+}
+
+/* Ligne de colonne sans tâche, sur fond fixe sombre : texte force en clair,
+   centré (H + V) dans le corps de colonne, flex item avec margin auto. */
+.col-vide {
+    margin: auto;
+    font-size: 0.9rem;
+    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+}
+

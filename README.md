@@ -4,7 +4,7 @@ Application web de **gestion de projets collaboratifs** (SAE 501 « Développer 
 
 Une plateforme permettant à une équipe de créer et suivre des projets sous forme de **tableau kanban** : sprints, tâches, priorités, membres, invitations, commentaires, pièces jointes, notifications et historique d'activité.
 
-> ⚠️ **État actuel** : page d'accueil (`/home`), kanban de démonstration (`/kanban`), pages vides Sprints / Roadmap, plan du site + mentions légales (footer) et section d'administration (`/admin`) — la connexion / inscription / déconnexion sont en place (`/connexion`, `/inscription`, entité `Utilisateur`, comptes de démo) et les 15 tables du schéma sont portées par les migrations de `migrations/`. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
+> ⚠️ **État actuel** : tableau de bord (`/home/dashboard`), kanban (`/home/kanban`), sprints (`/home/sprints`) et roadmap (`/home/roadmap`), gestion des projets (`/home/gestion-projets`), plan du site + mentions légales (footer) et section d'administration (`/admin`) — la connexion / inscription / déconnexion sont en place (`/connexion`, `/inscription`, entité `Utilisateur`, comptes de démo) et les 16 tables du schéma sont portées par les migrations de `migrations/`. Les fonctionnalités sont en cours de développement au fil des sprints, voir le [tableau Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1).
 
 ## Fonctionnalités
 
@@ -38,17 +38,44 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 ## Structure du projet
 
 ```
-├── assets/          # JS/CSS sources (Asset Mapper, Stimulus, Turbo)
+├── assets/
+│   ├── data/            # Données front (bootstrap-icons)
+│   ├── images/          # Images (logo)
+│   ├── js/
+│   │   ├── app.js       # Entrée Importmap ("app"), importe les features et les partiels CSS
+│   │   ├── core/        # Socle applicatif (bootstrap Stimulus, coquille)
+│   │   ├── controllers/ # Contrôleurs Stimulus (controllers.json à la racine de js/)
+│   │   ├── features/    # Scripts par feature (DnD kanban / sprints, position tâche, drag-scroll, pick d'icônes)
+│   │   └── vendor/      # Dépendances JS (généré)
+│   └── styles/          # Partiels CSS par zone, importés depuis app.js
 ├── bin/             # bin/console (CLI Symfony)
-├── config/          # Configuration (bundles, services, packages, routing)
+├── config/          # Configuration (bundles, services, packages, routing ; Stimulus dans packages/stimulus.yaml)
 ├── migrations/      # Migrations Doctrine (générées, non versionnées au départ)
 ├── public/          # Racine web (index.php)
 ├── src/
-│   ├── Controller/  # Contrôleurs
+│   ├── Api/         # DTO de l'API (entrées)
+│   ├── Command/     # Commandes console
+│   ├── Controller/
+│   │   ├── Admin/   # /admin/*
+│   │   ├── Api/     # /api/* : ApiBaseController + un sous-dossier par ressource (Projet/, Sprint/, Tache/, Login/)
+│   │   ├── Home/    # /home/* : HomeController + un sous-dossier par feature (Kanban/, Sprints/, Roadmap/, Projets/, Invitation/)
+│   │   ├── Security/ # Connexion / inscription / validation / réinitialisation
+│   │   └── Site/    # /sitemap, /mentions-legales
 │   ├── Entity/      # Entités Doctrine
-│   └── Repository/  # Repositories
-├── templates/       # Templates Twig (layout.html.twig commun + base par section)
-├── tests/           # Tests PHPUnit
+│   ├── Repository/  # Repositories
+│   ├── Security/    # Listeners / checkers de sécurité
+│   ├── Service/
+│   │   ├── Admin/   # Services admin (+ sous-dossier Exception/)
+│   │   ├── Api/     # Handlers de login API (entry point, succès, échec)
+│   │   ├── Invitation/ # Invitations + exception
+│   │   ├── Mail/    # Transport e-mail configurable
+│   │   ├── Projet/  # Règles projet
+│   │   ├── Sprint/  # Règles sprint
+│   │   └── Tache/   # Règles tâche
+│   └── Twig/        # Extensions Twig
+├── templates/       # Templates Twig (layout.html.twig commun + base par section, partiels de home/ dans home/partials/)
+├── tests/
+│   └── Functional/  # Un module par zone : Api/, Admin/, Home/ (sous-dossiers par feature), Security/
 ├── translations/    # Fichiers de traduction
 └── var/             # Cache, logs, données (généré, ignoré par Git)
 ```
@@ -83,7 +110,7 @@ Le fichier `.env` fournit des valeurs par défaut. À adapter avant tout :
 
 ```env
 APP_SECRET=<générer une chaîne aléatoire>
-DATABASE_URL="mysql://app:!ChangeMe!@127.0.0.1:3306/app?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
+DATABASE_URL="mysql://app:!ChangeMe!@127.0.0.1:3306/app?serverVersion=10.4.32-MariaDB&charset=utf8mb4"
 ```
 
 > Les overrides locaux sans commit se font dans `.env.local` (déjà ignoré par Git).
@@ -102,7 +129,7 @@ CREATE DATABASE app;
 
 ### 4. Initialiser la base de données
 
-Le schéma (15 tables) est porté par les migrations commitées de `migrations/` :
+Le schéma (16 tables) est porté par les migrations commitées de `migrations/` :
 
 ```bash
 php bin/console doctrine:migrations:migrate
@@ -115,7 +142,7 @@ php bin/console make:migration
 php bin/console doctrine:migrations:migrate
 ```
 
-> Le modèle de données de référence (15 tables) est documenté dans le [diagramme dbdiagram.io](https://dbdiagram.io/d/SAE-501-6aa947c1fe722b4a39f78d6b) (cf. dossier `BDD/` du projet de groupe).
+> Le modèle de données de référence est documenté dans le [diagramme dbdiagram.io](https://dbdiagram.io/d/SAE-501-6aa947c1fe722b4a39f78d6b) (cf. dossier `BDD/` du projet de groupe).
 
 ### 5. Lancer l'application
 
@@ -137,7 +164,7 @@ php -S 127.0.0.1:8000 -t public/
 
 Sous XAMPP, il suffit de pointer un virtual host / la racine du site vers le dossier `public/` de l'application (le reste du projet doit rester hors de la racine web pour des raisons de sécurité).
 
-L'application est accessible sur <http://127.0.0.1:8000/home> (ou <https://127.0.0.1:8000> avec le CLI).
+L'application est accessible sur <http://127.0.0.1:8000/home/dashboard> (ou <https://127.0.0.1:8000/home/dashboard> avec le CLI).
 
 ## Commandes utiles
 
@@ -173,7 +200,7 @@ GRANT ALL PRIVILEGES ON app.* TO 'app'@'127.0.0.1';
 GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'127.0.0.1';
 ```
 
-Le schéma (15 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
+Le schéma (16 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
 
 > En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (job CI « deploy » → `deploy.sh`) exécute `doctrine:migrations:migrate` à chaque déploiement. L'application est accessible sur <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/>.
 
@@ -301,7 +328,7 @@ curl -b cookies.txt -X DELETE http://localhost/api/taches/1
 
 - `responsableId` doit être un utilisateur existant membre du projet, et `sprintId` / `colonneId` appartenir au projet, sinon 422 ; sans `colonneId`, la première colonne du projet est utilisée (défaut du board web).
 - La suppression d'un sprint conserve ses tâches (orphelines, comptées dans la réponse) ; celle d'un projet supprime ses tâches (comptées dans `supprimees`), mêmes cascades que le web.
-- Les tests fonctionnels de l'API : `tests/Functional/ApiProjetTest.php`, `ApiSprintTest.php`, `ApiTacheTest.php`.
+- Les tests fonctionnels de l'API : `tests/Functional/Api/ApiProjetTest.php`, `ApiSprintTest.php`, `ApiTacheTest.php`.
 
 ## Tests
 

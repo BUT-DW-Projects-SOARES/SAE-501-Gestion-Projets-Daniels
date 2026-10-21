@@ -1,0 +1,425 @@
+/* Coquille : variables de couleurs */
+:root {
+    /* Bandeaux de marque : fixes, suivent la couleur principale */
+    --bandeau-fond: var(--couleur-principale, #3246a0);
+    --bandeau-fond-sombre: color-mix(
+        in srgb,
+        var(--couleur-principale, #3246a0) 85%,
+        black
+    );
+    --bandeau-texte: #f5f5f5;
+    --bandeau-texte-inverse: #1b222e;
+
+    /* Page (bascule avec le thème) */
+    --page-fond: #f8f9fa;
+    --page-texte: #1b222e;
+
+    /* Surfaces (basculent avec le thème) */
+    --surface-plateau: #ffffff;
+    --surface-elevee: #ffffff;
+    --surface-texte: #1b222e;
+    --surface-texte-attenue: #4a4a4a;
+    --surface-inverse-fond: #1b222e;
+    --surface-inverse-texte: #f5f5f5;
+    --surface-bordure: #1b222e;
+    --bordure-grille: #dcdcdc;
+
+    /* Panneaux profonds (fixes) */
+    --panneau-profond: #100f0f;
+    --panneau-texte: #f5f5f5;
+
+    /* Sémantique kanban (fixe) */
+    --colonne-todo: #236579;
+    --colonne-doing: #89600e;
+    --colonne-done: #0a6505;
+
+    /* Priorités (fixes) */
+    --tag-basse-texte: #0d5a0d;
+    --tag-basse-clair: #75f275;
+    --tag-basse-fonce: #63d263;
+    --tag-moyenne-texte: #7c520e;
+    --tag-moyenne-clair: #eeb862;
+    --tag-moyenne-fonce: #be924f;
+    --tag-urgente-texte: #742020;
+    --tag-urgente-clair: #ef6f71;
+    --tag-urgente-fonce: #ed5e61;
+}
+
+/* Thème sombre : surcharge des variables "page" et "surface"; bandeaux
+   de marque, panneaux profonds et sémantique kanban sont fixes. */
+[data-bs-theme="dark"] {
+    --page-fond: #1b222e;
+    --page-texte: #f5f5f5;
+    --surface-plateau: #100f0f;
+    --surface-elevee: #1b222e;
+    --surface-texte: #f5f5f5;
+    --surface-texte-attenue: #9aa3b2;
+    --surface-inverse-fond: #f5f5f5;
+    --surface-inverse-texte: #1b222e;
+    --surface-bordure: rgba(245, 245, 245, 0.35);
+    --bordure-grille: #3c4658;
+}
+
+/* Général */
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--page-fond);
+    color: var(--page-texte);
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Header */
+header {
+    flex-shrink: 0;
+    background: var(--bandeau-fond);
+    padding: 12px 20px;
+    color: var(--bandeau-texte);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+
+    div {
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        gap: 14px;
+    }
+
+    @media (max-width: 700px) {
+        padding: 10px 20px;
+
+        .user-links {
+            display: none;
+        }
+
+        .user-dropdown {
+            display: block;
+        }
+
+        .topbar-logo {
+            display: none;
+        }
+    }
+}
+
+.topbar-logo {
+    height: 34px;
+    width: auto;
+    margin-left: auto;
+}
+
+.menu-icon {
+    font-size: 1.7rem;
+    background: transparent;
+    border: none;
+    color: var(--bandeau-texte);
+    padding: 0;
+}
+
+.site-title,
+.user-name {
+    letter-spacing: 0.2px;
+}
+
+.log-btn {
+    display: inline-block;
+    border: none;
+    border-radius: 12px;
+    background: var(--bandeau-texte);
+    color: var(--bandeau-texte-inverse);
+    padding: 7px 14px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.user-dropdown {
+    display: none;
+}
+
+.user-menu-toggle {
+    border: none;
+    background: transparent;
+    color: var(--bandeau-texte);
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.user-dropdown .dropdown-menu {
+    display: none;
+    min-width: 190px;
+    align-items: initial;
+    gap: 0;
+    font-weight: normal;
+}
+
+.user-dropdown .dropdown-menu.show {
+    display: block;
+}
+
+/* Section principale et contenu page */
+/* Le panneau occupe exactement l'espace entre le header et le footer (80vh en dur
+   laissait une bande vide sous lui, et la page déborde sur les petits écrans), le contenu défile dedans. */
+.main-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.content-panel {
+    /* Le padding latéral est conservé ici pour que les titres h1 et textes
+       ne soient jamais coupés. Les zones scroll horizontal (kanban-board,
+       roadmap-page, dashboard-*) compensent avec margin-inline: -40px pour
+       "sortir" du padding et intègrent leur propre padding-inline dans leur
+       zone scrollable, évitant ainsi le clip du bord droit. */
+    padding: 30px 40px 50px;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bandeau-fond) transparent;
+
+    /* Titre de page unifié (pattern roadmap : gros titre gras + sous-titre léger .{page}-subtitle), appliqué à toutes les
+       pages, y compris admin / kanban / sprints (demande user, 2026-10-19); les règles de page plus bas (site, connexion) restent prioritaires. */
+    h1 {
+        margin: 0 0 4px;
+        font-size: 2.4rem;
+        font-weight: 800;
+    }
+
+    /* Sous-titre de page partagé (mêmes valeurs que .roadmap-subtitle
+       et consorts), pour les pages sans classe de sous-titre propre. */
+    .page-subtitle {
+        margin: 0 0 26px;
+        font-size: 1rem;
+    }
+
+    @media (max-width: 420px) {
+        padding: 10px 20px;
+    }
+}
+
+/* Menu latéral/Aside */
+
+.sidebar {
+    flex: 0 0 250px;
+    background: var(--surface-plateau);
+    transition: margin-left 0.35s ease;
+
+    @media (max-width: 420px) {
+        flex: 0 0 100%;
+    }
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+    /* Le bloc glisse hors champ à largeur constante (260px) :
+       le menu ne se compresse jamais, le contenu principal */
+    margin-left: -260px;
+
+    @media (max-width: 420px) {
+        margin-left: -100%;
+    }
+}
+
+.main-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    gap: 12px;
+    padding: 10px 20px;
+    color: var(--surface-texte);
+    font-size: 1.02rem;
+    font-weight: 500;
+
+    &:hover {
+        background: color-mix(
+            in srgb,
+            var(--surface-inverse-fond) 12%,
+            transparent
+        );
+    }
+
+    &.active {
+        background: var(--surface-inverse-fond);
+        color: var(--surface-inverse-texte);
+        font-weight: 600;
+    }
+}
+
+/* "Retour à l'accueil" du menu admin : même espacement que celui entre le menu applicatif et le sélecteur de projet
+   (20px au total, gap flex de 6px du menu + 14px ici, demande user, 2026-10-19). */
+.menu-item.retour-accueil {
+    margin-top: 14px;
+}
+
+/* Cartes du site : design kanban (fond profond, titre en accent du site,
+   contenu collé a la carte), variables du theme au lieu de Bootstrap. */
+.card {
+    background: var(--panneau-profond);
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    /* Fond fixe sombre : texte secondaire/muet force en clair, lisible
+       aussi en theme clair (text-muted, form-text, ...). */
+    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+}
+
+.card > .card-header {
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
+    border: none;
+    padding: 12px 20px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    /* Bas arondi comme les tetes de colonnes kanban. */
+    border-radius: 0 0 10px 10px;
+}
+
+/* Le contenu est sur le fond de la carte (profond, fixe) : le cadre et le
+   rayon restent visibles, comme sur les colonnes kanban. */
+.card > .card-body {
+    color: var(--panneau-texte);
+    padding: 14px 20px;
+}
+
+/* Table dans une carte : le fond profond est fixe, les couleurs du
+   tableau le sont aussi, pas de fond de rangee, juste les lignes. */
+.card .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--panneau-texte);
+    --bs-table-striped-color: var(--panneau-texte);
+    --bs-table-hover-color: var(--panneau-texte);
+    --bs-table-striped-bg: transparent;
+    --bs-table-hover-bg: transparent;
+    --bs-table-border-color: var(--bordure-grille);
+}
+
+/* Selecteur de projet */
+
+.project-selector {
+    position: relative;
+    /* Même rythme que le menu: le lien " Gérer mes projets " suit à 6px. */
+    margin-bottom: 6px;
+}
+
+/* Le sélecteur se fond dans le menu: pleine largeur, même padding,
+   typographie et hover que les liens .menu-item au-dessus. */
+.project-switcher {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+    color: var(--surface-texte);
+    font-size: 1.02rem;
+    font-weight: 500;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+
+    &:hover {
+        background: color-mix(
+            in srgb,
+            var(--surface-inverse-fond) 12%,
+            transparent
+        );
+    }
+}
+
+/* Dropdown du sélecteur, positionné par Bootstrap (Popper) comme le menu utilisateur du topbar :
+   surface de l'app (suit le thème), largeur bornée au sélecteur, hauteur plafonnée (la coquille coupe le débord de la sidebar). */
+.project-dropdown {
+    margin-top: 8px;
+    width: 100%;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--surface-elevee);
+    border: 1px solid var(--surface-bordure);
+    color: var(--surface-texte);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.project-dropdown .dropdown-item {
+    color: var(--surface-texte);
+    background: transparent;
+}
+
+.project-dropdown .dropdown-item:hover,
+.project-dropdown .dropdown-item:focus-visible {
+    background: var(--surface-inverse-fond);
+    color: var(--surface-inverse-texte);
+}
+
+.project-dropdown .dropdown-item.disabled {
+    color: var(--surface-texte-attenue);
+    cursor: default;
+}
+
+/* Le bouton a déjà sa propre icône chevron : on masque le caret
+   généré par .dropdown-toggle pour éviter le double chevron. */
+.project-switcher.dropdown-toggle::after {
+    display: none;
+}
+
+.project-switcher .bi-chevron-down {
+    transition: transform 0.2s ease;
+}
+
+.project-switcher[aria-expanded="true"] .bi-chevron-down {
+    transform: rotate(180deg);
+}
+
+/* Footer */
+footer {
+    flex-shrink: 0;
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 100px;
+    font-size: 0.9rem;
+
+    div {
+        display: flex;
+        gap: 28px;
+        align-items: center;
+    }
+
+    a {
+        color: var(--bandeau-texte);
+    }
+
+    @media (max-width: 700px) {
+        flex-direction: column;
+        font-size: 0.85rem;
+        gap: 4px;
+        padding: 12px;
+    }
+}
+
