@@ -249,6 +249,9 @@ final class KanbanController extends BoardController
         string $route,
         array $paramsRoute,
     ): Response {
+        // Recherche (loupe): ensemble vide hors paramètre "recherche".
+        $recherche = $this->varsRecherche($request, $projet);
+
         if (null === $projet) {
             // État vide : aucun projet actif, pas de projet-id dans l'URL.
             return $this->render('home/kanban.html.twig', [
@@ -262,13 +265,14 @@ final class KanbanController extends BoardController
                 'peutSupprimer' => [],
                 'forms' => [],
                 'icones' => $this->iconesBootstrap(),
+                'recherche' => $recherche,
             ]);
         }
 
         $board = $kanbanBoardService->charger($projet, $user);
         $soumission = $kanbanBoardService->soumission($request, $board, $user);
 
-        return $this->reponseSoumission($soumission, 'home/kanban.html.twig', $this->varsKanban($board), $route, $paramsRoute);
+        return $this->reponseSoumission($soumission, 'home/kanban.html.twig', $this->varsKanban($board) + ['recherche' => $recherche], $route, $paramsRoute);
     }
 
     /**

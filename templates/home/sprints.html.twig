@@ -15,6 +15,9 @@
             <a href="{{ path('app_gestion_projets') }}" class="btn btn-icone btn-primary" title="Créer un projet" aria-label="Créer un projet"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer un projet</span></a>
         </div>
     {% else %}
+        {# Recherche de tâches (loupe + modale, lecture seule). #}
+        {% include 'home/partials/_taches_recherche.html.twig' %}
+
         {# Progression du projet : tâches par type de colonne (fin, encours, le reste), style compteurs du dashboard. #}
         <div class="dashboard-counters sprint-counters">
             <div class="card dashboard-counter sprint-counter sprint-counter--total">
@@ -80,7 +83,7 @@
                     </header>
                     <div class="col-cards" data-sprint-id="{{ idSprint }}">
                         {% for tache in tachesParSprint[idSprint]|default([]) %}
-                            <article class="col-card" id="tache-sprint-{{ tache.id }}" data-tache-id="{{ tache.id }}">
+                            <article class="col-card{{ tache.id in recherche.ids ? ' taches-recherche-match' : '' }}" id="tache-sprint-{{ tache.id }}" data-tache-id="{{ tache.id }}">
                                 <h3>{{ tache.titre }}</h3>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
@@ -127,7 +130,7 @@
                 </header>
                 <div class="col-cards" data-sprint-id="sans-sprint">
                     {% for tache in tachesSansSprint %}
-                        <article class="col-card" id="tache-sprint-{{ tache.id }}" data-tache-id="{{ tache.id }}">
+                        <article class="col-card{{ tache.id in recherche.ids ? ' taches-recherche-match' : '' }}" id="tache-sprint-{{ tache.id }}" data-tache-id="{{ tache.id }}">
                             <h3>{{ tache.titre }}</h3>
                             <div>
                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>

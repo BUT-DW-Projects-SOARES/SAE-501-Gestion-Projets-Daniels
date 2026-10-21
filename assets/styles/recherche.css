@@ -1,0 +1,33 @@
+/* Recherche de tâches (loupe kanban et sprints + modale) */
+.taches-recherche {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 16px;
+}
+
+.taches-recherche-form {
+    margin-bottom: 18px;
+
+    .form-label {
+        margin-bottom: 2px;
+        font-size: 0.85rem;
+    }
+}
+
+.taches-recherche-vide {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--surface-texte-attenue);
+
+    p {
+        margin-bottom: 16px;
+        font-size: 1rem;
+    }
+}
+
+/* Surbrillance des cartes du board correspondant aux critères de la
+   recherche active: purement visuelle, lisible sur les deux thèmes. */
+.taches-recherche-match {
+    background: color-mix(in srgb, var(--bandeau-fond) 12%, var(--surface-elevee));
+    box-shadow: 0 0 0 2px var(--bandeau-fond), 0 1px 3px rgba(0, 0, 0, 0.45);
+}

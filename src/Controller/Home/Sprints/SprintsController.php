@@ -235,6 +235,9 @@ final class SprintsController extends BoardController
         string $route,
         array $paramsRoute,
     ): Response {
+        // Recherche (loupe): ensemble vide hors paramètre "recherche".
+        $recherche = $this->varsRecherche($request, $projet);
+
         if (null === $projet) {
             // État vide : aucun projet actif, pas de projet-id dans l'URL.
             return $this->render('home/sprints.html.twig', [
@@ -249,12 +252,13 @@ final class SprintsController extends BoardController
                 'peutModifier' => [],
                 'peutSupprimer' => [],
                 'forms' => [],
+                'recherche' => $recherche,
             ]);
         }
 
         $board = $sprintsBoardService->charger($projet, $user);
         $soumission = $sprintsBoardService->soumission($request, $board, $user);
 
-        return $this->reponseSoumission($soumission, 'home/sprints.html.twig', $board->vars(), $route, $paramsRoute);
+        return $this->reponseSoumission($soumission, 'home/sprints.html.twig', $board->vars() + ['recherche' => $recherche], $route, $paramsRoute);
     }
 }

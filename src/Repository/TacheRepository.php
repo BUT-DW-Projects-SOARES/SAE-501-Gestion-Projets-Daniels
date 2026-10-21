@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Colonne;
 use App\Entity\Tache;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -14,6 +15,89 @@ class TacheRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Tache::class);
+    }
+
+    /**
+     * Tâches d'un projet filtrées (recherche kanban et sprints): les critères
+     * sont cumulés en ET, une valeur absente ou vide n'applique rien, les
+     * jokers de LIKE sont cherchés littéralement, les tâches sans échéance
+     * arrivent en fin de liste (puis par titre).
+     *
+     * @param array<string, mixed> $filtres Clés q, responsable, priorite,
+     *     statut, colonne, sprint, echeanceDu, echeanceAu, enRetard; la
+     *     valeur "sans" cherche responsable/sprint NULL.
+     *
+     * @return list<Tache>
+     */
+    public function findFiltreesProjet(int $projetId, array $filtres): array
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->join('t.colonne', 'c')
+            ->leftJoin('t.sprint', 'sp')
+            ->leftJoin('t.responsable', 'r')
+            ->andWhere('c.projet = :projetId')
+            ->setParameter('projetId', $projetId);
+
+        if (isset($filtres['q']) && '' !== ($mots = trim((string) $filtres['q']))) {
+            // Jokers échappés: "%" ou "_" soumis ne doivent pas ouvrir de joker.
+            $motif = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $mots).'%';
+            $qb->andWhere('(t.titre LIKE :q OR t.description LIKE :q)')
+                ->setParameter('q', $motif);
+        }
+
+        if (isset($filtres['responsable'])) {
+            if ('sans' === (string) $filtres['responsable']) {
+                $qb->andWhere('r.id IS NULL');
+            } elseif (is_numeric($filtres['responsable'])) {
+                $qb->andWhere('r.id = :responsable')->setParameter('responsable', (int) $filtres['responsable']);
+            }
+        }
+
+        if (isset($filtres['priorite']) && '' !== (string) $filtres['priorite']) {
+            $qb->andWhere('t.priorite = :priorite')->setParameter('priorite', (string) $filtres['priorite']);
+        }
+
+        if (isset($filtres['statut']) && '' !== (string) $filtres['statut']) {
+            $qb->andWhere('c.type = :statut')->setParameter('statut', (string) $filtres['statut']);
+        }
+
+        if (isset($filtres['colonne']) && is_numeric($filtres['colonne'])) {
+            $qb->andWhere('c.id = :colonne')->setParameter('colonne', (int) $filtres['colonne']);
+        }
+
+        if (isset($filtres['sprint'])) {
+            if ('sans' === (string) $filtres['sprint']) {
+                $qb->andWhere('sp.id IS NULL');
+            } elseif (is_numeric($filtres['sprint'])) {
+                $qb->andWhere('sp.id = :sprint')->setParameter('sprint', (int) $filtres['sprint']);
+            }
+        }
+
+        if (isset($filtres['echeanceDu']) && $filtres['echeanceDu'] instanceof \DateTimeImmutable) {
+            $qb->andWhere('t.dateEcheance >= :echeanceDu')->setParameter('echeanceDu', $filtres['echeanceDu']);
+        }
+
+        if (isset($filtres['echeanceAu']) && $filtres['echeanceAu'] instanceof \DateTimeImmutable) {
+            $qb->andWhere('t.dateEcheance <= :echeanceAu')->setParameter('echeanceAu', $filtres['echeanceAu']);
+        }
+
+        if (!empty($filtres['enRetard'])) {
+            // Même sémantique que countEnRetardProjet: échéance dépassée et
+            // colonne hors type fin.
+            $qb->andWhere('t.dateEcheance IS NOT NULL')
+                ->andWhere('t.dateEcheance < CURRENT_TIMESTAMP()')
+                ->andWhere('c.type <> :typeFin')
+                ->setParameter('typeFin', Colonne::TYPE_FIN);
+        }
+
+        // MySQL classe les NULL en tête en ASC: le CASE pousse les tâches
+        // sans échéance en fin de liste.
+        return $qb
+            ->orderBy('CASE WHEN t.dateEcheance IS NULL THEN 1 ELSE 0 END', \SortDirection::Ascending)
+            ->addOrderBy('t.dateEcheance', \SortDirection::Ascending)
+            ->addOrderBy('t.titre', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
     }
 
     /**

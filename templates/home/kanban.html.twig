@@ -19,6 +19,9 @@
             <p class="page-subtitle">Aucune colonne sur ce projet.</p>
         {% endif %}
 
+        {# Recherche de tâches (loupe + modale, lecture seule). #}
+        {% include 'home/partials/_taches_recherche.html.twig' %}
+
         {# Cible du POST déplacement (drag-and-drop) et jeton CSRF submit :
            l'endpoint est dérivé de l'URL du board (tache-{id}/deplacer). #}
         <div class="kanban-board" data-scroll-drag data-url-base="{{ path('app_kanban_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
@@ -43,7 +46,7 @@
                     </header>
                     <div class="col-cards" data-colonne-id="{{ idColonne }}">
                         {% for tache in tachesParColonne[idColonne]|default([]) %}
-                            <article class="col-card" id="tache-ligne-{{ tache.id }}" data-tache-id="{{ tache.id }}">
+                            <article class="col-card{{ tache.id in recherche.ids ? ' taches-recherche-match' : '' }}" id="tache-ligne-{{ tache.id }}" data-tache-id="{{ tache.id }}">
                                 <h3>{{ tache.titre }}</h3>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
