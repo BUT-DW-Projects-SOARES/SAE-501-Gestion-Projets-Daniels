@@ -70,6 +70,7 @@
        des jours partage la même colonne 2 pour rester aligné. */
     --label-w: 230px;
     min-width: 760px;
+    position: relative;
     display: grid;
     grid-template-columns: var(--label-w) 1fr;
     column-gap: 14px;
@@ -257,8 +258,8 @@
 
 .roadmap-today {
     grid-column: 2;
-    grid-row: 2 / -1;
-    position: relative;
+    position: absolute;
+    inset: 0;
     z-index: 2;
     pointer-events: none;
 
