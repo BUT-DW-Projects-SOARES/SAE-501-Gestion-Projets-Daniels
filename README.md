@@ -97,6 +97,8 @@ git clone https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1/applica
 cd application-de-gestion-de-projets-collaboratifs-daniels
 ```
 
+Cycle de travail du groupe : le dépôt se maintient sur `main`. Avant chaque changement, `git pull` pour mettre le dépôt à jour ; après chaque changement, commit puis push direct sur `main`. Le job CI `test` est la porte de validation, le job `deploy` déploie sur `main`.
+
 ### 2. Installer les dépendances PHP
 
 ```bash
@@ -179,6 +181,7 @@ L'application est accessible sur <http://127.0.0.1:8000/home/dashboard> (ou <htt
 | `php bin/console cache:clear` | Purger le cache |
 | `php bin/console messenger:consume` | Lancer le worker de messages |
 | `php bin/console app:seed-users` | Créer / mettre à jour les comptes de démo |
+| `php bin/console app:seed-demo` | Créer le projet de démonstration (colonnes, sprints, tâches), `--reset` pour le recréer |
 | `php bin/phpunit` | Lancer les tests |
 
 ## Bases de données
@@ -216,6 +219,8 @@ Trois comptes pour tester l'application et la présentation (parcours n°1 du CD
 | `admin@sae501.fr` | `ROLE_ADMIN` (seul rôle autorisé sur `/admin`) |
 
 Ils sont créés par la migration `migrations/Version20260923120000.php`, qui les insère uniquement si l'adresse e-mail est absente : tout environnement où le schéma est appliqué (base de développement, CI, serveur de production) dispose donc de ces comptes sans commande supplémentaire. La commande `php bin/console app:seed-users` (idempotente) recrée ou met à jour ces mêmes comptes sur une base existante (mot de passe + rôles) — pratique en développement.
+
+Le projet de démonstration (kanban, sprints, tâches sur le parcours « Refonte du site e-commerce LUMEN ») est créé par `php bin/console app:seed-demo` sur ces mêmes comptes : ses dates sont calculées relativement au jour d'exécution (sprint en cours, sprint planifié, échéances passées, burndown sur 3 semaines). Quand les dates sont devenues obsolètes (par ex. avant une démonstration), relancer la commande avec `--reset` supprime et recrée le projet.
 
 Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer. L'inscription (`/inscription`) est en place : tout nouveau compte reçoit le rôle `ROLE_MEMBRE` (les rôles « chef de projet » et « admin » s'acquièrent ensuite dans l'application).
 
