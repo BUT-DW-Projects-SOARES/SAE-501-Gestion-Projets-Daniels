@@ -9,6 +9,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -159,6 +160,43 @@ final class ValidationCompteTest extends WebTestCase
 
         $this->deplacerDernierRenvoi($user, '-310 seconds');
         $this->assertNotSame($token, $this->resendEtToken());
+    }
+
+    /**
+     * Renvoi dans une session qui a deja utilise le double-submit (connexion
+     * avec le JS du navigateur): la soumission du formulaire sans
+     * double-submit (origine seule) ne doit pas etre refusee par le verrou de
+     * strategie de session, l'e-mail est renvoye.
+     */
+    public function testPostResendAfterDoubleSubmitLoginIsAccepted(): void
+    {
+        ['email' => $email] = $this->register('Lock', 'Resend');
+
+        // Le compte reste non validé, on se deconnecte pour une reconnexion
+        // propre en double-submit.
+        $crawler = $this->client->request('GET', '/attente-validation');
+        $this->client->submit($crawler->selectButton('Se déconnecter')->form());
+        $this->assertResponseRedirects();
+
+        // Connexion en double-submit (comme le JS du navigateur): le verrou de
+        // session est pose.
+        $tok = bin2hex(random_bytes(12));
+        $this->client->getCookieJar()->set(new Cookie('csrf-token_'.$tok, 'csrf-token'));
+        $this->client->request('POST', '/connexion', [
+            'email' => $email,
+            'password' => self::PASSWORD,
+            '_csrf_token' => $tok,
+        ]);
+        $this->assertResponseRedirects();
+
+        // Formulaire de renvoi soumis sans double-submit (origine seule): le
+        // verrou de session ne doit pas bloquer, l'e-mail est renvoyé.
+        $crawler = $this->client->request('GET', '/attente-validation');
+        $this->assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton("Renvoyer l'e-mail de validation")->form());
+        $this->assertResponseRedirects('/attente-validation');
+
+        self::assertEmailCount(1);
     }
 
     // WAITING (confinement)

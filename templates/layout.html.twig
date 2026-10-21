@@ -63,7 +63,7 @@
 					<div class="user-links">
 						<span class="user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
 						<form action="{{ path('app_security_logout') }}" method="post">
-							<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+							<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
 							<button type="submit" class="log-btn btn-icone" title="Se déconnecter" aria-label="Se déconnecter"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="btn-label">Se déconnecter</span></button>
 						</form>
 					</div>
@@ -74,7 +74,7 @@
 						<div class="dropdown-menu dropdown-menu-end">
 							<span class="dropdown-item-text user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
 							<form action="{{ path('app_security_logout') }}" method="post">
-								<input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+								<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
 								<button type="submit" class="dropdown-item log-btn btn-icone" title="Se déconnecter" aria-label="Se déconnecter"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="btn-label">Se déconnecter</span></button>
 							</form>
 						</div>
