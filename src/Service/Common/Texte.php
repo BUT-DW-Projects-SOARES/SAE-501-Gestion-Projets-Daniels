@@ -1,12 +1,16 @@
 <?php
 
-namespace App\Service\Board;
+namespace App\Service\Common;
 
 /**
- * Helpers texte partagés par les services de board.
+ * Helpers texte partagés des services (statiques, non instanciables).
  */
 final class Texte
 {
+    private function __construct()
+    {
+    }
+
     /**
      * Vide (ou espaces) vers null: les colonnes texte de la BDD sont NULL,
      * jamais de chaîne vide.

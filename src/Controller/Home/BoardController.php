@@ -5,6 +5,7 @@ namespace App\Controller\Home;
 use App\Entity\Projet;
 use App\Entity\Utilisateur;
 use App\Repository\ProjetRepository;
+use App\Service\Board\BoardSoumission;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -12,9 +13,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Base commune des contrôleurs de board (kanban, sprints) : helpers partagés
- * du déplacement DnD, de la détection du jeton invalide et du re-rendu
- * d'erreur (422/403).
+ * Base commune des contrôleurs de board (kanban, sprints, roadmap) :
+ * helpers partagés du déplacement DnD, de la détection du jeton invalide,
+ * du re-rendu d'erreur (422/403) et de la réponse de soumission.
  */
 abstract class BoardController extends AbstractController
 {
@@ -93,6 +94,35 @@ abstract class BoardController extends AbstractController
         $reponse->setStatusCode($statut);
 
         return $reponse;
+    }
+
+    /**
+     * Réponse d'une soumission de board (le service renvoie le résultat,
+     * le contrôleur porte la réponse) : flashes, toast si jeton falsifié,
+     * PRG (succès/ancien), re-rendu 403 (refus), re-rendu 422 (erreurs),
+     * rendu final.
+     *
+     * @param array<string, mixed> $vars
+     * @param array<string, mixed> $paramsRoute
+     */
+    protected function reponseSoumission(BoardSoumission $soumission, string $template, array $vars, string $route, array $paramsRoute): Response
+    {
+        foreach ($soumission->flashes as [$type, $message]) {
+            $this->addFlash($type, $message);
+        }
+
+        // Re-rendu des erreurs: le toast "Requête invalide." n'apparaît que
+        // si l'échec vient du jeton falsifié.
+        if ($soumission->jetonControle) {
+            $this->flashJetonInvalide($soumission->formErreur);
+        }
+
+        return match ($soumission->type) {
+            BoardSoumission::ANCIEN, BoardSoumission::SUCCES => $this->redirectToRoute($route, $paramsRoute),
+            BoardSoumission::REFUS => $this->reRenduTemplate($template, $vars, Response::HTTP_FORBIDDEN, null),
+            BoardSoumission::ERREURS => $this->reRenduTemplate($template, $vars, Response::HTTP_UNPROCESSABLE_ENTITY, $soumission->modaleOuverte),
+            BoardSoumission::AUCUNE => $this->render($template, $vars),
+        };
     }
 
     /**

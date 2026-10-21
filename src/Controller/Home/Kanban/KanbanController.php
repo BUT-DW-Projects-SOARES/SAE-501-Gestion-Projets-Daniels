@@ -10,7 +10,6 @@ use App\Entity\Utilisateur;
 use App\Repository\ColonneRepository;
 use App\Repository\ProjetRepository;
 use App\Repository\TacheRepository;
-use App\Service\Board\BoardSoumission;
 use App\Service\Board\KanbanBoard;
 use App\Service\Board\KanbanBoardService;
 use App\Service\Projet\ProjetService;
@@ -269,22 +268,7 @@ final class KanbanController extends BoardController
         $board = $kanbanBoardService->charger($projet, $user);
         $soumission = $kanbanBoardService->soumission($request, $board, $user);
 
-        foreach ($soumission->flashes as [$type, $message]) {
-            $this->addFlash($type, $message);
-        }
-
-        // Re-rendu des erreurs: le toast "Requête invalide." n'apparaît que
-        // si l'échec vient du jeton falsifié.
-        if ($soumission->verifieJeton) {
-            $this->flashJetonInvalide($soumission->formErreur);
-        }
-
-        return match ($soumission->type) {
-            BoardSoumission::ANCIEN, BoardSoumission::SUCCES => $this->redirectToRoute($route, $paramsRoute),
-            BoardSoumission::REFUS => $this->reRenduTemplate('home/kanban.html.twig', $this->varsKanban($board), Response::HTTP_FORBIDDEN, null),
-            BoardSoumission::ERREURS => $this->reRenduTemplate('home/kanban.html.twig', $this->varsKanban($board), Response::HTTP_UNPROCESSABLE_ENTITY, $soumission->modaleOuverte),
-            default => $this->render('home/kanban.html.twig', $this->varsKanban($board)),
-        };
+        return $this->reponseSoumission($soumission, 'home/kanban.html.twig', $this->varsKanban($board), $route, $paramsRoute);
     }
 
     /**

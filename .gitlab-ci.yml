@@ -28,6 +28,7 @@ test:
     - apt-get update -qq && apt-get install -y -qq git unzip libfreetype-dev libpng-dev libjpeg62-turbo-dev
     - docker-php-ext-configure gd --with-freetype --with-jpeg
     - docker-php-ext-install pdo_mysql gd
+    - php -r "exit((int) !function_exists('imagettftext'));"
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-progress
   script:

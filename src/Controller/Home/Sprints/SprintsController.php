@@ -9,7 +9,7 @@ use App\Entity\Tache;
 use App\Entity\Utilisateur;
 use App\Repository\ProjetRepository;
 use App\Repository\SprintRepository;
-use App\Service\Board\BoardSoumission;
+use App\Service\Board\SprintsBoard;
 use App\Service\Board\SprintsBoardService;
 use App\Service\Projet\ProjetService;
 use App\Service\Sprint\SprintService;
@@ -243,7 +243,7 @@ final class SprintsController extends BoardController
                 'tachesParSprint' => [],
                 'tachesSansSprint' => [],
                 'taches' => [],
-                'compteurs' => ['total' => 0, 'aFaire' => 0, 'enCours' => 0, 'fait' => 0, 'enRetard' => 0],
+                'compteurs' => SprintsBoard::compteursVides(),
                 'membres' => [],
                 'peutGerer' => false,
                 'peutModifier' => [],
@@ -255,21 +255,6 @@ final class SprintsController extends BoardController
         $board = $sprintsBoardService->charger($projet, $user);
         $soumission = $sprintsBoardService->soumission($request, $board, $user);
 
-        foreach ($soumission->flashes as [$type, $message]) {
-            $this->addFlash($type, $message);
-        }
-
-        // Re-rendu des erreurs: le toast "Requête invalide." n'apparaît que
-        // si l'échec vient du jeton falsifié.
-        if ($soumission->verifieJeton) {
-            $this->flashJetonInvalide($soumission->formErreur);
-        }
-
-        return match ($soumission->type) {
-            BoardSoumission::ANCIEN, BoardSoumission::SUCCES => $this->redirectToRoute($route, $paramsRoute),
-            BoardSoumission::REFUS => $this->reRenduTemplate('home/sprints.html.twig', $board->vars(), Response::HTTP_FORBIDDEN, null),
-            BoardSoumission::ERREURS => $this->reRenduTemplate('home/sprints.html.twig', $board->vars(), Response::HTTP_UNPROCESSABLE_ENTITY, $soumission->modaleOuverte),
-            default => $this->render('home/sprints.html.twig', $board->vars()),
-        };
+        return $this->reponseSoumission($soumission, 'home/sprints.html.twig', $board->vars(), $route, $paramsRoute);
     }
 }
