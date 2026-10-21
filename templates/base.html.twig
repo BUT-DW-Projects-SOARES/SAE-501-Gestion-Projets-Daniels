@@ -1,9 +1,31 @@
 {% extends 'layout.html.twig' %}
 
 {% block menu %}
-	{# Le menu suit le projet affiche (id de la route, meme derivation que le
-	   selecteur de projet ci-dessous), sinon routes par defaut. #}
-	{% set idProjetCourant = app.request.attributes.get('id') %}
+	{# Le menu et le sélecteur suivent le projet affiché : l'id de la route,
+	   sinon le dernier projet choisi (retenu en session, s'il reste visible
+	   pour le compte), sinon le projet par défaut (id minimal, même cible que
+	   le dashboard par défaut). #}
+	{% set projets = projets_actifs() %}
+	{% set idActif = app.request.attributes.get('id') %}
+	{% if idActif is not null %}
+		{# Page projet : le dernier choix retenu est celui de l'URL. #}
+		{% set _ = app.session.set('app.projet_courant', idActif) %}
+	{% endif %}
+	{% set idRetenu = idActif is not null ? idActif : app.session.get('app.projet_courant') %}
+	{% set projetAffiche = null %}
+	{% set projetDefaut = null %}
+	{% for projet in projets %}
+		{% if projetAffiche is null and projet.id == idRetenu %}
+			{% set projetAffiche = projet %}
+		{% endif %}
+		{% if projetDefaut is null or projet.id < projetDefaut.id %}
+			{% set projetDefaut = projet %}
+		{% endif %}
+	{% endfor %}
+	{% if projetAffiche is null %}
+		{% set projetAffiche = projetDefaut %}
+	{% endif %}
+	{% set idProjetCourant = projetAffiche ? projetAffiche.id : null %}
 	<a class="menu-item {{ current_route in ['app_dashboard', 'app_dashboard_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_dashboard_projet', {id : idProjetCourant}) : path('app_dashboard') }}">
 		<i class="bi bi-grid-1x2-fill"></i>
 		<span>Tableau de bord</span>
@@ -22,22 +44,6 @@
 	</a>
 	{# Sélecteur : projets actifs réels du compte (admin : tous),
 	   aucun projet ne figure ici tant qu'il n'est pas créé. #}
-		{% set projets = projets_actifs() %}
-		{% set idActif = app.request.attributes.get('id') %}
-		{% set projetAffiche = null %}
-		{% set projetDefaut = null %}
-		{% for projet in projets %}
-			{% if idActif is not null and projet.id == idActif %}
-				{% set projetAffiche = projet %}
-			{% endif %}
-			{# Id minimal : même cible que le dashboard par défaut, quel que soit l'ordre du dropdown. #}
-			{% if projetDefaut is null or projet.id < projetDefaut.id %}
-				{% set projetDefaut = projet %}
-			{% endif %}
-		{% endfor %}
-		{% if projetAffiche is null %}
-			{% set projetAffiche = projetDefaut %}
-		{% endif %}
 		<a class="menu-item projet-gestion {{ current_route == 'app_gestion_projets' ? 'active' : '' }}" href="{{ path('app_gestion_projets') }}">
 			<i class="bi bi-folder-plus"></i>
 			<span>Gérer mes projets</span>
