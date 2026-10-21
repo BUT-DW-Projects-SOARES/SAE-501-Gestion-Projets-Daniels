@@ -652,6 +652,139 @@ final class SprintsTest extends WebTestCase
     }
 
     /**
+     * POST périmé: sprint supprimé entre le rendu et la soumission du formulaire de création de
+     * tâche de sa modale, avertissement puis retour, pas d'échec silencieux.
+     */
+    public function testStalePostOnDeletedSprintTaskCreationFormWarnsAndReturns(): void
+    {
+        $projet = $this->createProjet('Projet Sprint StaleTacheCreer '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'En cours', 1);
+        $deux = new \DateTimeImmutable();
+        $sprint = $this->createSprint($projet, 'Sprint StaleTC '.$this->runId, $deux->modify('-2 days'), $deux->modify('+2 days'));
+        $id = $projet->getId();
+        $sprintId = $sprint->getId();
+
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#tache-creer-sprint-'.$sprintId)->form()->getPhpValues();
+
+        // Suppression DQL (le sprint est sans tâche, pas de conflit de FK).
+        $em = $this->entityManager();
+        $em->createQuery('DELETE FROM App\Entity\Sprint s WHERE s.id = :id')->setParameter('id', $sprintId)->execute();
+        $em->clear();
+
+        $this->client->request('POST', '/home/sprints/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/sprints/projet-'.$id);
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Ce sprint n\'existe plus.');
+        $this->assertNull($this->entityManager()->find(Sprint::class, $sprintId));
+    }
+
+    /**
+     * POST périmé: tâche supprimée entre le rendu et la soumission de ses formulaires de
+     * modification et de suppression, avertissement puis retour, pas d'échec silencieux.
+     */
+    public function testStalePostOnDeletedTaskFormsWarnAndReturn(): void
+    {
+        $projet = $this->createProjet('Projet Sprint StaleTacheForm '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'A faire', 1);
+        $tache = $this->createTache($colonne, 'Tache StaleForm '.$this->runId, $this->chef);
+        $this->entityManager()->flush();
+        $id = $projet->getId();
+        $tacheId = $tache->getId();
+
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeursModifier = $crawler->filter('#tache-'.$tacheId.'-modifier')->form()->getPhpValues();
+        $valeursSupprimer = $crawler->filter('#tache-'.$tacheId.'-delete')->form()->getPhpValues();
+
+        // Suppression DQL (la tâche est sans sprint, pas de conflit de FK).
+        $em = $this->entityManager();
+        $em->createQuery('DELETE FROM App\Entity\Tache t WHERE t.id = :id')->setParameter('id', $tacheId)->execute();
+        $em->clear();
+
+        $this->client->request('POST', '/home/sprints/projet-'.$id, $valeursModifier);
+        $this->assertResponseRedirects('/home/sprints/projet-'.$id);
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', "Cette tâche n'existe plus.");
+
+        $this->client->request('POST', '/home/sprints/projet-'.$id, $valeursSupprimer);
+        $this->assertResponseRedirects('/home/sprints/projet-'.$id);
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', "Cette tâche n'existe plus.");
+        $this->assertNull($this->entityManager()->find(Tache::class, $tacheId));
+    }
+
+    /**
+     * Position forgée dans le formulaire de création de tâche (tâche d'une autre colonne, ou tâche
+     * inexistante): 422, rien n'est créé.
+     */
+    public function testTaskCreationWithAForgedPositionIsRefusedWith422(): void
+    {
+        $projet = $this->createProjet('Projet Sprint PosInv '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A faire', 1);
+        $b = $this->createColonne($projet, 'En cours', 2);
+        $tB = $this->createTache($b, 'TB '.$this->runId, $this->chef);
+        $deux = new \DateTimeImmutable();
+        $sprint = $this->createSprint($projet, 'Sprint PosInv '.$this->runId, $deux->modify('-2 days'), $deux->modify('+2 days'));
+        $id = $projet->getId();
+        $sprintId = $sprint->getId();
+
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#tache-creer-sprint-'.$sprintId)->form()->getPhpValues();
+        $valeurs['tache_creer_sprint_'.$sprintId]['titre'] = 'T Forgee '.$this->runId;
+        // Tâche de la colonne B: hors de la colonne cible (la première
+        // colonne est présélectionnée).
+        $valeurs['tache_creer_sprint_'.$sprintId]['position'] = 'avant:'.$tB->getId();
+
+        $this->client->request('POST', '/home/sprints/projet-'.$id, $valeurs);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Position invalide.', (string) $this->client->getResponse()->getContent());
+        $this->assertNull($this->tacheParTitre('T Forgee '.$this->runId));
+
+        // Tâche inexistante: aussi refusé en 422.
+        $valeurs2 = $crawler->filter('#tache-creer-sprint-'.$sprintId)->form()->getPhpValues();
+        $valeurs2['tache_creer_sprint_'.$sprintId]['titre'] = 'T Forgee '.$this->runId;
+        $valeurs2['tache_creer_sprint_'.$sprintId]['position'] = 'avant:999999';
+
+        $this->client->request('POST', '/home/sprints/projet-'.$id, $valeurs2);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertStringContainsString('Position invalide.', (string) $this->client->getResponse()->getContent());
+        // Seule TB subsiste: la tâche forgée n'a pas été créée.
+        $this->assertNull($this->tacheParTitre('T Forgee '.$this->runId));
+    }
+
+    /**
+     * Création d'un sprint sur un board vide (aucun sprint): "debut" résout
+     * à la première position, la création n'est pas refusée.
+     */
+    public function testSprintCreationAtTheBeginningOfAnEmptyBoard(): void
+    {
+        $projet = $this->createProjet('Projet Sprint DebVide '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/sprints/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#sprint-creer')->form()->getPhpValues();
+        $valeurs['sprint_creer']['nom'] = 'Sprint Vide '.$this->runId;
+        $valeurs['sprint_creer']['dateDebut'] = '2026-11-01';
+        $valeurs['sprint_creer']['dateFin'] = '2026-11-30';
+        $valeurs['sprint_creer']['position'] = 'debut';
+
+        $this->client->request('POST', '/home/sprints/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/sprints/projet-'.$id);
+        $this->assertSame(1, $this->sprintCount($id, 'Sprint Vide'));
+    }
+
+    /**
      * Les 5 compteurs sprints sont exclusifs (le total est leur somme) et affichent les mêmes valeurs
      * sur les 3 surfaces: page sprints, dashboard, admin.
      */
