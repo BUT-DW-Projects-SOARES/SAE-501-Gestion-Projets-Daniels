@@ -1,0 +1,149 @@
+{# Recherche de tâches du board (kanban et sprints): loupe + modale, lecture
+   seule. Le formulaire est un GET vers l'URL du board (recherche=1 + critères);
+   le board (colonnes, compteurs, DnD) n'est jamais filtré par la recherche. #}
+
+<div class="taches-recherche">
+    <button type="button" class="btn btn-icone btn-primary taches-recherche-btn" data-bs-toggle="modal" data-bs-target="#modal-taches-recherche" title="Rechercher une tâche" aria-label="Rechercher une tâche">
+        <i class="bi bi-search" aria-hidden="true"></i>
+    </button>
+</div>
+
+<div class="modal fade taches-recherche-modal" id="modal-taches-recherche" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Rechercher une tâche</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <form method="get" action="{{ app.request.pathinfo }}" class="taches-recherche-form" id="taches-recherche-form">
+                    <input type="hidden" name="recherche" value="1">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-6">
+                            <label for="taches-recherche-q" class="form-label">Mot-clé</label>
+                            <input type="search" class="form-control" id="taches-recherche-q" name="q" value="{{ recherche.filtres.q }}" placeholder="Titre ou description" autocomplete="off">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-responsable" class="form-label">Responsable</label>
+                            <select class="form-select" id="taches-recherche-responsable" name="responsable">
+                                <option value="">Tous</option>
+                                {% for membre in recherche.membres %}
+                                    <option value="{{ membre.utilisateur.id }}" {{ recherche.filtres.responsable == membre.utilisateur.id ? 'selected' }}>{{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}</option>
+                                {% endfor %}
+                                <option value="sans" {{ recherche.filtres.responsable == 'sans' ? 'selected' }}>Sans responsable</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-priorite" class="form-label">Priorité</label>
+                            <select class="form-select" id="taches-recherche-priorite" name="priorite">
+                                <option value="">Toutes</option>
+                                {% for libelle, valeur in recherche.priorites %}
+                                    <option value="{{ valeur }}" {{ recherche.filtres.priorite == valeur ? 'selected' }}>{{ libelle }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-statut" class="form-label">Statut</label>
+                            <select class="form-select" id="taches-recherche-statut" name="statut">
+                                <option value="">Tous</option>
+                                {% for valeur, libelle in recherche.statuts %}
+                                    <option value="{{ valeur }}" {{ recherche.filtres.statut == valeur ? 'selected' }}>{{ libelle }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-colonne" class="form-label">Colonne</label>
+                            <select class="form-select" id="taches-recherche-colonne" name="colonne">
+                                <option value="">Toutes</option>
+                                {% for colonne in recherche.colonnes %}
+                                    <option value="{{ colonne.id }}" {{ recherche.filtres.colonne == colonne.id ? 'selected' }}>{{ colonne.nom }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-sprint" class="form-label">Sprint</label>
+                            <select class="form-select" id="taches-recherche-sprint" name="sprint">
+                                <option value="">Tous</option>
+                                {% for sprint in recherche.sprints %}
+                                    <option value="{{ sprint.id }}" {{ recherche.filtres.sprint == sprint.id ? 'selected' }}>{{ sprint.nom }}</option>
+                                {% endfor %}
+                                <option value="sans" {{ recherche.filtres.sprint == 'sans' ? 'selected' }}>Sans sprint</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-echeance-du" class="form-label">Échéance du</label>
+                            <input type="date" class="form-control" id="taches-recherche-echeance-du" name="echeanceDu" value="{{ recherche.filtres.echeanceDu ? recherche.filtres.echeanceDu|date('Y-m-d') : '' }}">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label for="taches-recherche-echeance-au" class="form-label">Échéance au</label>
+                            <input type="date" class="form-control" id="taches-recherche-echeance-au" name="echeanceAu" value="{{ recherche.filtres.echeanceAu ? recherche.filtres.echeanceAu|date('Y-m-d') : '' }}">
+                        </div>
+                        <div class="col-12 d-flex align-items-center">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="taches-recherche-en-retard" name="enRetard" value="1" {{ recherche.filtres.enRetard ? 'checked' }}>
+                                <label class="form-check-label" for="taches-recherche-en-retard">En retard</label>
+                            </div>
+                            <button type="submit" class="btn btn-icone btn-primary taches-recherche-submit ms-auto" title="Appliquer les filtres" aria-label="Appliquer les filtres"><i class="bi bi-search" aria-hidden="true"></i><span class="btn-label">Appliquer les filtres</span></button>
+                        </div>
+                    </div>
+                </form>
+
+                {% if recherche.active %}
+                    {% if recherche.taches|length == 0 %}
+                        {# État vide: aucun résultat, réinitialisation vers l'URL du board. #}
+                        <div class="taches-recherche-vide" role="status">
+                            <p>Aucune tâche ne correspond aux critères.</p>
+                            <a class="btn btn-icone btn-primary taches-recherche-reset" href="{{ app.request.pathinfo }}" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Réinitialiser les filtres</span></a>
+                        </div>
+                    {% else %}
+                        <div class="table-responsive taches-recherche-table">
+                            <table class="table table-striped align-middle">
+                                <caption class="visually-hidden">Résultats de la recherche de tâches</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Titre</th>
+                                        <th scope="col">Priorité</th>
+                                        <th scope="col">Responsable</th>
+                                        <th scope="col">Échéance</th>
+                                        <th scope="col">Colonne</th>
+                                        <th scope="col">Sprint</th>
+                                        <th scope="col">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="taches-recherche-resultats">
+                                    {% for tache in recherche.taches %}
+                                        <tr>
+                                            <td>{{ tache.titre }}</td>
+                                            <td><span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span></td>
+                                            <td>{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Sans responsable' }}</td>
+                                            <td>{{ tache.dateEcheance ? tache.dateEcheance|date('d/m/Y H:i') : 'Sans échéance' }}</td>
+                                            <td>{{ tache.colonne.nom }}</td>
+                                            <td>{{ tache.sprint ? tache.sprint.nom : 'Sans sprint' }}</td>
+                                            <td>{{ recherche.statuts[tache.colonne.type] ?? tache.colonne.type }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <a class="btn btn-icone taches-recherche-fermer" href="{{ app.request.pathinfo }}" title="Fermer" aria-label="Fermer"><i class="bi bi-x-lg" aria-hidden="true"></i><span class="btn-label">Fermer</span></a>
+                <a class="btn btn-icone btn-primary taches-recherche-reinitialiser" href="{{ app.request.pathinfo }}" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Réinitialiser</span></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recherche.active %}
+<script>
+    // ?recherche=1 : la modale s'ouvre toute seule a l'arrivee (data API
+    // Bootstrap, pas de toggle maison).
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-taches-recherche')).show();
+        }
+    });
+</script>
+{% endif %}

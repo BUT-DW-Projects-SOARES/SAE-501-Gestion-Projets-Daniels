@@ -18,5 +18,6 @@ import '../styles/formulaires.css';
 import '../styles/roadmap.css';
 import '../styles/dashboard.css';
 import '../styles/projets.css';
+import '../styles/recherche.css';
 
 console.log('This log comes from assets/js/app.js - welcome to AssetMapper! 🎉');

@@ -226,8 +226,16 @@ trait ProjetTestFixturesTrait
         return $sprint;
     }
 
-    private function createTache(Colonne $colonne, string $titre, Utilisateur $createur, ?Utilisateur $responsable = null, ?int $ordre = null): Tache
-    {
+    private function createTache(
+        Colonne $colonne,
+        string $titre,
+        Utilisateur $createur,
+        ?Utilisateur $responsable = null,
+        ?int $ordre = null,
+        ?string $priorite = null,
+        ?\DateTimeInterface $dateEcheance = null,
+        ?Sprint $sprint = null,
+    ): Tache {
         $em = $this->entityManager();
 
         $tache = new Tache();
@@ -238,6 +246,15 @@ trait ProjetTestFixturesTrait
         $tache->setDateCreation(new \DateTimeImmutable());
         if (null !== $ordre) {
             $tache->setOrdre($ordre);
+        }
+        if (null !== $priorite) {
+            $tache->setPriorite($priorite);
+        }
+        if (null !== $dateEcheance) {
+            $tache->setDateEcheance($dateEcheance);
+        }
+        if (null !== $sprint) {
+            $tache->setSprint($sprint);
         }
         $em->persist($tache);
         $em->flush();

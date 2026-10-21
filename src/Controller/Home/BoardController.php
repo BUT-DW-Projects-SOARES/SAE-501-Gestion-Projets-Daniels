@@ -2,10 +2,16 @@
 
 namespace App\Controller\Home;
 
+use App\Entity\Colonne;
 use App\Entity\Projet;
 use App\Entity\Utilisateur;
+use App\Repository\ColonneRepository;
+use App\Repository\MembreProjetRepository;
 use App\Repository\ProjetRepository;
+use App\Repository\SprintRepository;
+use App\Repository\TacheRepository;
 use App\Service\Board\BoardSoumission;
+use App\Service\Tache\TacheService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,6 +26,18 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class BoardController extends AbstractController
 {
     /**
+     * Les repositories de la recherche ne passent pas par le service locator
+     * du contrôleur (restreint à une poignée de services).
+     */
+    public function __construct(
+        private readonly TacheRepository $tacheRepository,
+        private readonly MembreProjetRepository $membreProjetRepository,
+        private readonly ColonneRepository $colonneRepository,
+        private readonly SprintRepository $sprintRepository,
+    ) {
+    }
+
+    /**
      * Messages d'erreur racine du jeton invalide (listener CSRF de Symfony):
      * fr (locale de l'app) et en (message défaut si le catalogue manque).
      * Fragile: un changement de message Symfony ou un ajout de locale
@@ -28,6 +46,17 @@ abstract class BoardController extends AbstractController
     protected const JETONS_INVALIDES = [
         'Le jeton CSRF est invalide. Veuillez renvoyer le formulaire.',
         'The CSRF token is invalid. Please try to resubmit the form.',
+    ];
+
+    /**
+     * Libellés des statuts de tâche: le type de colonne est la source de
+     * vérité (jamais le nom de la colonne), comme les compteurs.
+     */
+    protected const STATUTS = [
+        Colonne::TYPE_A_FAIRE => 'À faire',
+        Colonne::TYPE_EN_COURS => 'En cours',
+        Colonne::TYPE_FIN => 'Terminée',
+        Colonne::TYPE_LIBRE => 'Sans type',
     ];
 
     /**
@@ -123,6 +152,125 @@ abstract class BoardController extends AbstractController
             BoardSoumission::ERREURS => $this->reRenduTemplate($template, $vars, Response::HTTP_UNPROCESSABLE_ENTITY, $soumission->modaleOuverte),
             BoardSoumission::AUCUNE => $this->render($template, $vars),
         };
+    }
+
+    /**
+     * Variables de la recherche de tâches (loupe kanban et sprints, lecture
+     * seule): chargées quand le paramètre "recherche" est présent, sinon
+     * ensemble vide (loupe seule, modale fermée, board inchangé). La garde
+     * d'accès est celle du board (403/404 avant d'ici).
+     *
+     * @return array<string, mixed>
+     */
+    protected function varsRecherche(Request $request, ?Projet $projet): array
+    {
+        $vues = [
+            'active' => false,
+            'taches' => [],
+            'membres' => [],
+            'colonnes' => [],
+            'sprints' => [],
+            'priorites' => TacheService::PRIORITES,
+            'statuts' => self::STATUTS,
+            'filtres' => [
+                'q' => '',
+                'responsable' => '',
+                'priorite' => '',
+                'statut' => '',
+                'colonne' => '',
+                'sprint' => '',
+                'echeanceDu' => null,
+                'echeanceAu' => null,
+                'enRetard' => false,
+            ],
+        ];
+
+        if (null === $projet || !$request->query->has('recherche')) {
+            return $vues;
+        }
+
+        $vues['active'] = true;
+        $vues['filtres'] = $this->filtresRecherche($request);
+        $vues['taches'] = $this->tacheRepository->findFiltreesProjet($projet->getId(), $vues['filtres']);
+        $vues['membres'] = $this->membreProjetRepository->findProjet($projet->getId());
+        $vues['colonnes'] = $this->colonneRepository->findProjet($projet->getId());
+
+        // Même chargement que le dashboard: rows {sprint, compteurs} du board.
+        $lignes = $this->sprintRepository->findProjet($projet->getId(), Colonne::TYPE_FIN, Colonne::TYPE_EN_COURS);
+        $sprints = [];
+        foreach ($lignes as $ligne) {
+            $sprints[] = $ligne['sprint'];
+        }
+        $vues['sprints'] = $sprints;
+
+        return $vues;
+    }
+
+    /**
+     * Critères du formulaire de recherche: une valeur absente ou vide
+     * n'applique rien, une date invalide est ignorée, "sans" cherche NULL.
+     */
+    private function filtresRecherche(Request $request): array
+    {
+        $query = $request->query;
+
+        return [
+            'q' => trim((string) $query->get('q')),
+            'responsable' => $this->critereEntierOuSans($query->get('responsable')),
+            'priorite' => $this->critereListe($query->get('priorite'), array_values(TacheService::PRIORITES)),
+            'statut' => $this->critereListe($query->get('statut'), array_keys(self::STATUTS)),
+            'colonne' => $this->critereEntier($query->get('colonne')),
+            'sprint' => $this->critereEntierOuSans($query->get('sprint')),
+            'echeanceDu' => $this->critereDateJour($query->get('echeanceDu'), false),
+            'echeanceAu' => $this->critereDateJour($query->get('echeanceAu'), true),
+            'enRetard' => $this->critereCase($query->get('enRetard')),
+        ];
+    }
+
+    private function critereEntier(mixed $valeur): string
+    {
+        return is_string($valeur) && ctype_digit($valeur) ? $valeur : '';
+    }
+
+    private function critereEntierOuSans(mixed $valeur): string
+    {
+        if ('sans' === $valeur) {
+            return 'sans';
+        }
+
+        return $this->critereEntier($valeur);
+    }
+
+    private function critereListe(mixed $valeur, array $liste): string
+    {
+        return is_string($valeur) && in_array($valeur, $liste, true) ? $valeur : '';
+    }
+
+    private function critereCase(mixed $valeur): bool
+    {
+        return is_string($valeur) && in_array($valeur, ['1', 'on', 'true'], true);
+    }
+
+    /**
+     * Date du champ (format Y-m-d strict, precedent du "du" de la roadmap):
+     * "du" au début du jour, "au" à la fin (bornes incluses), valeur
+     * invalide ignorée (critère non appliqué).
+     */
+    private function critereDateJour(mixed $valeur, bool $finDeJour): ?\DateTimeImmutable
+    {
+        if (!is_string($valeur) || '' === trim($valeur)) {
+            return null;
+        }
+
+        $jour = trim($valeur);
+        $candidat = \DateTimeImmutable::createFromFormat('!Y-m-d', $jour);
+        $erreurs = \DateTimeImmutable::getLastErrors();
+
+        if (false === $candidat || (false !== $erreurs && (0 !== $erreurs['warning_count'] || 0 !== $erreurs['error_count'])) || $candidat->format('Y-m-d') !== $jour) {
+            return null;
+        }
+
+        return $finDeJour ? $candidat->setTime(23, 59, 59) : $candidat;
     }
 
     /**

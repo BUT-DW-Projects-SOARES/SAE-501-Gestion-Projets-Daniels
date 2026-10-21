@@ -1,0 +1,26 @@
+/* Recherche de tâches (loupe kanban et sprints + modale) */
+.taches-recherche {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+}
+
+.taches-recherche-form {
+    margin-bottom: 18px;
+
+    .form-label {
+        margin-bottom: 2px;
+        font-size: 0.85rem;
+    }
+}
+
+.taches-recherche-vide {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--surface-texte-attenue);
+
+    p {
+        margin-bottom: 16px;
+        font-size: 1rem;
+    }
+}
