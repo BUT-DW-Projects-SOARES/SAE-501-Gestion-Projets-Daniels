@@ -8,55 +8,30 @@ use App\Entity\Projet;
 use App\Entity\Tache;
 use App\Entity\Utilisateur;
 use App\Repository\ColonneRepository;
-use App\Repository\MembreProjetRepository;
 use App\Repository\ProjetRepository;
-use App\Repository\SprintRepository;
 use App\Repository\TacheRepository;
+use App\Service\Board\BoardSoumission;
+use App\Service\Board\KanbanBoard;
+use App\Service\Board\KanbanBoardService;
 use App\Service\Projet\ProjetService;
 use App\Service\Tache\TacheService;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Form;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\Regex;
 
 /**
  * Kanban du projet: tâches et colonnes (édition/suppression gardées par tâche, drag-and-drop), sans projet-id: premier projet actif.
  */
 final class KanbanController extends BoardController
 {
-    /**
-     * Têtes des colonnes connues (libellé d'origine du kanban): classe CSS
-     * et icône. Les autres colonnes reçoivent une classe kb-tag--slug neutre.
-     *
-     * @var array<string, array{0: string, 1: string}>
-     */
-    private const TETES = [
-        'À faire' => ['kb-tag--todo', 'bi-arrow-right'],
-        'A faire' => ['kb-tag--todo', 'bi-arrow-right'],
-        'En cours' => ['kb-tag--doing', 'bi-clock'],
-        'Terminés' => ['kb-tag--done', 'bi-check-lg'],
-    ];
-
     #[Route('/home/kanban', name: 'app_kanban')]
     public function index(
         Request $request,
-        TacheService $tacheService,
-        ColonneRepository $colonneRepository,
-        TacheRepository $tacheRepository,
-        MembreProjetRepository $membreProjetRepository,
-        SprintRepository $sprintRepository,
+        KanbanBoardService $kanbanBoardService,
         ProjetRepository $projetRepository,
     ): Response {
         $user = $this->requireUtilisateur();
@@ -67,7 +42,7 @@ final class KanbanController extends BoardController
             return $this->redirectToRoute('app_kanban_projet', ['id' => $projet->getId()]);
         }
 
-        return $this->rendu($request, $projet, $user, $tacheService, $colonneRepository, $tacheRepository, $membreProjetRepository, $sprintRepository, 'app_kanban', []);
+        return $this->rendu($request, null, $user, $kanbanBoardService, 'app_kanban', []);
     }
 
     /**
@@ -79,11 +54,7 @@ final class KanbanController extends BoardController
         Request $request,
         Projet $projet,
         ProjetService $projetService,
-        TacheService $tacheService,
-        ColonneRepository $colonneRepository,
-        TacheRepository $tacheRepository,
-        MembreProjetRepository $membreProjetRepository,
-        SprintRepository $sprintRepository,
+        KanbanBoardService $kanbanBoardService,
     ): Response {
         $user = $this->requireUtilisateur();
 
@@ -95,7 +66,7 @@ final class KanbanController extends BoardController
             throw $this->createNotFoundException();
         }
 
-        return $this->rendu($request, $projet, $user, $tacheService, $colonneRepository, $tacheRepository, $membreProjetRepository, $sprintRepository, 'app_kanban_projet', ['id' => $projet->getId()]);
+        return $this->rendu($request, $projet, $user, $kanbanBoardService, 'app_kanban_projet', ['id' => $projet->getId()]);
     }
 
     /**
@@ -266,542 +237,65 @@ final class KanbanController extends BoardController
         return new Response(null, Response::HTTP_NO_CONTENT);
     }
 
+    /**
+     * Rendu du board: le service porte le chargement, l'assemblage des
+     * formulaires et le dispatch des soumissions, le contrôleur porte la
+     * réponse (flashes, redirect PRG, re-rendu 422/403, rendu final).
+     */
     private function rendu(
         Request $request,
         ?Projet $projet,
         Utilisateur $user,
-        TacheService $tacheService,
-        ColonneRepository $colonneRepository,
-        TacheRepository $tacheRepository,
-        MembreProjetRepository $membreProjetRepository,
-        SprintRepository $sprintRepository,
+        KanbanBoardService $kanbanBoardService,
         string $route,
         array $paramsRoute,
     ): Response {
-        if (null !== $projet) {
-            $colonnes = $colonneRepository->findProjet($projet->getId());
-            $colonnesParId = [];
-            foreach ($colonnes as $colonne) {
-                $colonnesParId[$colonne->getId()] = $colonne;
-            }
-
-            $taches = $tacheRepository->findProjet($projet->getId());
-
-            // Regroupement des tâches par colonne (une requête, pas une par colonne).
-            $tachesParColonne = [];
-            foreach ($taches as $tache) {
-                $tachesParColonne[$tache->getColonne()->getId()][] = $tache;
-            }
-
-            // Têtes des colonnes: libellé connu => classe et icône d'origine, sinon neutres (slug du nom);
-            // l'icône de la colonne prime, le style inline porte sa couleur, vide si aucune.
-            $colonnesTetes = [];
-            foreach ($colonnes as $colonne) {
-                $nomColonne = $colonne->getNom();
-
-                if (isset(self::TETES[$nomColonne])) {
-                    $tete = self::TETES[$nomColonne];
-                } else {
-                    $slug = trim(preg_replace('/[^a-z0-9]+/', '-', mb_strtolower($nomColonne, 'UTF-8')) ?? '', '-');
-                    $tete = ['kb-tag--' . ($slug ?: 'colonne'), 'bi-list'];
-                }
-
-                $icone = '' !== ($colonne->getIcone() ?? '') ? $colonne->getIcone() : $tete[1];
-
-                $colonnesTetes[$colonne->getId()] = [$tete[0], $icone, $colonne->styleEntete()];
-            }
-
-            // Sélecteur "responsable": indexé par id, deux membres au même
-            // nom ne se neutralisent pas (libellé affiché via choice_label).
-            $utilisateurs = [];
-            foreach ($membreProjetRepository->findProjet($projet->getId()) as $membre) {
-                $utilisateurs[$membre->getUtilisateur()->getId()] = $membre->getUtilisateur();
-            }
-
-            // Sprints par id (libellé affiché via choice_label): deux
-            // sprints au même nom ne se neutralisent pas.
-            $sprintsParId = [];
-            foreach ($sprintRepository->findProjet($projet->getId(), Colonne::TYPE_FIN, Colonne::TYPE_EN_COURS) as $ligne) {
-                $sprintsParId[$ligne['sprint']->getId()] = $ligne['sprint'];
-            }
-
-            $idsModifier = [];
-            $idsSupprimer = [];
-            foreach ($taches as $tache) {
-                if ($tacheService->peutModifier($tache, $user)) {
-                    $idsModifier[] = $tache->getId();
-                }
-                if ($tacheService->peutSupprimer($tache, $user)) {
-                    $idsSupprimer[] = $tache->getId();
-                }
-            }
-
-            $factory = $this->container->get('form.factory');
-
-            // allow_extra_fields : un champ "action" falsifié est ignoré,
-            // l'action vient de l'identité du formulaire soumis.
-            $options = ['csrf_field_name' => '_csrf_token', 'allow_extra_fields' => true];
-
-            // Une colonne en bout de board : nom requis, type par défaut
-            // libre, couleur optionnelle, position choisie (défaut fin).
-            $colonneCreer = $factory
-                ->createNamedBuilder('colonne_creer', FormType::class, null, $options)
-                ->add('nom', TextType::class, [
-                    'label' => 'Nom',
-                    'constraints' => [
-                        new NotBlank(message: 'Saisissez le nom de la colonne.'),
-                        new Length(max: 100, maxMessage: 'Le nom ne peut pas dépasser {{ limit }} caractères.'),
-                    ],
-                ])
-                ->add('type', ChoiceType::class, ['label' => 'Type', 'choices' => $this->choixTypesColonne(), 'data' => Colonne::TYPE_LIBRE, 'invalid_message' => 'Sélectionnez un type de colonne.'])
-                ->add('couleur', TextType::class, $this->optionsCouleur())
-                ->add('icone', TextType::class, $this->optionsIcone())
-                ->add('position', ChoiceType::class, ['label' => 'Position', 'data' => 'fin', 'invalid_message' => 'Position invalide.', 'choices' => $this->choixPositionColonne($colonnesParId, null, 'Fin du tableau', 'Début du tableau')])
-                ->getForm();
-
-            // Création de tâche: un formulaire par colonne, colonne présélectionnée (la modale cible ce formulaire),
-            // position par défaut fin de colonne.
-            $choixPositionCreer = $this->choixPositionTache($tachesParColonne, $colonnesParId, null);
-            $formsTacheCreer = [];
-            foreach ($colonnes as $colonne) {
-                $formsTacheCreer[$colonne->getId()] = $this->formulaireTacheCreer(
-                    $factory,
-                    'tache_creer_colonne_' . $colonne->getId(),
-                    $options,
-                    $utilisateurs,
-                    $sprintsParId,
-                    $colonnesParId,
-                    null,
-                    $colonne,
-                    $choixPositionCreer,
-                );
-            }
-
-            // Formulaires de toutes les tâches visibles: un POST forgé par un non-ressortissant est refusé (403), pas ignoré;
-            // sans droit d'édition, le formulaire ne porte que le déplacement.
-            $forms = [];
-            $tacheParId = [];
-            foreach ($taches as $tache) {
-                $id = $tache->getId();
-                $tacheParId[$id] = $tache;
-
-                // Le formulaire miroir la modale: sans droit d'édition, seuls les champs de déplacement (colonne + position),
-                // sinon clearMissing effacerait le DOM à la soumission.
-                $peutEditer = in_array($id, $idsModifier, true);
-                $builder = $factory->createNamedBuilder('tache_' . $id . '_modifier', FormType::class, null, $options);
-
-                if ($peutEditer) {
-                    $builder
-                        ->add('titre', TextType::class, ['data' => $tache->getTitre()] + $this->optionsTitre())
-                        ->add('description', TextareaType::class, ['data' => $tache->getDescription(), 'required' => false])
-                        ->add('priorite', ChoiceType::class, ['choices' => TacheService::PRIORITES, 'data' => $tache->getPriorite()])
-                        ->add('dateEcheance', DateTimeType::class, $this->optionsEcheance($tache->getDateEcheance()))
-                        ->add('responsable', ChoiceType::class, ['required' => false, 'placeholder' => 'Non assignée', 'choice_value' => 'id', 'choice_label' => static fn (Utilisateur $u): string => $u->getPrenom().' '.$u->getNom(), 'choices' => $utilisateurs, 'data' => $tache->getResponsable()])
-                        ->add('sprint', ChoiceType::class, ['required' => false, 'placeholder' => 'Aucun sprint', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $sprintsParId, 'data' => $tache->getSprint()]);
-                }
-
-                $forms[$id]['modifier'] = $builder
-                    ->add('colonne', ChoiceType::class, ['label' => 'Colonne', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $colonnesParId, 'data' => $tache->getColonne()])
-                    ->add('position', ChoiceType::class, ['label' => 'Avant la tâche', 'data' => 'fin', 'invalid_message' => 'Position invalide.', 'choices' => $this->choixPositionTache($tachesParColonne, $colonnesParId, $id)])
-                    ->getForm();
-
-                $forms[$id]['supprimer'] = $factory
-                    ->createNamedBuilder('tache_' . $id . '_supprimer', FormType::class, null, $options)
-                    ->getForm();
-            }
-
-            // Actions de colonne (modifier, supprimer): un formulaire par
-            // colonne, même garde que la création de colonne.
-            $formsColonne = [];
-            foreach ($colonnes as $colonne) {
-                $idColonne = $colonne->getId();
-
-                // Le sélecteur "Position" réutilise le contrat du
-                // drag-and-drop (deplacerColonne) en mode formulaire.
-                $formsColonne[$idColonne]['modifier'] = $factory
-                    ->createNamedBuilder('colonne_' . $idColonne . '_modifier', FormType::class, null, $options)
-                    ->add('nom', TextType::class, [
-                        'label' => 'Nom',
-                        'data' => $colonne->getNom(),
-                        'constraints' => [
-                            new NotBlank(message: 'Saisissez le nom de la colonne.'),
-                            new Length(max: 100, maxMessage: 'Le nom ne peut pas dépasser {{ limit }} caractères.'),
-                        ],
-                    ])
-                    ->add('type', ChoiceType::class, ['label' => 'Type', 'choices' => $this->choixTypesColonne(), 'data' => $colonne->getType(), 'invalid_message' => 'Sélectionnez un type de colonne.'])
-                    ->add('couleur', TextType::class, ['data' => $colonne->getCouleur()] + $this->optionsCouleur())
-                    ->add('icone', TextType::class, ['data' => $colonne->getIcone()] + $this->optionsIcone())
-                    ->add('position', ChoiceType::class, ['label' => 'Position', 'data' => 'ne-pas', 'invalid_message' => 'Position invalide.', 'choices' => $this->choixPositionColonne($colonnesParId, $idColonne, 'Ne pas déplacer', 'Début du tableau')])
-                    ->getForm();
-
-                $formsColonne[$idColonne]['supprimer'] = $factory
-                    ->createNamedBuilder('colonne_' . $idColonne . '_supprimer', FormType::class, null, $options)
-                    ->getForm();
-            }
-
-            // POST périmé (objet supprimé depuis le rendu): pas de formulaire
-            // correspondant, un avertissement évite l'échec silencieux.
-            if ('POST' === $request->getMethod()) {
-                foreach ($request->request->keys() as $cle) {
-                    if (preg_match('/^tache_(\d+)_(?:modifier|supprimer)$/', $cle, $m) && !isset($tacheParId[(int) $m[1]])) {
-                        $this->addFlash('warning', "Cette tâche n'existe plus.");
-
-                        return $this->redirectToRoute($route, $paramsRoute);
-                    }
-
-                    if (preg_match('/^tache_creer_colonne_(\d+)$/', $cle, $m) && !isset($colonnesParId[(int) $m[1]])) {
-                        $this->addFlash('warning', "Cette colonne n'existe plus.");
-
-                        return $this->redirectToRoute($route, $paramsRoute);
-                    }
-
-                    if (preg_match('/^colonne_(\d+)_(?:modifier|supprimer)$/', $cle, $m) && !isset($colonnesParId[(int) $m[1]])) {
-                        $this->addFlash('warning', "Cette colonne n'existe plus.");
-
-                        return $this->redirectToRoute($route, $paramsRoute);
-                    }
-                }
-            }
-
-            // Refus d'action (403): la page courante est re-rendue avec le
-            // toast d'erreur, le statut est conservé.
-            try {
-                $colonneCreer->handleRequest($request);
-                foreach ($formsTacheCreer as $form) {
-                    $form->handleRequest($request);
-                }
-                foreach ($forms as $formsLigne) {
-                    foreach ($formsLigne as $form) {
-                        $form->handleRequest($request);
-                    }
-                }
-                foreach ($formsColonne as $formsLigne) {
-                    foreach ($formsLigne as $form) {
-                        $form->handleRequest($request);
-                    }
-                }
-
-                if ($colonneCreer->isSubmitted()) {
-                    if (!$colonneCreer->isValid()) {
-                        $this->flashJetonInvalide($colonneCreer);
-
-                        return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-creer');
-                    }
-
-                    // Position résolue avant la création: un choix incohérent
-                    // ne doit pas créer la colonne pour la refuser après.
-                    $resolution = $this->resolutionPosition((string) $colonneCreer->get('position')->getData(), $colonnesParId);
-
-                    if ($resolution['invalide']) {
-                        $colonneCreer->get('position')->addError(new FormError('Position invalide.'));
-
-                        return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-creer');
-                    }
-
-                    $colonne = $tacheService->creerColonne(
-                        $user,
-                        $projet,
-                        (string) $colonneCreer->get('nom')->getData(),
-                        (string) $colonneCreer->get('type')->getData(),
-                        $this->texteOuNull($colonneCreer->get('couleur')->getData()),
-                        $this->texteOuNull($colonneCreer->get('icone')->getData()),
-                    );
-
-                    if (null !== $resolution['avant']) {
-                        // Même chemin de persistance que le drag-and-drop.
-                        $tacheService->deplacerColonne($colonne, $colonnesParId[$resolution['avant']]);
-
-                        $this->addFlash('success', 'Colonne déplacée.');
-                    }
-
-                    $this->addFlash('success', sprintf('La colonne %s a été créée.', $colonne->getNom()));
-
-                    return $this->redirectToRoute($route, $paramsRoute);
-                }
-
-                foreach ($formsTacheCreer as $idColonne => $form) {
-                    if (!$form->isSubmitted()) {
-                        continue;
-                    }
-
-                    if (!$form->isValid()) {
-                        $this->flashJetonInvalide($form);
-
-                        return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-' . $idColonne . '-tache');
-                    }
-
-                    // Le formulaire est ancré sur sa colonne de modale : un POST
-                    // amputé du champ colonne retombe sur cette colonne.
-                    $colonneCible = $form->get('colonne')->getData() ?? $colonnesParId[(int) $idColonne];
-
-                    // Position (défaut fin) résolue avant la création: le point d'insertion doit être
-                    // une carte de la colonne cible, sinon la création est refusée en 422.
-                    $positionSoumise = (string) $form->get('position')->getData();
-                    $avant = null;
-
-                    if ('' !== $positionSoumise && 'fin' !== $positionSoumise) {
-                        if (!preg_match('/^avant:(\d+)$/', $positionSoumise, $m)
-                            || !isset($tacheParId[(int) $m[1]])
-                            || $tacheParId[(int) $m[1]]->getColonne()->getId() !== $colonneCible->getId()) {
-                            $form->get('position')->addError(new FormError('Position invalide.'));
-
-                            return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-' . $idColonne . '-tache');
-                        }
-
-                        $avant = $tacheParId[(int) $m[1]];
-                    }
-
-                    $tache = $tacheService->creer(
-                        $user,
-                        (string) $form->get('titre')->getData(),
-                        $this->texteOuNull($form->get('description')->getData()),
-                        (string) $form->get('priorite')->getData(),
-                        $form->get('dateEcheance')->getData(),
-                        $form->get('responsable')->getData(),
-                        $colonneCible,
-                        $form->get('sprint')->getData(),
-                    );
-
-                    if (null !== $avant) {
-                        // Même chemin de persistance que le drag-and-drop.
-                        $tacheService->deplacer($tache, $colonneCible, $avant);
-                    }
-
-                    $this->addFlash('success', sprintf('La tâche %s a été créée.', $tache->getTitre()));
-
-                    return $this->redirectToRoute($route, $paramsRoute);
-                }
-
-                foreach ($forms as $id => $formsLigne) {
-                    foreach ($formsLigne as $type => $form) {
-                        if (!$form->isSubmitted()) {
-                            continue;
-                        }
-
-                        // Formulaires construits sur la liste du dessus: un POST périmé
-                        // (tâche supprimée depuis le rendu) n'a pas de formulaire.
-                        $tache = $tacheParId[$id];
-
-                        // Autorisation avant toute validation: un POST non autorisé est refusé (403), quel que soit le jeton;
-                        // sans droit d'édition, modale réduite au déplacement seul.
-                        if ('modifier' === $type) {
-                            if (!$tacheService->peutCreer($projet, $user)) {
-                                throw $this->createAccessDeniedException();
-                            }
-                        } elseif (!$tacheService->peutSupprimer($tache, $user)) {
-                            throw $this->createAccessDeniedException();
-                        }
-
-                        if (!$form->isValid()) {
-                            $this->flashJetonInvalide($form);
-
-                            return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'tache-' . $id . '-' . $type);
-                        }
-
-                        if ('supprimer' === $type) {
-                            $titreAvant = $tache->getTitre();
-                            $tacheService->supprimer($tache);
-
-                            $this->addFlash('success', sprintf('La tâche %s a été supprimée.', $titreAvant));
-
-                            return $this->redirectToRoute($route, $paramsRoute);
-                        }
-
-                        // Position du déplacement (défaut fin): le point d'insertion doit être une carte
-                        // de la colonne cible, sinon la soumission est refusée en 422.
-                        $cible = $form->get('colonne')->getData();
-                        $positionSoumise = (string) $form->get('position')->getData();
-                        $avant = null;
-
-                        if ('' !== $positionSoumise && 'fin' !== $positionSoumise) {
-                            if (!preg_match('/^avant:(\d+)$/', $positionSoumise, $m)
-                                || !isset($tacheParId[(int) $m[1]])
-                                || $tacheParId[(int) $m[1]]->getColonne()->getId() !== $cible->getId()) {
-                                $form->get('position')->addError(new FormError('Position invalide.'));
-
-                                return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'tache-' . $id . '-' . $type);
-                            }
-
-                            $avant = $tacheParId[(int) $m[1]];
-                        }
-
-                        $titreAvant = $tache->getTitre();
-                        $deplace = null !== $avant || $cible->getId() !== $tache->getColonne()->getId();
-                        $peutEditer = $tacheService->peutModifier($tache, $user);
-
-                        if ($peutEditer) {
-                            // Modale pleine : champs d'édition + déplacement
-                            // (un seul chemin de persistance, modifier).
-                            $tacheService->modifier(
-                                $tache,
-                                (string) $form->get('titre')->getData(),
-                                $this->texteOuNull($form->get('description')->getData()),
-                                (string) $form->get('priorite')->getData(),
-                                $form->get('dateEcheance')->getData(),
-                                $form->get('responsable')->getData(),
-                                $form->get('sprint')->getData(),
-                                $cible,
-                                $avant,
-                            );
-                        } elseif ($deplace) {
-                            // Modale réduite (membre sans droit d'édition) :
-                            // seul le déplacement s'applique, les champs d'édition soumis sont ignorés.
-                            $tacheService->deplacer($tache, $cible, $avant);
-                        }
-
-                        // Le flash de succès annonce ce qui a réellement été
-                        // écrit : pas de "déplacée" pour un submit sans changement.
-                        if ($peutEditer) {
-                            $this->addFlash('success', sprintf('La tâche %s a été modifiée.', $titreAvant));
-
-                            if ($deplace) {
-                                $this->addFlash('success', 'Tâche déplacée.');
-                            }
-                        } elseif ($deplace) {
-                            $this->addFlash('success', 'Tâche déplacée.');
-                        }
-
-                        return $this->redirectToRoute($route, $paramsRoute);
-                    }
-                }
-
-                foreach ($formsColonne as $idColonne => $formsLigne) {
-                    foreach ($formsLigne as $type => $form) {
-                        if (!$form->isSubmitted()) {
-                            continue;
-                        }
-
-                        // Même garde que la création de colonne: membre du
-                        // projet ou admin global.
-                        if (!$tacheService->peutCreer($projet, $user)) {
-                            throw $this->createAccessDeniedException();
-                        }
-
-                        $colonne = $colonnesParId[$idColonne];
-                        $nomAvant = $colonne->getNom();
-
-                        if ('supprimer' === $type) {
-                            if (!$form->isValid()) {
-                                $this->flashJetonInvalide($form);
-
-                                return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-' . $idColonne . '-supprimer');
-                            }
-
-                            // FK tache.colonne NOT NULL RESTRICT: une colonne
-                            // avec des tâches est refusée, pas d'orphelines.
-                            $nbTaches = count($tachesParColonne[$idColonne] ?? []);
-
-                            if (0 < $nbTaches) {
-                                $form->addError(new FormError(sprintf('La colonne contient encore %d tâche%s : videz-la d\'abord.', $nbTaches, 1 < $nbTaches ? 's' : '')));
-
-                                return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-' . $idColonne . '-supprimer');
-                            }
-
-                            $tacheService->supprimerColonne($colonne);
-
-                            $this->addFlash('success', sprintf('La colonne %s a été supprimée.', $nomAvant));
-
-                            return $this->redirectToRoute($route, $paramsRoute);
-                        }
-
-                        if (!$form->isValid()) {
-                            $this->flashJetonInvalide($form);
-
-                            return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-' . $idColonne . '-modifier');
-                        }
-
-                        // Position résolue avant la modification : un choix
-                        // incohérent ne doit pas modifier la colonne.
-                        $resolution = $this->resolutionPosition((string) $form->get('position')->getData(), $colonnesParId);
-
-                        if ($resolution['invalide']) {
-                            $form->get('position')->addError(new FormError('Position invalide.'));
-
-                            return $this->reRenduErreurs($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, 'colonne-' . $idColonne . '-modifier');
-                        }
-
-                        $tacheService->modifierColonne(
-                            $colonne,
-                            (string) $form->get('nom')->getData(),
-                            (string) $form->get('type')->getData(),
-                            $this->texteOuNull($form->get('couleur')->getData()),
-                            $this->texteOuNull($form->get('icone')->getData()),
-                        );
-
-                        if (null !== $resolution['avant']) {
-                            $tacheService->deplacerColonne($colonne, $colonnesParId[$resolution['avant']]);
-
-                            $this->addFlash('success', 'Colonne déplacée.');
-                        }
-
-                        $this->addFlash('success', sprintf('La colonne %s a été modifiée.', $nomAvant));
-
-                        return $this->redirectToRoute($route, $paramsRoute);
-                    }
-                }
-            } catch (AccessDeniedException) {
-                $this->addFlash('danger', 'Action non autorisée.');
-
-                return $this->reRenduAccesRefuse($this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne), $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer);
-            }
-
+        if (null === $projet) {
+            // État vide : aucun projet actif, pas de projet-id dans l'URL.
             return $this->render('home/kanban.html.twig', [
-                'projet' => $projet,
-                'colonnes' => $colonnes,
-                'colonnesTetes' => $colonnesTetes,
-                'taches' => $taches,
-                'tachesParColonne' => $tachesParColonne,
-                'membres' => $utilisateurs,
-                'peutModifier' => $idsModifier,
-                'peutSupprimer' => $idsSupprimer,
-                'forms' => $this->vues($colonneCreer, $formsTacheCreer, $forms, $formsColonne),
+                'projet' => null,
+                'colonnes' => [],
+                'colonnesTetes' => [],
+                'taches' => [],
+                'tachesParColonne' => [],
+                'membres' => [],
+                'peutModifier' => [],
+                'peutSupprimer' => [],
+                'forms' => [],
                 'icones' => $this->iconesBootstrap(),
             ]);
         }
 
-        // État vide : aucun projet actif, pas de projet-id dans l'URL.
-        return $this->render('home/kanban.html.twig', [
-            'projet' => null,
-            'colonnes' => [],
-            'colonnesTetes' => [],
-            'taches' => [],
-            'tachesParColonne' => [],
-            'membres' => [],
-            'peutModifier' => [],
-            'peutSupprimer' => [],
-            'forms' => [],
-            'icones' => $this->iconesBootstrap(),
-        ]);
+        $board = $kanbanBoardService->charger($projet, $user);
+        $soumission = $kanbanBoardService->soumission($request, $board, $user);
+
+        foreach ($soumission->flashes as [$type, $message]) {
+            $this->addFlash($type, $message);
+        }
+
+        // Re-rendu des erreurs: le toast "Requête invalide." n'apparaît que
+        // si l'échec vient du jeton falsifié.
+        if ($soumission->verifieJeton) {
+            $this->flashJetonInvalide($soumission->formErreur);
+        }
+
+        return match ($soumission->type) {
+            BoardSoumission::ANCIEN, BoardSoumission::SUCCES => $this->redirectToRoute($route, $paramsRoute),
+            BoardSoumission::REFUS => $this->reRenduTemplate('home/kanban.html.twig', $this->varsKanban($board), Response::HTTP_FORBIDDEN, null),
+            BoardSoumission::ERREURS => $this->reRenduTemplate('home/kanban.html.twig', $this->varsKanban($board), Response::HTTP_UNPROCESSABLE_ENTITY, $soumission->modaleOuverte),
+            default => $this->render('home/kanban.html.twig', $this->varsKanban($board)),
+        };
     }
 
     /**
+     * Variables du board pour le template, icônes lues par le contrôleur
+     * (source unique, pas de cache statique côté service).
+     *
      * @return array<string, mixed>
      */
-    private function optionsCouleur(): array
+    private function varsKanban(KanbanBoard $board): array
     {
-        return [
-            'label' => 'Couleur',
-            'required' => false,
-            'constraints' => [
-                new Length(max: 7, maxMessage: 'La couleur doit être au format #rrggbb.'),
-                new Regex(pattern: '/^#[0-9a-fA-F]{6}$/', match: true, message: 'La couleur doit être au format #rrggbb.'),
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function optionsIcone(): array
-    {
-        return [
-            'label' => 'Icône',
-            'required' => false,
-            'constraints' => [
-                new Length(max: 50, maxMessage: 'Le nom d\'icône ne peut pas dépasser {{ limit }} caractères.'),
-                new Regex(pattern: '/^bi-[A-Za-z0-9-]+$/', match: true, message: 'Le nom d\'icône doit commencer par bi- (ex. bi-check-lg).'),
-            ],
-        ];
+        return $board->vars() + ['icones' => $this->iconesBootstrap()];
     }
 
     /**
@@ -835,118 +329,5 @@ final class KanbanController extends BoardController
         sort($noms);
 
         return $noms;
-    }
-
-    /**
-     * Types de colonne (sélecteur des modales) : la clé est le libellé
-     * affiché, la valeur soumise (BDD).
-     *
-     * @return array<string, string>
-     */
-    private function choixTypesColonne(): array
-    {
-        return [
-            'À faire' => Colonne::TYPE_A_FAIRE,
-            'En cours' => Colonne::TYPE_EN_COURS,
-            'Terminée' => Colonne::TYPE_FIN,
-            'Aucune (libre)' => Colonne::TYPE_LIBRE,
-        ];
-    }
-
-    /**
-     * @param array<int, Form> $formsTacheCreer
-     * @param array<int, array<string, Form>> $forms
-     * @param array<int, array<string, Form>> $formsColonne
-     *
-     * @return array<int|string, mixed>
-     */
-    private function vues(Form $colonneCreer, array $formsTacheCreer, array $forms, array $formsColonne): array
-    {
-        $vues = [
-            'colonneCreer' => $colonneCreer->createView(),
-            'tacheCreer' => [],
-            'colonne' => [],
-        ];
-        foreach ($formsTacheCreer as $idColonne => $form) {
-            $vues['tacheCreer'][$idColonne] = $form->createView();
-        }
-        foreach ($formsColonne as $idColonne => $formsLigne) {
-            foreach ($formsLigne as $type => $form) {
-                $vues['colonne'][$idColonne][$type] = $form->createView();
-            }
-        }
-        foreach ($forms as $id => $formsLigne) {
-            foreach ($formsLigne as $type => $form) {
-                $vues[$id][$type] = $form->createView();
-            }
-        }
-
-        return $vues;
-    }
-
-    /**
-     * Soumission invalide (champs ou jeton CSRF) : re-rendu des erreurs en 422,
-     * Turbo ignore le corps d'une réponse 200 sans redirection.
-     *
-     * @param array<int|string, mixed> $vues
-     * @param list<Colonne> $colonnes
-     * @param array<int, array{0: string, 1: string, 2: string}> $colonnesTetes
-     * @param list<\App\Entity\Tache> $taches
-     * @param array<int, list<\App\Entity\Tache>> $tachesParColonne
-     * @param array<string, Utilisateur> $utilisateurs
-     * @param list<int> $idsModifier
-     * @param list<int> $idsSupprimer
-     */
-    private function reRenduErreurs(array $vues, Projet $projet, array $colonnes, array $colonnesTetes, array $taches, array $tachesParColonne, array $utilisateurs, array $idsModifier, array $idsSupprimer, string $modalOuverte): Response
-    {
-        return $this->reRenduBoard($vues, $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, $modalOuverte, Response::HTTP_UNPROCESSABLE_ENTITY);
-    }
-
-    /**
-     * Action refusée (403) : même re-rendu sans modale ouverte, le toast
-     * flash porte l'information.
-     *
-     * @param array<int|string, mixed> $vues
-     * @param list<Colonne> $colonnes
-     * @param array<int, array{0: string, 1: string, 2: string}> $colonnesTetes
-     * @param list<\App\Entity\Tache> $taches
-     * @param array<int, list<\App\Entity\Tache>> $tachesParColonne
-     * @param array<string, Utilisateur> $utilisateurs
-     * @param list<int> $idsModifier
-     * @param list<int> $idsSupprimer
-     */
-    private function reRenduAccesRefuse(array $vues, Projet $projet, array $colonnes, array $colonnesTetes, array $taches, array $tachesParColonne, array $utilisateurs, array $idsModifier, array $idsSupprimer): Response
-    {
-        return $this->reRenduBoard($vues, $projet, $colonnes, $colonnesTetes, $taches, $tachesParColonne, $utilisateurs, $idsModifier, $idsSupprimer, null, Response::HTTP_FORBIDDEN);
-    }
-
-    /**
-     * @param array<int|string, mixed> $vues
-     * @param list<Colonne> $colonnes
-     * @param array<int, array{0: string, 1: string, 2: string}> $colonnesTetes
-     * @param list<\App\Entity\Tache> $taches
-     * @param array<int, list<\App\Entity\Tache>> $tachesParColonne
-     * @param array<string, Utilisateur> $utilisateurs
-     * @param list<int> $idsModifier
-     * @param list<int> $idsSupprimer
-     */
-    private function reRenduBoard(array $vues, Projet $projet, array $colonnes, array $colonnesTetes, array $taches, array $tachesParColonne, array $utilisateurs, array $idsModifier, array $idsSupprimer, ?string $modalOuverte, int $statut): Response
-    {
-        $reponse = $this->render('home/kanban.html.twig', [
-            'projet' => $projet,
-            'colonnes' => $colonnes,
-            'colonnesTetes' => $colonnesTetes,
-            'taches' => $taches,
-            'tachesParColonne' => $tachesParColonne,
-            'membres' => $utilisateurs,
-            'peutModifier' => $idsModifier,
-            'peutSupprimer' => $idsSupprimer,
-            'forms' => $vues,
-            'icones' => $this->iconesBootstrap(),
-            'modalOuverte' => $modalOuverte,
-        ]);
-        $reponse->setStatusCode($statut);
-
-        return $reponse;
     }
 }

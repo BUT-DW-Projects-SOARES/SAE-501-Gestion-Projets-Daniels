@@ -408,6 +408,27 @@ final class KanbanTest extends WebTestCase
     }
 
     /**
+     * Création d'une colonne sur un board vide (aucune colonne): "debut"
+     * résout à la première position, la création n'est pas refusée.
+     */
+    public function testColumnCreationAtTheBeginningOfAnEmptyBoard(): void
+    {
+        $projet = $this->createProjet('Projet Kanban ColDebVide '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-creer')->form()->getPhpValues();
+        $valeurs['colonne_creer']['nom'] = 'C Vide '.$this->runId;
+        $valeurs['colonne_creer']['position'] = 'debut';
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+        $this->assertSame(1, $this->colonneCount($id));
+    }
+
+    /**
      * Les choix "Après : X" et "Avant : X" insèrent la colonne entre les existantes (milieu, fin); un id
      * falsifié est refusé (Position invalide.), la colonne n'est pas créée.
      */
@@ -1156,6 +1177,36 @@ final class KanbanTest extends WebTestCase
         $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
         $this->assertResponseIsSuccessful();
         $valeurs = $crawler->filter('#tache-creer-colonne-'.$colId)->form()->getPhpValues();
+
+        // Suppression DQL (la colonne est vide, pas de conflit de FK).
+        $em = $this->entityManager();
+        $em->createQuery('DELETE FROM App\Entity\Colonne c WHERE c.id = :id')->setParameter('id', $colId)->execute();
+        $em->clear();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.flash-message', 'Cette colonne n\'existe plus.');
+        $this->assertSame(0, $this->colonneCount($id));
+    }
+
+    /**
+     * POST périmé: colonne supprimée entre le rendu et la soumission du formulaire de
+     * modification de la colonne, avertissement puis retour, pas d'échec silencieux.
+     */
+    public function testStalePostOnDeletedColumnEditFormWarnsAndReturns(): void
+    {
+        $projet = $this->createProjet('Projet Kanban StaleColForm '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $colonne = $this->createColonne($projet, 'Colonne StaleForm '.$this->runId, 1);
+        $this->entityManager()->flush();
+        $id = $projet->getId();
+        $colId = $colonne->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#colonne-'.$colId.'-modifier')->form()->getPhpValues();
 
         // Suppression DQL (la colonne est vide, pas de conflit de FK).
         $em = $this->entityManager();
