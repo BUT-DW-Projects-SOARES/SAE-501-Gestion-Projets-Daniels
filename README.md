@@ -58,7 +58,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 │   ├── Controller/
 │   │   ├── Admin/   # /admin/*
 │   │   ├── Api/     # /api/* : ApiBaseController + un sous-dossier par ressource (Projet/, Sprint/, Tache/, Login/)
-│   │   ├── Home/    # /home/* : HomeController + un sous-dossier par feature (Kanban/, Sprints/, Roadmap/, Projets/, Invitation/)
+│   │   ├── Home/    # /home/* : HomeController + BoardController (base abstraite des boards kanban/sprints) + un sous-dossier par feature (Kanban/, Sprints/, Roadmap/, Projets/, Invitation/)
 │   │   ├── Security/ # Connexion / inscription / validation / réinitialisation
 │   │   └── Site/    # /sitemap, /mentions-legales
 │   ├── Entity/      # Entités Doctrine
@@ -67,6 +67,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 │   ├── Service/
 │   │   ├── Admin/   # Services admin (+ sous-dossier Exception/)
 │   │   ├── Api/     # Handlers de login API (entry point, succès, échec)
+│   │   ├── Board/   # Boards kanban/sprints : données, formulaires, soumissions (services + objets board + résultat)
 │   │   ├── Invitation/ # Invitations + exception
 │   │   ├── Mail/    # Transport e-mail configurable
 │   │   ├── Projet/  # Règles projet
