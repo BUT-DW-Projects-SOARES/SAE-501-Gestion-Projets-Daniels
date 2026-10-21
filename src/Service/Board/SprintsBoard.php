@@ -52,6 +52,17 @@ final class SprintsBoard
     }
 
     /**
+     * Compteurs projet zéro (source unique: état vide du contrôleur et
+     * initialisation avant les incréments du service).
+     *
+     * @return array<string, int>
+     */
+    public static function compteursVides(): array
+    {
+        return ['total' => 0, 'aFaire' => 0, 'enCours' => 0, 'fait' => 0, 'enRetard' => 0];
+    }
+
+    /**
      * Vues des formulaires pour le template (rendu final et re-rendu).
      *
      * @return array<int|string, mixed>

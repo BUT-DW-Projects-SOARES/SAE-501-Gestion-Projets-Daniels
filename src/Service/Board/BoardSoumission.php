@@ -18,6 +18,13 @@ final class BoardSoumission
     public const SUCCES = 'succes';
 
     /**
+     * Message du refus d'action côté board (403): gardes des services
+     * (throw rattrapé, converti en toast de refus). Les réponses JSON
+     * DnD et API gardent leur propre chaîne "Action non autorisée.".
+     */
+    public const MESSAGE_REFUS = 'Action non autorisée.';
+
+    /**
      * @param list<array{0: string, 1: string}> $flashes [type, message],
      *           dans l'ordre d'affichage.
      */
@@ -26,7 +33,7 @@ final class BoardSoumission
         public readonly array $flashes,
         public readonly ?string $modaleOuverte,
         public readonly ?Form $formErreur,
-        public readonly bool $verifieJeton,
+        public readonly bool $jetonControle,
     ) {
     }
 
@@ -58,8 +65,9 @@ final class BoardSoumission
 
     /**
      * Soumission invalide (champs ou jeton): re-rendu des erreurs, modale
-     * ouverte sur le formulaire fautif; verifieJeton marque la branche qui
-     * contrôle le jeton (toast "Requête invalide." si falsifié).
+     * ouverte sur le formulaire fautif; jetonControle marque la branche
+     * qui contrôle le jeton (toast "Requête invalide." si falsifié),
+     * sur cette branche formErreur est non-null.
      */
     public static function erreurs(Form $form, string $modaleOuverte): self
     {
@@ -71,6 +79,6 @@ final class BoardSoumission
      */
     public static function refus(): self
     {
-        return new self(self::REFUS, [['danger', 'Action non autorisée.']], null, null, false);
+        return new self(self::REFUS, [['danger', self::MESSAGE_REFUS]], null, null, false);
     }
 }
