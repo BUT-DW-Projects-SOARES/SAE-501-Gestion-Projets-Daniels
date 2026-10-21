@@ -8,6 +8,7 @@ use App\Entity\Projet;
 use App\Entity\Tache;
 use App\Entity\Utilisateur;
 use App\Repository\ColonneRepository;
+use App\Repository\NotificationRepository;
 use App\Repository\ProjetRepository;
 use App\Repository\TacheRepository;
 use App\Service\Board\KanbanBoard;
@@ -32,6 +33,7 @@ final class KanbanController extends BoardController
         Request $request,
         KanbanBoardService $kanbanBoardService,
         ProjetRepository $projetRepository,
+        NotificationRepository $notificationRepository,
     ): Response {
         $user = $this->requireUtilisateur();
         $projet = $this->premierProjetActif($projetRepository, $user);
@@ -41,7 +43,7 @@ final class KanbanController extends BoardController
             return $this->redirectToRoute('app_kanban_projet', ['id' => $projet->getId()]);
         }
 
-        return $this->rendu($request, null, $user, $kanbanBoardService, 'app_kanban', []);
+        return $this->rendu($request, null, $user, $kanbanBoardService, 'app_kanban', [], $notificationRepository);
     }
 
     /**
@@ -54,6 +56,7 @@ final class KanbanController extends BoardController
         Projet $projet,
         ProjetService $projetService,
         KanbanBoardService $kanbanBoardService,
+        NotificationRepository $notificationRepository,
     ): Response {
         $user = $this->requireUtilisateur();
 
@@ -65,7 +68,7 @@ final class KanbanController extends BoardController
             throw $this->createNotFoundException();
         }
 
-        return $this->rendu($request, $projet, $user, $kanbanBoardService, 'app_kanban_projet', ['id' => $projet->getId()]);
+        return $this->rendu($request, $projet, $user, $kanbanBoardService, 'app_kanban_projet', ['id' => $projet->getId()], $notificationRepository);
     }
 
     /**
@@ -248,9 +251,14 @@ final class KanbanController extends BoardController
         KanbanBoardService $kanbanBoardService,
         string $route,
         array $paramsRoute,
+        NotificationRepository $notificationRepository,
     ): Response {
         // Recherche (loupe): ensemble vide hors paramètre "recherche".
         $recherche = $this->varsRecherche($request, $projet);
+        // Highlight du board : taches avec notification non lue de l'utilisateur.
+        $tachesNotifiees = null === $projet
+            ? []
+            : $notificationRepository->idsTachesNonLuesProjet($user->getId(), $projet->getId());
 
         if (null === $projet) {
             // État vide : aucun projet actif, pas de projet-id dans l'URL.
@@ -266,13 +274,14 @@ final class KanbanController extends BoardController
                 'forms' => [],
                 'icones' => $this->iconesBootstrap(),
                 'recherche' => $recherche,
+                'tachesNotifiees' => $tachesNotifiees,
             ]);
         }
 
         $board = $kanbanBoardService->charger($projet, $user);
         $soumission = $kanbanBoardService->soumission($request, $board, $user);
 
-        return $this->reponseSoumission($soumission, 'home/kanban.html.twig', $this->varsKanban($board) + ['recherche' => $recherche], $route, $paramsRoute);
+        return $this->reponseSoumission($soumission, 'home/kanban.html.twig', $this->varsKanban($board) + ['recherche' => $recherche, 'tachesNotifiees' => $tachesNotifiees], $route, $paramsRoute);
     }
 
     /**

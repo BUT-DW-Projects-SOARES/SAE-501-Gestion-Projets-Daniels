@@ -31,3 +31,10 @@
     background: color-mix(in srgb, var(--bandeau-fond) 12%, var(--surface-elevee));
     box-shadow: 0 0 0 2px var(--bandeau-fond), 0 1px 3px rgba(0, 0, 0, 0.45);
 }
+
+/* Carte qui matche a la fois la recherche active et une notification non
+   lue: le signal rouge (notification) prime sur le surlignage de recherche. */
+.taches-recherche-match.taches-notifiee {
+    background: color-mix(in srgb, var(--bs-danger) 12%, var(--surface-elevee));
+    box-shadow: 0 0 0 2px var(--bs-danger), 0 1px 3px rgba(0, 0, 0, 0.45);
+}

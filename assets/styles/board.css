@@ -109,6 +109,13 @@
     }
 }
 
+/* Mise en evidence d'une tache notifiee (notification non lue de
+   l'utilisateur, meme signal rouge que le badge de la cloche). */
+.taches-notifiee {
+    background: color-mix(in srgb, var(--bs-danger) 12%, var(--surface-elevee));
+    box-shadow: 0 0 0 2px var(--bs-danger), 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
 /* Drag-and-drop (SortableJS) : ghost = espace de dépôt, chosen = carte
    soulevée pendant le glissement. */
 .kb-ghost {

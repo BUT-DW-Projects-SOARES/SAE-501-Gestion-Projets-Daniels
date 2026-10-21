@@ -33,6 +33,31 @@ class NotificationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Highlight du board : identifiants des tâches pour lesquelles
+     * l'utilisateur a une notification non lue sur le projet.
+     *
+     * @return list<int>
+     */
+    public function idsTachesNonLuesProjet(int $utilisateurId, int $projetId): array
+    {
+        $lignes = $this->createQueryBuilder('n')
+            ->select('DISTINCT t.id AS idTache')
+            ->join('n.tache', 't')
+            ->join('t.colonne', 'c')
+            ->join('c.projet', 'p')
+            ->andWhere('n.utilisateur = :utilisateurId')
+            ->andWhere('n.lue = :lue')
+            ->andWhere('p.id = :projetId')
+            ->setParameter('utilisateurId', $utilisateurId)
+            ->setParameter('lue', false)
+            ->setParameter('projetId', $projetId)
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_map(static fn (array $ligne): int => (int) $ligne['idTache'], $lignes);
+    }
+
+    /**
      * Notifications d'un utilisateur, antéchronologiques (l'ancrage date
      * identique est départagé par l'id).
      *
@@ -92,6 +117,20 @@ class NotificationRepository extends ServiceEntityRepository
             ->createQuery('UPDATE App\Entity\Notification n SET n.lue = :lue WHERE n.utilisateur = :utilisateurId AND n.lue = :nonLue')
             ->setParameter('lue', true)
             ->setParameter('nonLue', false)
+            ->setParameter('utilisateurId', $utilisateurId)
+            ->execute();
+    }
+
+    /**
+     * "Vider l'historique" : toutes les lignes de l'utilisateur, lues et
+     * non lues.
+     *
+     * @return int Nombre de lignes supprimees.
+     */
+    public function supprimerHistoriqueUtilisateur(int $utilisateurId): int
+    {
+        return (int) $this->getEntityManager()
+            ->createQuery('DELETE FROM App\Entity\Notification n WHERE n.utilisateur = :utilisateurId')
             ->setParameter('utilisateurId', $utilisateurId)
             ->execute();
     }

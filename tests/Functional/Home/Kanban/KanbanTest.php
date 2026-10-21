@@ -3,6 +3,7 @@
 namespace App\Tests\Functional\Home\Kanban;
 
 use App\Entity\Colonne;
+use App\Entity\Notification;
 use App\Entity\Sprint;
 use App\Entity\Tache;
 use App\Entity\Utilisateur;
@@ -28,6 +29,103 @@ final class KanbanTest extends WebTestCase
     protected function tearDown(): void
     {
         $this->tearDownProjetFixtures();
+    }
+
+    /**
+     * Highlight du board : la tache avec notification non lue de l'utilisateur
+     * porte la classe "taches-notifiee", les autres non ; le marquage lu
+     * retire le highlight et le badge de la cloche.
+     */
+    public function testTacheAvecNotificationNonLueEstMiseEnEvidence(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Notif '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'KanbanNotif'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $colonne = $this->createColonne($projet, 'A faire', 1);
+        $tache = $this->createTache($colonne, 'Tache Notifiee '.$this->runId, $this->chef, $membre);
+        $autre = $this->createTache($colonne, 'Tache Muette '.$this->runId, $this->chef);
+        $id = $projet->getId();
+
+        // Notification in-app non lue du responsable (insertion directe,
+        // les hooks d'attribution sont couverts ailleurs).
+        $em = $this->entityManager();
+        $notification = (new Notification())
+            ->setUtilisateur($membre)
+            ->setTache($tache)
+            ->setType(Notification::TYPE_ATTRIBUTION)
+            ->setContenu('Tache attribuee par Chef')
+            ->setLien('/home/kanban/projet-'.$id.'#tache-ligne-'.$tache->getId())
+            ->setDateCreation(new \DateTimeImmutable());
+        $em->persist($notification);
+        $em->flush();
+
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        // La carte notifiee est surlignee, l'autre non ; badge = 1 non lue.
+        $this->assertSame(1, $crawler->filter('#tache-ligne-'.$tache->getId().'.taches-notifiee')->count());
+        $this->assertSame(0, $crawler->filter('#tache-ligne-'.$autre->getId().'.taches-notifiee')->count());
+        $this->assertSelectorTextContains('.notif-badge', '1');
+
+        // Marquer la notification lue retire le highlight et le badge.
+        $crawler = $this->client->request('GET', '/home/notifications');
+        $this->assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Marquer lu')->form());
+        $this->assertResponseRedirects('/home/notifications');
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertSame(0, $crawler->filter('#tache-ligne-'.$tache->getId().'.taches-notifiee')->count());
+        $this->assertSame(0, $crawler->filter('.notif-badge')->count());
+    }
+
+    /**
+     * Portee de l'highlight par utilisateur: une notification non lue d'un
+     * autre membre ne met pas en evidence la tache sur le board de l'utilisateur
+     * qui n'a pas cette notification; elle l'est bien sur le board de son
+     * destinataire.
+     */
+    public function testHighlightIsScopedToTheConnectedUser(): void
+    {
+        $projet = $this->createProjet('Projet Kanban Scope '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'KanbanScope'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $autre = $this->createUser('Autre', 'KanbanScope'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($autre, $projet, 'membre');
+        $colonne = $this->createColonne($projet, 'A faire', 1);
+        $tache = $this->createTache($colonne, 'Tache Scope '.$this->runId, $this->chef, $autre);
+        $id = $projet->getId();
+
+        // Notification non lue de "autre" (pas de "membre").
+        $em = $this->entityManager();
+        $notification = (new Notification())
+            ->setUtilisateur($autre)
+            ->setTache($tache)
+            ->setType(Notification::TYPE_ATTRIBUTION)
+            ->setContenu('Tache attribuee a Autre')
+            ->setLien('/home/kanban/projet-'.$id.'#tache-ligne-'.$tache->getId())
+            ->setDateCreation(new \DateTimeImmutable());
+        $em->persist($notification);
+        $em->flush();
+
+        // Connecté comme "membre": aucune notification sur cette tache.
+        $this->logout();
+        $this->login($membre->getEmail(), self::PASSWORD);
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(0, $crawler->filter('#tache-ligne-'.$tache->getId().'.taches-notifiee')->count());
+        $this->assertSame(0, $crawler->filter('.notif-badge')->count());
+
+        // Connecté comme "autre": la carte est mise en evidence.
+        $this->logout();
+        $this->login($autre->getEmail(), self::PASSWORD);
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(1, $crawler->filter('#tache-ligne-'.$tache->getId().'.taches-notifiee')->count());
+        $this->assertSelectorTextContains('.notif-badge', '1');
     }
 
     /**
