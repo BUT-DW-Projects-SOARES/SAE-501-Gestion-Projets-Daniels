@@ -102,9 +102,7 @@
                 </div>
             </section>
 
-            {# Couleurs et icônes d'origine, mappées par le nom de colonne,
-               seulement en repli: la couleur et l'icône de la colonne sont
-               la source de vérité (même rendu que le kanban). #}
+            {# Couleurs et icônes d'origine: le mapping par nom de colonne est en repli, la couleur et l'icône de la colonne sont la source de vérité. #}
             {% set tetes = {
                 'À faire': { 'classe': 'kb-tag--todo', 'icone': 'bi-arrow-right' },
                 'A faire': { 'classe': 'kb-tag--todo', 'icone': 'bi-arrow-right' },
@@ -145,9 +143,7 @@
                 {% endif %}
             </section>
 
-            {# Board des sprints du projet, copie en lecture seule de la page
-               /home/sprints : mêmes colonnes (nom, compteur, dates, objectif,
-               cartes tâches), sans les actions ni le bandeau d'ajout. #}
+            {# Board des sprints: copie en lecture seule de /home/sprints, sans les actions ni le bandeau d'ajout. #}
             <section class="dashboard-section">
                 <h2>Sprints</h2>
                 {% if sprints|length == 0 %}

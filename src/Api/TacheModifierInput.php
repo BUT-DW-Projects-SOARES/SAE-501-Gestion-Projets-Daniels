@@ -5,9 +5,8 @@ namespace App\Api;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Champs de mise à jour d'une tâche (PUT partiel) : sans NotBlank, l'absence
- * d'un champ du corps conserve la valeur courante, un titre vide fourni est
- * refusé par le controller.
+ * Champs de mise à jour d'une tâche (PUT partiel): sans NotBlank, un champ absent
+ * conserve la valeur courante; un titre vide fourni est refusé par le controller.
  */
 class TacheModifierInput
 {

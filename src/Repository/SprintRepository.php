@@ -76,9 +76,8 @@ class SprintRepository extends ServiceEntityRepository
     }
 
     /**
-     * Sprints d'un projet, position du board croissante (drag-and-drop),
-     * chacun avec le compteur de ses tâches par type de colonne: "fait"
-     * (type fin), "en cours" (type encours), "à faire" (le reste).
+     * Sprints d'un projet, position du board croissante (drag-and-drop), chacun avec
+     * le compteur de ses tâches par type de colonne: "fait" (fin), "en cours" (encours), "à faire" (le reste).
      *
      * @return list<array{ 'sprint': Sprint, 'terminees': int, 'enCours': int, 'aFaire': int }>
      */
@@ -92,9 +91,8 @@ class SprintRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        // Une seule requête de comptage. Agrégation côté PHP: DQL n'autorise
-        // pas de SELECT ni de GROUP BY sur une association de l'entité racine.
-        // Le JOIN interne sur t.sprint exclut les tâches sans sprint.
+        // Une seule requête de comptage: DQL n'autorise pas de SELECT/GROUP BY sur une association
+        // de l'entité racine, d'où l'agrégation côté PHP; le JOIN interne exclut les tâches sans sprint.
         $lignes = $this->getEntityManager()
             ->createQuery(
                 'SELECT s.id AS sprint, c.type AS type FROM App\Entity\Tache t '.

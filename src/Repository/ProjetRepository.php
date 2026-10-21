@@ -66,7 +66,7 @@ class ProjetRepository extends ServiceEntityRepository
 
     /**
      * Rôle de l'utilisateur dans le projet (ligne membre_projet) :
-     * " chef_projet ", " membre ", null s'il n'est pas membre.
+     * "chef_projet", "membre", null s'il n'est pas membre.
      */
     public function findRoleUtilisateur(int $utilisateurId, int $projetId): ?string
     {

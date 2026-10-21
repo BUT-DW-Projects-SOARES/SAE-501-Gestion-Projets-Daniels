@@ -1,0 +1,356 @@
+/* Classes communes */
+/* Défilement par glissement (maintenir le clic puis glisser) sur les zones à scroll horizontal
+   [data-scroll-drag] (board Kanban, rangées du tableau de bord, roadmap). Voir assets/drag-scroll.js. */
+[data-scroll-drag] {
+    cursor: grab;
+}
+
+[data-scroll-drag] button,
+[data-scroll-drag] a {
+    cursor: pointer;
+}
+
+[data-scroll-drag].is-dragging,
+[data-scroll-drag].is-dragging * {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    font-size: 0.95rem;
+    border-bottom: var(--surface-bordure) 1px solid;
+    color: var(--page-texte);
+    text-decoration: none;
+
+    &:hover {
+        border-bottom: 1px solid var(--page-texte);
+    }
+}
+
+/* Cards en colonne */
+.column {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-width: 260px;
+    height: 60vh;
+    min-height: 350px;
+    border-radius: 15px;
+    background: var(--panneau-profond);
+
+    header {
+        align-items: center;
+        gap: 20px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        background: var(--bandeau-fond);
+        color: var(--bandeau-texte);
+
+        i {
+            font-size: 1.3rem;
+        }
+
+        h2 {
+            width: 100%;
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .col-count {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+    }
+}
+
+.col-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bandeau-fond) transparent;
+}
+
+.col-card {
+    background: var(--surface-elevee);
+    border-radius: 10px;
+    padding: 14px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+
+    h3 {
+        margin: 0 0 14px;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--surface-texte);
+    }
+
+    div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        .assignee {
+            font-size: 0.92rem;
+            color: var(--surface-texte-attenue);
+        }
+    }
+}
+
+/* Drag-and-drop (SortableJS) : ghost = espace de dépôt, chosen = carte
+   soulevée pendant le glissement. */
+.kb-ghost {
+    background: transparent;
+    box-shadow: none;
+    opacity: 0.4;
+    border: 2px dashed var(--surface-texte-attenue);
+}
+
+.kb-chosen {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.tag {
+    padding: 5px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 700;
+
+    &.tag--basse {
+        color: var(--tag-basse-texte);
+        background: repeating-linear-gradient(
+            90deg,
+            var(--tag-basse-clair) 0 6px,
+            var(--tag-basse-fonce) 6px 10px
+        );
+    }
+
+    &.tag--moyenne {
+        color: var(--tag-moyenne-texte);
+        background: repeating-linear-gradient(
+            var(--tag-moyenne-clair) 0 6px,
+            var(--tag-moyenne-fonce) 6px 10px
+        );
+    }
+
+    &.tag--urgente {
+        color: var(--tag-urgente-texte);
+        background: repeating-linear-gradient(
+            135deg,
+            var(--tag-urgente-clair) 0 8px,
+            var(--tag-urgente-fonce) 8px 12px
+        );
+    }
+
+    /* Priorité par défaut de la BDD : tag neutre, sans remplissage. */
+    &.tag--normale {
+        color: var(--surface-texte);
+        background: transparent;
+    }
+}
+
+.col-add {
+    margin: 10px;
+    padding: 14px;
+    background: var(--panneau-profond);
+    border: 2px solid var(--panneau-texte);
+    border-radius: 10px;
+    color: var(--panneau-texte);
+    font-size: 1.5rem;
+    line-height: 1;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+}
+
+/* Kanban */
+.kanban-board {
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+
+    /* Board plus large que l'écran sur fenêtres étroites : défilement horizontal interne
+       (glissable au clic, voir drag-scroll.js) plutôt qu'une page qui déborde.
+       margin-inline négatif annule le padding de .content-panel ; padding-inline
+       remis ici dans la zone scrollable pour que le bord droit ne soit jamais coupé. */
+    overflow-x: auto;
+    margin-inline: -40px;
+    padding: 0 40px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bandeau-fond) transparent;
+
+    @media (max-width: 420px) {
+        margin-inline: -20px;
+        padding-inline: 20px;
+    }
+}
+
+.kb-column header {
+    &.kb-tag--todo {
+        background: var(--colonne-todo);
+    }
+    &.kb-tag--doing {
+        background: var(--colonne-doing);
+    }
+    &.kb-tag--done {
+        background: var(--colonne-done);
+    }
+}
+
+/* Réordonnancement des colonnes: l'entete est la poignee du drag. */
+.kb-column > header {
+    cursor: grab;
+}
+
+/* Sprints: meme principe que le kanban, l'entete est la poignee du drag. */
+.sprint-col > header {
+    cursor: grab;
+}
+
+/* Sprints: les cartes sont deplacables, meme curseur que le kanban
+   (le board kanban le porte via data-scroll-drag). */
+.sprint-col .col-card {
+    cursor: grab;
+}
+
+.sprint-col .col-card button,
+.sprint-col .col-card a {
+    cursor: pointer;
+}
+
+.sprint-col .col-card.kb-chosen {
+    cursor: grabbing;
+}
+
+/* Sprints */
+.sprint-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 30px;
+}
+
+/* Sprints: tête de colonne avec dates, compteur et objectif. */
+.column header.sprint-col-header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+
+    h2 {
+        width: auto;
+        flex: 1;
+    }
+}
+
+.sprint-col-meta {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.85rem;
+    opacity: 0.85;
+
+    .sprint-col-objectif {
+        font-style: italic;
+    }
+}
+
+/* Actions du header: boutons d'action du site (secondary/danger), icônes
+   seules, redimensionnés pour l'échelle du bandeau. */
+.sprint-col-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+
+    .btn {
+        padding: 1px 6px;
+        font-size: 0.78rem;
+    }
+}
+
+/* Kanban: échéance et actions des cartes, bloc d'ajout de colonne. */
+.tache-echeance {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: var(--surface-texte-attenue);
+}
+
+/* Spécificité renforcée (.col-card .tache-*) : la règle "div" de .col-card
+   (space-between) sépare sinon le crayon à gauche et la corbeille à droite. */
+.col-card .tache-echeance {
+    display: block;
+}
+
+/* Actions de carte: boutons d'action du site (secondary/danger), icônes
+   seules, groupées à droite, redimensionnés pour l'échelle de la carte. */
+.col-card .tache-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 10px;
+
+    .btn {
+        padding: 1px 6px;
+        font-size: 0.78rem;
+    }
+}
+
+/* Actions de l'en-tête de colonne: boutons d'action du site
+   (warning/danger), icônes seules, comme les actions des sprints. */
+.colonne-actions {
+    display: flex;
+    gap: 4px;
+
+    .btn {
+        padding: 1px 6px;
+        font-size: 0.78rem;
+    }
+}
+
+/* Ajouter une colonne ou un sprint: bandeau gris, largeur d'une colonne,
+   hauteur d'un en-tête, contenu centré, aligné en haut après la dernière
+   colonne (flex: align-items du board, grille: align-self). */
+.col-add-col {
+    flex: 1;
+    align-self: flex-start;
+    width: 100%;
+    min-width: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    /* Gris visible : la couleur du panneau est presque noire, on eclaire le
+       mix pour que le bandeau se distingue du fond de page. */
+    background: color-mix(in srgb, var(--panneau-profond) 68%, white 32%);
+    color: var(--panneau-texte);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    transition: background 0.2s ease;
+
+    i {
+        font-size: 1.1rem;
+        margin-right: 8px;
+    }
+
+    &:hover,
+    &:focus {
+        background: color-mix(in srgb, var(--panneau-profond) 58%, white 42%);
+        color: var(--panneau-texte);
+    }
+}
+

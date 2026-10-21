@@ -30,17 +30,17 @@ services:
 
     # Configuration de l'application (/admin/config): défauts d'env,
     # surchargés par les réglages en base (table "parametre").
-    App\Service\AdminConfigService:
+    App\Service\Admin\AdminConfigService:
         arguments:
             $defaultMailFrom: '%app.mail_from%'
             $mailerDsn: '%app.mailer_dsn%'
 
     # Transport e-mail dynamique: décorant de "mailer.transports", la connexion SMTP (base sinon env
     # MAILER_DSN) est relue à chaque envoi; le localisateur paresseux coupe le cycle de services (AdminConfigService dépend du mailer).
-    App\Service\ConfigurableMailerTransport:
+    App\Service\Mail\ConfigurableMailerTransport:
         decorates: 'mailer.transports'
         arguments:
-            $transportParDefaut: '@App\Service\ConfigurableMailerTransport.inner'
+            $transportParDefaut: '@App\Service\Mail\ConfigurableMailerTransport.inner'
             $localisateur: !service_locator
-                config: '@App\Service\AdminConfigService'
+                config: '@App\Service\Admin\AdminConfigService'
             $usines: '@mailer.transport_factory'

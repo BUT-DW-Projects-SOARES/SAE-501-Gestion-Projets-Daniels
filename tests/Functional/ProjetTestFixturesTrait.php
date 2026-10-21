@@ -53,9 +53,8 @@ trait ProjetTestFixturesTrait
 
     private function tearDownProjetFixtures(): void
     {
-        // Ordre FK par projet: taches d'abord (y compris celles créées par
-        // l'app, hors fixtureIds; tache.id_colonne est RESTRICT), puis
-        // sprints, colonnes, membres, projet, et enfin les utilisateurs.
+        // Ordre FK par projet: tâches d'abord (y compris celles créées par l'app, hors fixtureIds;
+        // tâche.id_colonne est RESTRICT), puis sprints, colonnes, membres, projet, utilisateurs.
         $em = $this->entityManager();
 
         foreach ($this->fixtureIds['projets'] as $id) {
@@ -209,7 +208,7 @@ trait ProjetTestFixturesTrait
     {
         $em = $this->entityManager();
 
-        // Ordre en fin de projet, comme la creation par l'app.
+        // Ordre en fin de projet, comme la création par l'app.
         $max = $em->createQuery('SELECT MAX(s.ordre) FROM App\Entity\Sprint s WHERE s.projet = :projet')
             ->setParameter('projet', $projet)
             ->getSingleScalarResult();

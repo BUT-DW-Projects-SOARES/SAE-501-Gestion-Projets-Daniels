@@ -22,7 +22,7 @@ security:
             user_checker: App\Security\CompteChecker
             # Refus de session : JSON 401 sur /api, redirection /connexion
             # pour le reste (comportement web inchangé).
-            entry_point: App\Service\ApiLoginEntryPoint
+            entry_point: App\Service\Api\ApiLoginEntryPoint
 
             # Connexion API en JSON (POST /api/login, corps email / password):
             # même session que le web, sans token CSRF (l'API n'a pas de
@@ -31,8 +31,8 @@ security:
                 check_path: /api/login
                 username_path: email
                 password_path: password
-                success_handler: App\Service\ApiLoginSuccessHandler
-                failure_handler: App\Service\ApiLoginFailureHandler
+                success_handler: App\Service\Api\ApiLoginSuccessHandler
+                failure_handler: App\Service\Api\ApiLoginFailureHandler
 
             # Connexion par formulaire (parcours n°1 du CDC). Le token CSRF
             # est l'identifiant stateless "authenticate" (config/packages/csrf.yaml).

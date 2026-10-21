@@ -96,7 +96,7 @@ final class ConfinementListener
             $this->entityManager->remove($user);
             $this->entityManager->flush();
 
-            // La session ne doit pas garder le token du compte supprimé (" _security_main " : clé du firewall " main ").
+            // La session ne doit pas garder le token du compte supprimé ("_security_main" : clé du firewall "main").
             $this->tokenStorage->setToken(null);
             $request->getSession()->remove('_security_main');
             $request->getSession()->getFlashBag()->add('warning', 'Le délai de validation a expiré: le compte a été supprimé. Inscrivez-vous à nouveau.');

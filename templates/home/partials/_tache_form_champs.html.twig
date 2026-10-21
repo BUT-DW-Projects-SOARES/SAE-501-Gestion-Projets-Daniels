@@ -1,0 +1,108 @@
+{# Champs d'edition masqués quand peutEditer est false (modale réduite au déplacement seul).
+   Le select Colonne est toujours visible; sprintReduit garde le select Sprint en page sprints. #}
+{% set peutEditerV = peutEditer is defined ? peutEditer : true %}
+{% for error in form.vars.errors %}
+     <div class="alert alert-danger py-1 {{ classeErreurs }}" role="alert">{{ error.message }}</div>
+{% endfor %}
+
+{% if peutEditerV %}
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-titre" class="form-label">Titre</label>
+    <input type="text" class="form-control {{ form.titre.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-titre"
+        name="{{ nomForm }}[titre]" value="{{ form.titre.vars.value }}" required maxlength="200" autocomplete="off">
+    {% for error in form.titre.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-description" class="form-label">Description</label>
+    <textarea class="form-control" id="{{ idPrefixe }}-description" name="{{ nomForm }}[description]">{{ form.description.vars.value }}</textarea>
+    {% for error in form.description.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-priorite" class="form-label">Priorité</label>
+    <select class="form-select" id="{{ idPrefixe }}-priorite" name="{{ nomForm }}[priorite]">
+        {% for choix in form.priorite.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.priorite.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    {% for error in form.priorite.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-echeance" class="form-label">Échéance</label>
+    <input type="datetime-local" class="form-control" id="{{ idPrefixe }}-echeance"
+        name="{{ nomForm }}[dateEcheance]" value="{{ form.dateEcheance.vars.value }}">
+    {% for error in form.dateEcheance.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-responsable" class="form-label">Responsable</label>
+    <select class="form-select" id="{{ idPrefixe }}-responsable" name="{{ nomForm }}[responsable]">
+        {# Valeur de vue d'un choix non sélectionné: '' (pas null). #}
+        <option value=""{{ form.responsable.vars.value is null or form.responsable.vars.value == '' ? ' selected' : '' }}>{{ form.responsable.vars.placeholder }}</option>
+        {% for choix in form.responsable.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.responsable.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    {% for error in form.responsable.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if peutEditerV or (sprintReduit is defined and sprintReduit) %}
+    <div class="mb-3">
+        <label for="{{ idPrefixe }}-sprint" class="form-label">Sprint</label>
+        <select class="form-select" id="{{ idPrefixe }}-sprint" name="{{ nomForm }}[sprint]">
+            {# Valeur de vue d'un choix non sélectionné: '' (pas null). #}
+            <option value=""{{ form.sprint.vars.value is null or form.sprint.vars.value == '' ? ' selected' : '' }}>{{ form.sprint.vars.placeholder }}</option>
+            {% for choix in form.sprint.vars.choices %}
+                <option value="{{ choix.value }}"{{ form.sprint.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+            {% endfor %}
+        </select>
+        {% for error in form.sprint.vars.errors %}
+            <div class="invalid-feedback d-block">{{ error.message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-colonne" class="form-label">Colonne</label>
+    <select class="form-select" id="{{ idPrefixe }}-colonne" name="{{ nomForm }}[colonne]">
+        {% for choix in form.colonne.vars.choices %}
+            <option value="{{ choix.value }}"{{ form.colonne.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+        {% endfor %}
+    </select>
+    {% for error in form.colonne.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>
+
+<div class="mb-3">
+    <label for="{{ idPrefixe }}-position" class="form-label">Avant la tâche</label>
+    <select class="form-select" id="{{ idPrefixe }}-position" name="{{ nomForm }}[position]" data-position-tache>
+        {% for choix in form.position.vars.choices %}
+            {% if choix is not iterable %}
+                <option value="{{ choix.value }}"{{ form.position.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
+            {% else %}
+                <optgroup label="{{ choix.label }}" data-colonne="{{ choix.label }}">
+                    {% for sous in choix %}
+                        <option value="{{ sous.value }}"{{ form.position.vars.value == sous.value ? ' selected' : '' }}>{{ sous.label }}</option>
+                    {% endfor %}
+                </optgroup>
+            {% endif %}
+        {% endfor %}
+    </select>
+    {% for error in form.position.vars.errors %}
+        <div class="invalid-feedback d-block">{{ error.message }}</div>
+    {% endfor %}
+</div>

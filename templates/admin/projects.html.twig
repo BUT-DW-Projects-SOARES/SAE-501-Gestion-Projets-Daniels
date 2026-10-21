@@ -71,9 +71,7 @@
 
                                                     <button type="button" class="btn btn-icone btn-sm btn-danger admin-project-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                 </div>
-                                                {# Erreurs de tous les formulaires de la ligne (formulaires et champs, jeton CSRF
-                                                   invalide); un POST périmé (ligne ou membre supprimé entre le rendu et la
-                                                   soumission) est ignoré silencieusement. #}
+                                                {# Erreurs de la ligne (formulaires et champs, jeton CSRF invalide); un POST périmé (ligne supprimée) est ignoré silencieusement. #}
                                                 {% for formLigne in forms[id] %}
                                                     {% for error in formLigne.vars.errors %}
                                                         <div class="alert alert-danger py-1 admin-project-action-error" role="alert">{{ error.message }}</div>

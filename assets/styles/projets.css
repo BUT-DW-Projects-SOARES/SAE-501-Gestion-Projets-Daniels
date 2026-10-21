@@ -1,0 +1,58 @@
+/* Page /projets (CRUD côté application). */
+.projets-section {
+    margin-bottom: 44px;
+
+    h2 {
+        margin: 0 0 20px;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+}
+
+.projets-empty {
+    font-size: 1rem;
+}
+
+/* Toasts flash : en bas de page centrés, juste au-dessus du footer (~60px de haut). */
+.toast-container {
+    bottom: 90px;
+    z-index: 1080;
+}
+
+/* Boutons avec icone: glyphe centre verticalement, espacement fixe entre
+   le glyphe et le libelle (boutons icone seule et icone + libelle). */
+.btn-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+/* Compactage mobile: le libelle est masque en CSS (reste dans le DOM),
+   le sens est porte par le glyphe + aria-label + title. */
+@media (max-width: 575.98px) {
+    .btn-icone .btn-label {
+        display: none;
+    }
+}
+
+/* Entre 576px et 768px: les tables admin et projets sont compactes,
+   leurs boutons passent en icone seule sur cette fourchette. */
+@media (min-width: 576px) and (max-width: 767.98px) {
+    .admin-user-actions .btn-label,
+    .admin-project-actions .btn-label,
+    .projets-actions .btn-label {
+        display: none;
+    }
+}
+
+/* Modale membres: les groupes "Ajouter un membre" et "Inviter par e-mail"
+   (selects + bouton) restent strictement au centre de la modale (pages
+   admin et home). */
+.admin-project-membre-ajouter-form,
+.projets-membre-ajouter-form,
+.projets-inviter-form {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}

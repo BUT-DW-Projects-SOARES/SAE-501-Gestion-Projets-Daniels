@@ -1,0 +1,45 @@
+/* Thème des formulaires : la couleur principale est réglée dans /admin/config et injectée en variable CSS
+   "--couleur-principale" par layout.html.twig (repli #0d6efd hors du layout), elle pilote boutons, liens, accents des champs et bandeaux de marque. */
+.btn-primary {
+    background-color: var(--couleur-principale, #0d6efd);
+    border-color: var(--couleur-principale, #0d6efd);
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+    background-color: color-mix(
+        in srgb,
+        var(--couleur-principale, #0d6efd) 85%,
+        black
+    );
+    border-color: color-mix(
+        in srgb,
+        var(--couleur-principale, #0d6efd) 85%,
+        black
+    );
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--couleur-principale, #0d6efd);
+    box-shadow: 0 0 0 0.25rem
+        color-mix(in srgb, var(--couleur-principale, #0d6efd) 25%, transparent);
+}
+
+.login-btn {
+    background: var(--couleur-principale, var(--bandeau-fond));
+
+    &:hover {
+        background: color-mix(
+            in srgb,
+            var(--couleur-principale, var(--bandeau-fond)) 85%,
+            black
+        );
+    }
+}
+
+.login-alt a {
+    color: var(--couleur-principale, var(--bandeau-fond));
+}
+

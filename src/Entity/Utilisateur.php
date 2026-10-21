@@ -32,7 +32,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 180)]
     private string $email;
 
-    // Colonne " mot_de_passe " : jamais exposé via un getter.
+    // Colonne "mot_de_passe" : jamais exposé via un getter.
     #[ORM\Column(length: 255)]
     private string $motDePasse;
 
@@ -45,7 +45,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'json')]
     private array $roles = [];
 
-    // Type explicite requis : sans lui, Doctrine inférerait " string " pour un DateTimeInterface.
+    // Type explicite requis : sans lui, Doctrine inférerait "string" pour un DateTimeInterface.
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeInterface $dateInscription;
 
@@ -57,7 +57,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     private bool $bloque = false;
 
     /**
-     * Token " mot de passe oublié " (32 octets aléatoires hex, expiration 1 h,
+     * Token "mot de passe oublié" (32 octets aléatoires hex, expiration 1 h,
      * usage unique) : les deux colonnes sont vidées après l'usage du lien.
      */
     #[ORM\Column(length: 64, nullable: true)]
@@ -67,7 +67,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     private ?\DateTimeImmutable $dateReinitialisationExpiration = null;
 
     /**
-     * Validé par e-mail : défaut " validé " pour les comptes existants, seules
+     * Validé par e-mail : défaut "validé" pour les comptes existants, seules
      * les nouvelles inscriptions démarrent non validées (confinement + purge).
      */
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
@@ -84,7 +84,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $tokenValidation = null;
 
     /**
-     * Fin du délai de validation (date_inscription + " validation_delai_jours ") :
+     * Fin du délai de validation (date_inscription + "validation_delai_jours") :
      * fixée à l'inscription, JAMAIS prolongée par un renvoi.
      */
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
@@ -92,7 +92,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     /**
      * Dernier renvoi de l'e-mail de validation : anti-spam, renvoi refusé tant
-     * que le cooldown (" validation_renvoi_cooldown ") n'est pas écoulé.
+     * que le cooldown ("validation_renvoi_cooldown") n'est pas écoulé.
      */
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $dateDernierRenvoi = null;
