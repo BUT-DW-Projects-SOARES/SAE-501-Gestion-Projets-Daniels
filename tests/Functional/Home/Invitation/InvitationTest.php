@@ -15,6 +15,7 @@ use App\Service\Invitation\InvitationService;
 use App\Tests\Functional\ProjetTestFixturesTrait;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -648,6 +649,77 @@ final class InvitationTest extends WebTestCase
         $this->assertSame(1, $this->countMembresProjet($projet->getId()));
 
         // L'invitation reste utilisable (refus sans effet de bord).
+        $invitation = $this->entityManager()->getRepository(InvitationProjet::class)->findOneBy(['token' => $invitation->getToken()]);
+        $this->assertNotNull($invitation);
+        $this->assertSame(InvitationProjet::STATUT_EN_ATTENTE, $invitation->getStatut());
+    }
+
+    /**
+     * Acceptation dans une session qui a deja utilise le double-submit
+     * (connexion avec le JS du navigateur, token aleatoire + cookie paire) :
+     * la soumission du formulaire sans double-submit (origine seule) ne doit
+     * pas etre refusee par le verrou de strategie de session.
+     */
+    public function testPostAcceptAfterDoubleSubmitLoginIsAccepted(): void
+    {
+        $projet = $this->createProjetChef('Invitation Lockout '.$this->runId);
+        $invitee = $this->createUser('Vera', 'Invit'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $invitation = $this->inviterParService($projet, $invitee->getEmail(), 'membre');
+
+        $this->logout();
+
+        // Connexion avec double-submit (comme le JS du navigateur).
+        $tok = bin2hex(random_bytes(12));
+        $this->client->getCookieJar()->set(new Cookie('csrf-token_'.$tok, 'csrf-token'));
+        $this->client->request('POST', '/connexion', [
+            'email' => $invitee->getEmail(),
+            'password' => self::PASSWORD,
+            '_csrf_token' => $tok,
+        ]);
+        $this->assertResponseRedirects();
+
+        // Formulaire d'acceptation soumis sans double-submit : le verrou de
+        // session ne doit pas bloquer (origine validee par le referer auto).
+        $this->client->request('POST', '/invitation/'.$invitation->getToken(), [
+            '_csrf_token' => 'csrf-token',
+        ]);
+        $this->assertResponseRedirects('/home/dashboard/projet-'.$projet->getId());
+        $this->entityManager()->clear();
+        $this->assertSame(2, $this->countMembresProjet($projet->getId()));
+    }
+
+    /**
+     * POST cross-origin vers l'acceptation: refuse (422), aucun effet de
+     * bord (invitation en attente, pas de membre). Le probe ne doit pas
+     * non plus deverrouiller la session double-submit (anti-retrogradation):
+     * le trait n'est tente que sur une origine valide.
+     */
+    public function testPostAcceptCrossOriginIsRefusedAndSideEffectFree(): void
+    {
+        $projet = $this->createProjetChef('Invitation CrossOrigin '.$this->runId);
+        $invitee = $this->createUser('Xavi', 'InvitCross'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $invitation = $this->inviterParService($projet, $invitee->getEmail(), 'membre');
+
+        $this->logout();
+
+        // Session verrouillee en double-submit (comme le JS du navigateur).
+        $tok = bin2hex(random_bytes(12));
+        $this->client->getCookieJar()->set(new Cookie('csrf-token_'.$tok, 'csrf-token'));
+        $this->client->request('POST', '/connexion', [
+            'email' => $invitee->getEmail(),
+            'password' => self::PASSWORD,
+            '_csrf_token' => $tok,
+        ]);
+        $this->assertResponseRedirects();
+
+        // Probe cross-origin (Sec-Fetch-Site cross-site): refuse en 422.
+        $this->client->request('POST', '/invitation/'.$invitation->getToken(), ['_csrf_token' => 'csrf-token'], [], ['HTTP_SEC_FETCH_SITE' => 'cross-site']);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('.login-error', 'Le jeton CSRF est invalide. Veuillez renvoyer le formulaire.');
+
+        // Aucun effet de bord: pas de membre, invitation toujours en attente.
+        $this->entityManager()->clear();
+        $this->assertSame(1, $this->countMembresProjet($projet->getId()));
         $invitation = $this->entityManager()->getRepository(InvitationProjet::class)->findOneBy(['token' => $invitation->getToken()]);
         $this->assertNotNull($invitation);
         $this->assertSame(InvitationProjet::STATUT_EN_ATTENTE, $invitation->getStatut());

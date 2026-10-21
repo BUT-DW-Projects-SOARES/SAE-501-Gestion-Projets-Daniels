@@ -63,7 +63,7 @@
 						<div class="invalid-feedback d-block">{{ error.message }}</div>
 					{% endfor %}
 				</div>
-				<input type="hidden" name="_csrf_token" value="{{ csrf_token('submit') }}">
+				<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">
 				<button type="submit" class="btn btn-icone login-btn" title="Créer mon compte" aria-label="Créer mon compte"><i class="bi bi-person-plus" aria-hidden="true"></i><span class="btn-label">Créer mon compte</span></button>
 			</form>
 

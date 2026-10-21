@@ -2,6 +2,7 @@
 
 namespace App\Controller\Home\Invitation;
 
+use App\Controller\Trait\CsrfSansVerrouTrait;
 use App\Entity\InvitationProjet;
 use App\Entity\Utilisateur;
 use App\Repository\InvitationProjetRepository;
@@ -19,6 +20,8 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class InvitationController extends AbstractController
 {
+    use CsrfSansVerrouTrait;
+
     #[Route('/invitation/{token}', name: 'app_invitation_accept')]
     public function accept(
         string $token,
@@ -31,8 +34,9 @@ final class InvitationController extends AbstractController
         $user = $user instanceof Utilisateur ? $user : null;
 
         if ('POST' === $request->getMethod()) {
-            // CSRF stateless (token id "submit", cf. config/packages/csrf.yaml).
-            if (!$this->isCsrfTokenValid('submit', (string) $request->request->get('_csrf_token'))) {
+            // CSRF stateless (token id "submit", cf. config/packages/csrf.yaml),
+            // sans le verrou de session (flux par lien e-mail).
+            if (!$this->estCsrfValide($request, (string) $request->request->get('_csrf_token'))) {
                 return $this->refus422('Le jeton CSRF est invalide. Veuillez renvoyer le formulaire.');
             }
 

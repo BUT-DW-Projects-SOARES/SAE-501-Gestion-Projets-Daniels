@@ -2,6 +2,7 @@
 
 namespace App\Controller\Security;
 
+use App\Controller\Trait\CsrfSansVerrouTrait;
 use App\Entity\Utilisateur;
 use App\Repository\ParametreRepository;
 use App\Repository\UtilisateurRepository;
@@ -33,6 +34,8 @@ use Symfony\Component\Validator\Constraints\NotBlank;
  */
 final class SecurityController extends AbstractController
 {
+    use CsrfSansVerrouTrait;
+
     /**
      * Clés des réglages de validation (table "parametre"), lues ici avec leurs défauts.
      */
@@ -265,8 +268,9 @@ final class SecurityController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
-        // CSRF stateless (token id "submit", cf. config/packages/csrf.yaml).
-        if (!$this->isCsrfTokenValid('submit', (string) $request->request->get('_csrf_token'))) {
+        // CSRF stateless (token id "submit", cf. config/packages/csrf.yaml),
+        // sans le verrou de session (flux par lien e-mail).
+        if (!$this->estCsrfValide($request, (string) $request->request->get('_csrf_token'))) {
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
 
