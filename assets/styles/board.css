@@ -52,7 +52,9 @@
         background: var(--bandeau-fond);
         color: var(--bandeau-texte);
 
-        i {
+        /* Icône de colonne uniquement: sans le >, la règle attrape aussi
+           les icônes des boutons d'action et les gonfle. */
+        > i {
             font-size: 1.3rem;
         }
 

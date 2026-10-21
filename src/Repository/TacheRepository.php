@@ -48,6 +48,45 @@ class TacheRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /**
+     * Dates de création et de complétion des tâches d'un projet, une seule
+     * requête (le burndown calcule les séries par jour dans le contrôleur).
+     *
+     * @return list<array{dateCreation: string, dateTerminaison: string|null}>
+     */
+    public function findBurndownProjet(int $projetId): array
+    {
+        return $this->createQueryBuilder('t')
+            ->join('t.colonne', 'c')
+            ->select('t.dateCreation')
+            ->addSelect('t.dateTerminaison')
+            ->andWhere('c.projet = :projetId')
+            ->setParameter('projetId', $projetId)
+            ->getQuery()
+            ->getScalarResult();
+    }
+
+    /**
+     * Plus vieille date de création d'un projet (départ de la fenêtre du
+     * burndown quand le projet n'a pas de dateDebut), null sans tâche.
+     */
+    public function findMinDateCreationProjet(int $projetId): ?\DateTimeImmutable
+    {
+        // SELECT MIN sur un datetime est non fiable en DQL, d'où le tri + limite 1.
+        $lignes = $this->createQueryBuilder('t')
+            ->join('t.colonne', 'c')
+            ->select('t.dateCreation')
+            ->andWhere('c.projet = :projetId')
+            ->orderBy('t.dateCreation', \SortDirection::Ascending)
+            ->addOrderBy('t.id', \SortDirection::Ascending)
+            ->setMaxResults(1)
+            ->setParameter('projetId', $projetId)
+            ->getQuery()
+            ->getScalarResult();
+
+        return [] === $lignes ? null : new \DateTimeImmutable((string) $lignes[0]['dateCreation']);
+    }
+
     public function countEnRetardProjet(int $projetId, string $typeFin): int
     {
         return (int) $this->getEntityManager()

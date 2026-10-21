@@ -5,7 +5,6 @@ namespace App\Controller\Home;
 use App\Entity\Projet;
 use App\Entity\Utilisateur;
 use App\Repository\ProjetRepository;
-use Doctrine\ORM\Query\SortDirection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Form;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -106,7 +105,7 @@ abstract class BoardController extends AbstractController
             return $projetRepository->createQueryBuilder('p')
                 ->andWhere('p.archive = :archive')
                 ->setParameter('archive', false)
-                ->orderBy('p.id', SortDirection::Ascending)
+                ->orderBy('p.id', \SortDirection::Ascending)
                 ->setMaxResults(1)
                 ->getQuery()
                 ->getOneOrNullResult();

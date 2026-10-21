@@ -89,6 +89,7 @@ final class TacheService
         $tache->setOrdre($this->ordreFinDeColonne($colonne));
         $tache->setCreateur($createur);
         $tache->setDateCreation(new \DateTimeImmutable());
+        $this->syncDateTerminaison($tache, $colonne);
         $this->entityManager->persist($tache);
         $this->entityManager->flush();
 
@@ -130,11 +131,36 @@ final class TacheService
      */
     public function modifierColonne(Colonne $colonne, string $nom, string $type, ?string $couleur, ?string $icone): void
     {
+        $typeAvant = $colonne->getType();
         $colonne->setNom($nom);
         $colonne->setType($type);
         $colonne->setCouleur($couleur);
         $colonne->setIcone($icone);
+
+        if ($typeAvant !== $type) {
+            // Changement de type : les tâches de la colonne suivent le
+            // nouveau statut (date posée ou vidée).
+            foreach ($this->tachesColonne($colonne, null) as $tache) {
+                $this->syncDateTerminaison($tache, $colonne);
+            }
+        }
+
         $this->entityManager->flush();
+    }
+
+    /**
+     * Historique de complétion : posée à l'entrée dans une colonne de type
+     * fin (la date existante est conservée), vidée quand la tâche en sort.
+     */
+    private function syncDateTerminaison(Tache $tache, Colonne $colonne): void
+    {
+        if (Colonne::TYPE_FIN === $colonne->getType()) {
+            if (null === $tache->getDateTerminaison()) {
+                $tache->setDateTerminaison(new \DateTimeImmutable());
+            }
+        } elseif (null !== $tache->getDateTerminaison()) {
+            $tache->setDateTerminaison(null);
+        }
     }
 
     /**
@@ -221,6 +247,7 @@ final class TacheService
             // colonne cible.
             $tache->setOrdre($this->ordreFinDeColonne($colonne));
             $tache->setColonne($colonne);
+            $this->syncDateTerminaison($tache, $colonne);
         }
         // Flush de rattrapage: si deplacer() n'a rien écrit (insertion
         // avant soi-même), les champs sont quand même persistés.
@@ -315,6 +342,7 @@ final class TacheService
 
         if ($source->getId() !== $cible->getId()) {
             $tache->setColonne($cible);
+            $this->syncDateTerminaison($tache, $cible);
 
             $ordre = 0;
             foreach ($this->tachesColonne($source, $idTache) as $t) {

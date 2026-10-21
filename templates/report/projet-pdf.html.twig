@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Rapport {{ projet.nom }}</title>
+    <style>
+        body {
+            font-family: "DejaVu Sans", sans-serif;
+            font-size: 11px;
+            color: #111111;
+            margin: 0;
+            padding: 24px;
+        }
+
+        h1 {
+            font-size: 19px;
+            margin: 0 0 4px 0;
+        }
+
+        h2 {
+            font-size: 13px;
+            margin: 18px 0 6px 0;
+            border-bottom: 1px solid #999999;
+            padding-bottom: 3px;
+        }
+
+        p {
+            margin: 4px 0;
+        }
+
+        .meta {
+            color: #555555;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #999999;
+            padding: 4px 6px;
+            text-align: left;
+            font-size: 11px;
+        }
+
+        th {
+            background: #f0f0f0;
+        }
+
+        .compteur {
+            display: inline-block;
+            border: 1px solid #999999;
+            border-radius: 3px;
+            padding: 4px 10px;
+            margin-right: 8px;
+        }
+
+        .compteur strong {
+            font-size: 15px;
+        }
+
+        .burndown {
+            width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Rapport du projet : {{ projet.nom }}</h1>
+    <p class="meta">Généré le {{ dateGeneration|date('d/m/Y à H:i') }}</p>
+
+    <h2>Compteurs</h2>
+    <table>
+        <tr>
+            <th>Total</th>
+            <th>À faire</th>
+            <th>En cours</th>
+            <th>Terminées</th>
+            <th>En retard</th>
+        </tr>
+        <tr>
+            <td>{{ compteurs.total }}</td>
+            <td>{{ compteurs.aFaire }}</td>
+            <td>{{ compteurs.enCours }}</td>
+            <td>{{ compteurs.terminees }}</td>
+            <td>{{ compteurs.enRetard }}</td>
+        </tr>
+    </table>
+
+    <h2>Burndown</h2>
+    {% if burndownPng %}
+        <img class="burndown" src="{{ burndownPng }}" alt="Diagramme de burndown: charge idéale et charge réelle" />
+    {% elseif burndownVide %}
+        <p>{{ burndownVide }}</p>
+    {% else %}
+        <p>Graphique indisponible sur ce serveur.</p>
+    {% endif %}
+
+    <h2>Répartition des tâches par membres</h2>
+    {% if membres|length > 0 %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Membre</th>
+                    <th>Tâches assignées</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ligne in membres %}
+                    <tr>
+                        <td>{{ ligne.nom }}</td>
+                        <td>{{ ligne.taches }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Aucun membre sur ce projet.</p>
+    {% endif %}
+
+    <h2>Retards</h2>
+    {% if retards|length > 0 %}
+        <p>Retard cumulé : {{ totalRetardHeures }}h sur {{ totalRetards }} tâche{{ totalRetards > 1 ? 's' : '' }} en retard au total.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tâche</th>
+                    <th>Responsable</th>
+                    <th>Temps de retard</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for retard in retards %}
+                    <tr>
+                        <td>{{ retard.titre }}</td>
+                        <td>{{ retard.responsable ?? 'Non assignée' }}</td>
+                        <td>{{ retard.heures }}h</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Aucune tâche en retard.</p>
+    {% endif %}
+</body>
+</html>

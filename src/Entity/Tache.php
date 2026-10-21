@@ -42,6 +42,11 @@ class Tache
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeInterface $dateEcheance = null;
 
+    // Historique de complétion : posée à l'entrée dans une colonne de type
+    // fin, vidée quand la tâche en sort (source du burndown réel).
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeInterface $dateTerminaison = null;
+
     // "nullable" explicite : dans l'ORM 3 il vaudrait true par défaut.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'id_sprint', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -134,6 +139,18 @@ class Tache
     public function setDateEcheance(?\DateTimeInterface $dateEcheance): static
     {
         $this->dateEcheance = $dateEcheance;
+
+        return $this;
+    }
+
+    public function getDateTerminaison(): ?\DateTimeInterface
+    {
+        return $this->dateTerminaison;
+    }
+
+    public function setDateTerminaison(?\DateTimeInterface $dateTerminaison): static
+    {
+        $this->dateTerminaison = $dateTerminaison;
 
         return $this;
     }
