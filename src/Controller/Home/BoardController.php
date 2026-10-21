@@ -156,8 +156,9 @@ abstract class BoardController extends AbstractController
 
     /**
      * Variables de la recherche de tâches (loupe kanban et sprints, lecture
-     * seule): chargées quand le paramètre "recherche" est présent, sinon
-     * ensemble vide (loupe seule, modale fermée, board inchangé). La garde
+     * seule): les choix du formulaire (membres, colonnes, sprints) sont
+     * toujours chargés pour un projet, le paramètre "recherche" conditionne
+     * seulement l'ouverture, les critères et les tâches filtrées. La garde
      * d'accès est celle du board (403/404 avant d'ici).
      *
      * @return array<string, mixed>
@@ -185,13 +186,12 @@ abstract class BoardController extends AbstractController
             ],
         ];
 
-        if (null === $projet || !$request->query->has('recherche')) {
+        if (null === $projet) {
             return $vues;
         }
 
-        $vues['active'] = true;
-        $vues['filtres'] = $this->filtresRecherche($request);
-        $vues['taches'] = $this->tacheRepository->findFiltreesProjet($projet->getId(), $vues['filtres']);
+        // Les choix sont chargés hors paramètre recherche: le formulaire est
+        // utilisable au premier clic sur la loupe.
         $vues['membres'] = $this->membreProjetRepository->findProjet($projet->getId());
         $vues['colonnes'] = $this->colonneRepository->findProjet($projet->getId());
 
@@ -202,6 +202,14 @@ abstract class BoardController extends AbstractController
             $sprints[] = $ligne['sprint'];
         }
         $vues['sprints'] = $sprints;
+
+        if (!$request->query->has('recherche')) {
+            return $vues;
+        }
+
+        $vues['active'] = true;
+        $vues['filtres'] = $this->filtresRecherche($request);
+        $vues['taches'] = $this->tacheRepository->findFiltreesProjet($projet->getId(), $vues['filtres']);
 
         return $vues;
     }

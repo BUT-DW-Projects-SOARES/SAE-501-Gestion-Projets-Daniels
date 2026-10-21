@@ -98,7 +98,7 @@ final class TachesRechercheTest extends WebTestCase
     #[DataProvider('providerBoards')]
     public function testLoupePresenteEtModaleFermeeParDefaut(string $board, string $selecteurBoard): void
     {
-        [$projet] = $this->fixtureProjet();
+        [$projet, $membre] = $this->fixtureProjet();
         $id = $projet->getId();
 
         $crawler = $this->client->request('GET', $board.$id);
@@ -107,6 +107,13 @@ final class TachesRechercheTest extends WebTestCase
         // Modale rendue dans le DOM mais fermée, pas de script d'ouverture.
         $this->assertSame(1, $crawler->filter('#modal-taches-recherche.modal:not(.show)')->count());
         $this->assertStringNotContainsString("getElementById('modal-taches-recherche')", (string) $this->client->getResponse()->getContent());
+        // Les sélecteurs sont déjà remplis (choix chargés hors paramètre
+        // recherche): le formulaire est utilisable au premier clic.
+        $this->assertStringContainsString($membre->getPrenom().' '.$membre->getNom(), (string) $crawler->filter('#taches-recherche-responsable')->text());
+        $this->assertStringContainsString('A faire '.$this->runId, (string) $crawler->filter('#taches-recherche-colonne')->text());
+        $this->assertStringContainsString('Sprint A '.$this->runId, (string) $crawler->filter('#taches-recherche-sprint')->text());
+        // Le tableau de résultats n'est pas rendu.
+        $this->assertSame(0, $crawler->filter('.taches-recherche-resultats')->count());
         // Le board est intact (cible du drag-and-drop conservée).
         $this->assertSame(1, $crawler->filter($selecteurBoard)->count());
         $this->assertNotNull($crawler->filter($selecteurBoard)->attr('data-url-base'));
