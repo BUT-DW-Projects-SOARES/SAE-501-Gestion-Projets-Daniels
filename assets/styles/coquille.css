@@ -221,6 +221,8 @@ header {
     flex: 0 0 250px;
     background: var(--surface-plateau);
     transition: margin-left 0.35s ease;
+    /* Filet de securite: un texte ne doit jamais deborder du panneau. */
+    overflow: hidden;
 
     @media (max-width: 420px) {
         flex: 0 0 100%;
@@ -367,6 +369,8 @@ header {
 .project-dropdown .dropdown-item {
     color: var(--surface-texte);
     background: transparent;
+    /* Noms de projet longs: retour a la ligne dans le menu. */
+    overflow-wrap: break-word;
 }
 
 .project-dropdown .dropdown-item:hover,
@@ -384,6 +388,15 @@ header {
    généré par .dropdown-toggle pour éviter le double chevron. */
 .project-switcher.dropdown-toggle::after {
     display: none;
+}
+
+/* Le texte occupe l'espace après l'icône et peut casser même un mot long. */
+.menu-item > span,
+.project-switcher > span {
+    flex: 1 1 0%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .project-switcher .bi-chevron-down {
@@ -422,4 +435,3 @@ footer {
         padding: 12px;
     }
 }
-
