@@ -25,6 +25,20 @@
         {% else %}
             {# Navigation de période : la fenêtre de 10 jours glisse par pas d'une semaine. #}
             <div class="roadmap-nav">
+                <form class="roadmap-date-picker" method="get" action="{{ path('app_roadmap_projet', {id: projet.id}) }}" data-controller="roadmap-date-picker">
+                    <label class="roadmap-date-picker-control" title="Choisir le premier jour de la période">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <input
+                            type="date"
+                            name="du"
+                            value="{{ du|date('Y-m-d') }}"
+                            min="{{ duMin }}"
+                            max="{{ duMax }}"
+                            aria-label="Choisir le premier jour de la période"
+                            data-action="change->roadmap-date-picker#submit"
+                        >
+                    </label>
+                </form>
                 {% if duPrecedent is not null %}
                     <a class="roadmap-nav-btn" href="{{ path('app_roadmap_projet', {id: projet.id, du: duPrecedent}) }}" aria-label="Période précédente">
                         <i class="bi bi-chevron-left" aria-hidden="true"></i>
@@ -69,7 +83,7 @@
                     <div class="roadmap-days">
                         {% for jour in jours %}
                             {# Le jour courant est surligné dans le bandeau. #}
-                            <span{% if aujCourante is not null and jour == aujCourante %} class="roadmap-days-current"{% endif %}>{{ jour|date('j M') }}</span>
+                            <span class="{% if jour|date('Y-m-d') in joursPasses %}roadmap-days-past{% endif %}{% if aujCourante is not null and jour == aujCourante %} roadmap-days-current{% endif %}">{{ jour|date('j M') }}</span>
                         {% endfor %}
                     </div>
 
@@ -81,11 +95,12 @@
                                 <span class="roadmap-label-objectif" title="{{ ligne.sprint.objectif }}">Objectif: {{ ligne.sprint.objectif }}</span>
                             {% endif %}
                         </div>
-                        <div class="roadmap-track">
+                        <div class="roadmap-track" style="--jours-passes: {{ joursPassesPercent }}%;">
                             <article class="roadmap-bar roadmap-bar--{{ ligne.statut }}"
                                      style="left: {{ ligne.left }}%; width: {{ ligne.width }}%;"
                                      title="{{ ligne.sprint.nom }}: du {{ ligne.sprint.dateDebut|date('d/m/Y') }} au {{ ligne.sprint.dateFin|date('d/m/Y') }}, {{ ligne.terminees }}/{{ ligne.total }} tâches terminées">
                                 <span class="roadmap-bar-fill" style="width: {{ ligne.progress }}%;"></span>
+                                <span class="roadmap-bar-past" style="width: {{ ligne.pastWidth }}%;"></span>
                                 <span class="roadmap-bar-text">{{ ligne.terminees }}/{{ ligne.total }} tâches</span>
                             </article>
                         </div>
