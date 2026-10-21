@@ -28,8 +28,8 @@ class Tache
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 20, options: ['default' => 'normale'])]
-    private string $priorite = 'normale';
+    #[ORM\Column(length: 20, options: ['default' => 'moyenne'])]
+    private string $priorite = 'moyenne';
 
     #[ORM\Column(options: ['default' => 0])]
     private int $ordre = 0;

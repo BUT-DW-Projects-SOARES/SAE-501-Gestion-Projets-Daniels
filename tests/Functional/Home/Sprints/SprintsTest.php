@@ -526,7 +526,7 @@ final class SprintsTest extends WebTestCase
         $this->assertSame(0, $crawler->filter('#tache-sprint-'.$tacheId.' button.tache-delete-btn')->count());
 
         $this->client->request('POST', '/home/sprints/projet-'.$id, [
-            'tache_'.$tacheId.'_modifier' => ['titre' => 'HACK '.$this->runId, 'description' => '', 'priorite' => 'normale', 'dateEcheance' => '', 'responsable' => '', 'sprint' => '', 'colonne' => (string) $colonne->getId(), '_csrf_token' => 'jeton-arbitraire'],
+            'tache_'.$tacheId.'_modifier' => ['titre' => 'HACK '.$this->runId, 'description' => '', 'priorite' => 'moyenne', 'dateEcheance' => '', 'responsable' => '', 'sprint' => '', 'colonne' => (string) $colonne->getId(), '_csrf_token' => 'jeton-arbitraire'],
         ]);
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('.flash-message', 'Requête invalide.');

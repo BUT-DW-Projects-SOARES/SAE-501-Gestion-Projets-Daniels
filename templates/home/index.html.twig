@@ -130,7 +130,7 @@
                                             <h3>{{ tache.titre }}</h3>
                                             <div>
                                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
-                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                                             </div>
                                         </article>
                                     {% else %}
@@ -205,7 +205,7 @@
                                             <h3>{{ tache.titre }}</h3>
                                             <div>
                                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
-                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                                             </div>
                                         </article>
                                     {% else %}

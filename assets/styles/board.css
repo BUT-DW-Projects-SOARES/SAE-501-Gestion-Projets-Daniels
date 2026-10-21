@@ -152,12 +152,6 @@
             var(--tag-urgente-fonce) 8px 12px
         );
     }
-
-    /* Priorité par défaut de la BDD : tag neutre, sans remplissage. */
-    &.tag--normale {
-        color: var(--surface-texte);
-        background: transparent;
-    }
 }
 
 .col-add {

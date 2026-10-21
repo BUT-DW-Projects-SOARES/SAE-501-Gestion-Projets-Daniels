@@ -18,13 +18,12 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 final class TacheService
 {
     /**
-     * Les quatre priorités, libellé affiché => valeur BDD : la clé est le
+     * Les trois priorités, libellé affiché => valeur BDD : la clé est le
      * libellé, la valeur l'option soumise (ChoiceType scalaire).
      */
     public const PRIORITES = [
         'Basse' => 'basse',
         'Moyenne' => 'moyenne',
-        'Normale' => 'normale',
         'Urgente' => 'urgente',
     ];
 
