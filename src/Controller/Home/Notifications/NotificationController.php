@@ -63,6 +63,9 @@ final class NotificationController extends AbstractController
             'toutLu' => $factory
                 ->createNamedBuilder('notifications_tout_lu', FormType::class, null, $options)
                 ->getForm(),
+            'purge' => $factory
+                ->createNamedBuilder('notifications_purge', FormType::class, null, $options)
+                ->getForm(),
             'preferences' => $this->formPreferences($factory, $user, $preferenceRepository, $options),
         ];
 
@@ -88,6 +91,17 @@ final class NotificationController extends AbstractController
             if ($forms['toutLu']->isValid()) {
                 $marquees = $notificationRepository->marquerLuesUtilisateur($user->getId());
                 $this->addFlash('success', sprintf('%d notification(s) marquée(s) comme lue(s).', $marquees));
+
+                return $this->redirectToRoute('app_notifications');
+            }
+
+            return $this->reRenduErreurs($notifications, $this->vues($formsLue, $forms));
+        }
+
+        if ($forms['purge']->isSubmitted()) {
+            if ($forms['purge']->isValid()) {
+                $supprimees = $notificationRepository->supprimerHistoriqueUtilisateur($user->getId());
+                $this->addFlash('success', sprintf('%d notification(s) supprimée(s).', $supprimees));
 
                 return $this->redirectToRoute('app_notifications');
             }
@@ -235,7 +249,7 @@ final class NotificationController extends AbstractController
      * @param array<int, Form> $formsLue
      * @param array<string, Form> $forms
      *
-     * @return array{toutLu: FormView, preferences: FormView, lue: array<int, FormView>}
+     * @return array{toutLu: FormView, purge: FormView, preferences: FormView, lue: array<int, FormView>}
      */
     private function vues(array $formsLue, array $forms): array
     {
@@ -246,6 +260,7 @@ final class NotificationController extends AbstractController
         }
 
         $vues['toutLu'] = $forms['toutLu']->createView();
+        $vues['purge'] = $forms['purge']->createView();
         $vues['preferences'] = $forms['preferences']->createView();
 
         return $vues;

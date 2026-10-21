@@ -13,13 +13,52 @@
             <div class="notif-section-head d-flex align-items-center justify-content-between">
                 <h2>Notifications ({{ notifications|length }})</h2>
                 {% set nonLues = notifications|filter(n => not n.lue)|length %}
-                {% if nonLues > 0 %}
-                <form action="{{ path('app_notifications') }}" method="post" novalidate class="m-0">
-                    {{ form_widget(forms.toutLu._csrf_token) }}
-                    <button type="submit" class="btn btn-icone btn-sm btn-secondary" title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><i class="bi bi-check2-all" aria-hidden="true"></i><span class="btn-label">Tout marquer comme lu</span></button>
-                </form>
+                {% if notifications|length > 0 %}
+                <div class="d-flex gap-2">
+                    {% if nonLues > 0 %}
+                    <form action="{{ path('app_notifications') }}" method="post" novalidate class="m-0">
+                        {{ form_widget(forms.toutLu._csrf_token) }}
+                        <button type="submit" class="btn btn-icone btn-sm btn-secondary" title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><i class="bi bi-check2-all" aria-hidden="true"></i><span class="btn-label">Tout marquer comme lu</span></button>
+                    </form>
+                    {% endif %}
+                    <button type="button" class="btn btn-icone btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#modal-notif-purge" title="Vider l'historique" aria-label="Vider l'historique"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Vider l'historique</span></button>
+                </div>
                 {% endif %}
             </div>
+
+            {% if notifications|length > 0 %}
+            {# Modale de confirmation de la purge (action destructive, meme
+               pattern que les modales du kanban). #}
+            <div class="modal fade" id="modal-notif-purge" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Vider l'historique ?</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">Vider tout votre historique de notifications ? Cette action est définitive.</p>
+                            {% for error in forms.purge.vars.errors %}
+                                <div class="alert alert-danger py-1" role="alert">{{ error.message }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="modal-footer">
+                            <form action="{{ path('app_notifications') }}" method="post" novalidate class="m-0" id="notif-purge-form">
+                                {{ form_widget(forms.purge._csrf_token) }}
+                                <button type="submit" class="btn btn-icone btn-sm btn-danger" title="Vider l'historique" aria-label="Vider l'historique"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Vider l'historique</span></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {# Erreur visible sur une soumission refusee (jeton de securite
+               invalide): le champ cache ne rend rien, sans ce bandeau le
+               re-rendu 422 serait silencieux. #}
+            {% if forms.purge.vars.errors|length > 0 or forms.toutLu.vars.errors|length > 0 or forms.lue|filter(v => v.vars.errors|length > 0)|length > 0 %}
+                <div class="alert alert-danger notif-erreur" role="alert">Soumission refusée (jeton de sécurité invalide). Rechargez la page puis réessayez.</div>
+            {% endif %}
             {% if notifications is empty %}
                 <p class="text-muted notif-empty">Aucune notification. Vous serez prévenu quand une tâche vous sera attribuée ou qu'une échéance approchera.</p>
             {% else %}
