@@ -3,8 +3,10 @@
 namespace App\Controller\Admin;
 
 use App\Entity\MembreProjet;
+use App\Entity\Notification;
 use App\Entity\Utilisateur;
 use App\Repository\MembreProjetRepository;
+use App\Repository\NotificationRepository;
 use App\Repository\ProjetRepository;
 use App\Repository\UtilisateurRepository;
 use App\Service\Admin\AdminConfigService;
@@ -383,6 +385,50 @@ final class AdminController extends AbstractController
             'forms' => $this->formViews($forms),
             'membres' => $membresParProjet,
         ]);
+    }
+
+    /**
+     * Surveillance des notifications (CAP-7), lecture seule : toutes les
+     * notifications de la plateforme (tous utilisateurs), filtres GET par
+     * type et statut lu, aucun POST, aucune action de modification.
+     */
+    #[Route('/admin/notifications', name: 'app_admin_notifications')]
+    public function notifications(Request $request, NotificationRepository $notificationRepository): Response
+    {
+        $type = $this->filtreTypeNotification($request->query->get('type'));
+        $lue = $this->filtreStatutNotification($request->query->get('statut'));
+
+        return $this->render('admin/notifications.html.twig', [
+            'notifications' => $notificationRepository->findToutes($type, $lue),
+            'compteurs' => $notificationRepository->countParType(),
+            'notification_types' => [
+                'attribution' => Notification::TYPE_ATTRIBUTION,
+                'echeance_proche' => Notification::TYPE_ECHEANCE_PROCHE,
+                'echeance_retard' => Notification::TYPE_ECHEANCE_RETARD,
+            ],
+            'typeActif' => $type,
+            'statutActif' => $lue,
+        ]);
+    }
+
+    /**
+     * Filtre GET par type : une valeur inconnue est ignorée (tous les types).
+     */
+    private function filtreTypeNotification(?string $type): ?string
+    {
+        return in_array($type, [Notification::TYPE_ATTRIBUTION, Notification::TYPE_ECHEANCE_PROCHE, Notification::TYPE_ECHEANCE_RETARD], true) ? $type : null;
+    }
+
+    /**
+     * Filtre GET par statut : "lu" ou "non_lu", une valeur inconnue est ignorée.
+     */
+    private function filtreStatutNotification(?string $statut): ?bool
+    {
+        return match ($statut) {
+            'lu' => true,
+            'non_lu' => false,
+            default => null,
+        };
     }
 
     /**

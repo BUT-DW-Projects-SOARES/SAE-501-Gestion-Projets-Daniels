@@ -182,7 +182,17 @@ L'application est accessible sur <http://127.0.0.1:8000/home/dashboard> (ou <htt
 | `php bin/console messenger:consume` | Lancer le worker de messages |
 | `php bin/console app:seed-users` | Créer / mettre à jour les comptes de démo |
 | `php bin/console app:seed-demo` | Créer le projet de démonstration (colonnes, sprints, tâches), `--reset` pour le recréer |
+| `php bin/console app:notify-echeances` | Émettre les alertes d'échéance des notifications (proche / retard), `--dry-run` pour lister sans écrire |
 | `php bin/phpunit` | Lancer les tests |
+
+## Tâches planifiées (cron Plesk)
+
+Deux scripts dans `deploy/` (source de vérité) sont copiés à la racine de `app-sae501/` par le déploiement et journalisent dans leur `.log` :
+
+- `purge-cron.sh` (03:15) : purge des comptes non validés expirés → `app:purge-comptes-non-valides`
+- `echeances-cron.sh` (07:00) : alertes d'échéance des notifications → `app:notify-echeances` (tâches ayant un responsable, hors colonnes `fin` ; fenêtre « imminente » par projet, override possible par utilisateur sur `/home/notifications`)
+
+L'entrée cron Plesk est installée manuellement par le utilisateur (cette page n'est pas pilotée par le déploiement).
 
 ## Bases de données
 

@@ -188,6 +188,15 @@
                                                                             <div class="mb-3">
                                                                                 <label for="projet-{{ id }}-modifier-date-fin" class="form-label">Date de fin prévue</label>
                                                                                 <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-fin" name="projet_{{ id }}_modifier[dateFinPrevue]" value="{{ forms[id].modifier.dateFinPrevue.vars.value }}">
+                                                                             </div>
+                                                                             <div class="mb-3">
+                                                                                 <label for="projet-{{ id }}-modifier-fenetre" class="form-label">Fenêtre d'alerte échéance (heures)</label>
+                                                                                 <input type="number" min="1" max="720" step="1" class="form-control {{ forms[id].modifier.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-fenetre"
+                                                                                     name="projet_{{ id }}_modifier[fenetre]" value="{{ forms[id].modifier.fenetre.vars.value }}" required>
+                                                                                 <div class="form-text">Heures avant l'échéance auxquelles le responsable est alerté (1 à 720).</div>
+                                                                                 {% for error in forms[id].modifier.fenetre.vars.errors %}
+                                                                                     <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                 {% endfor %}
                                                                             </div>
                                                                         </div>
                                                                         <div class="modal-footer">

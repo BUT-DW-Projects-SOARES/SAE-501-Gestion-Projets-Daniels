@@ -1,0 +1,113 @@
+/* Notifications (CAP-7) : cloche + badge du topbar, additions de la page
+   /home/notifications (la page reprend les conventions des pages projets /
+   dashboard : sections, cartes, tableaux striped, boutons icône). */
+
+/* Cloche du topbar (début de .user-actions) : bouton carré, même fond que les
+   boutons .log-btn / .btn-icone (fond clair, icône sombre) pour former un trio
+   homogène avec le bouton déconnexion et le bouton avatar. Badge non-lus en coin. */
+.notif-cloche {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: var(--bandeau-texte);
+    color: var(--bandeau-texte-inverse);
+    font-size: 1.5rem;
+    line-height: 1;
+    text-decoration: none;
+    padding: 0;
+}
+
+.notif-cloche:hover {
+    background: var(--bandeau-texte);
+    opacity: 0.85;
+}
+
+/* Badge non-lus : cercle rouge contenant le compteur, commun a la cloche
+   du topbar et a l'item "Notifications" du menu, affiche uniquement si le
+   nombre est superieur a 0 (condition a l'interieur des templates). */
+.notif-badge {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: #dc3545;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: bold;
+    line-height: 1;
+    text-align: center;
+    pointer-events: none;
+}
+
+/* Cloche du topbar : badge en coin haut-droite du bouton. */
+.notif-cloche .notif-badge {
+    top: -5px;
+    right: -5px;
+}
+
+/* Menu : badge a la bordure droite de l'item "Notifications". */
+.menu-item.notif-menu {
+    position: relative;
+}
+
+.notif-badge--menu {
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+}
+
+/* Page : sous-titre aligné sur le pattern dashboard-subtitle. */
+.notif-page .notif-subtitle {
+    margin: 0 0 26px;
+    font-size: 1rem;
+}
+
+/* Ligne de section : h2 + action à droite (bouton tout-lu). */
+.notif-section-head {
+    margin-bottom: 20px;
+
+    h2 {
+        margin: 0;
+    }
+}
+
+.notif-empty {
+    font-size: 1rem;
+}
+
+/* Table des notifications : la date et les actions ne s'étirent pas. */
+.notif-col-date {
+    width: 170px;
+}
+
+/* Ligne non lue : point en accent + contenu en gras + trait gauche. */
+.notif-point {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.notif-row--nlue .notif-point {
+    background: var(--couleur-principale, #3246a0);
+}
+
+.notif-row--nlue .notif-lien {
+    font-weight: bold;
+}
+
+.notif-row--nlue td:first-child {
+    box-shadow: inset 3px 0 0 var(--couleur-principale, #3246a0);
+}

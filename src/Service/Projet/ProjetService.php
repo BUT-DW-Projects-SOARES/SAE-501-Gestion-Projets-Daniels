@@ -85,12 +85,19 @@ final class ProjetService
         ?string $couleur,
         ?\DateTimeInterface $dateDebut,
         ?\DateTimeInterface $dateFinPrevue,
+        ?int $fenetre = null,
     ): void {
         $projet->setNom($nom);
         $projet->setDescription($description);
         $projet->setCouleur($couleur);
         $projet->setDateDebut($dateDebut);
         $projet->setDateFinPrevue($dateFinPrevue);
+
+        // Fenêtre d'alerte échéance du projet (1-720 h, contrôlée par le formulaire).
+        if (null !== $fenetre) {
+            $projet->setNotificationFenetreHeures($fenetre);
+        }
+
         $this->entityManager->flush();
     }
 

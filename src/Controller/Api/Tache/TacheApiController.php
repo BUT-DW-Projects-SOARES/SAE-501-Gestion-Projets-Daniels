@@ -216,6 +216,7 @@ final class TacheApiController extends ApiBaseController
         // (service partagé, même règle que le kanban).
         $tacheService->modifier(
             $tache,
+            $user,
             $titre,
             $description,
             $priorite,

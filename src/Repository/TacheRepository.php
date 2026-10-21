@@ -211,6 +211,27 @@ class TacheRepository extends ServiceEntityRepository
             ->getScalarResult();
     }
 
+    /**
+     * Balayage d'alertes echeance (commande app:notify-echeances) : toutes
+     * les taches avec un responsable et une echeance, hors colonnes de type
+     * fin ; le tri par echeance rapproche les alertes imminentes en premier.
+     *
+     * @return list<Tache>
+     */
+    public function findPourAlertesEcheance(): array
+    {
+        return $this->createQueryBuilder('t')
+            ->join('t.colonne', 'c')
+            ->andWhere('t.responsable IS NOT NULL')
+            ->andWhere('t.dateEcheance IS NOT NULL')
+            ->andWhere('c.type <> :typeFin')
+            ->setParameter('typeFin', Colonne::TYPE_FIN)
+            ->orderBy('t.dateEcheance', \SortDirection::Ascending)
+            ->addOrderBy('t.id', \SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function countTotal(): int
     {
         return (int) $this->getEntityManager()

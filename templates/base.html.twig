@@ -42,6 +42,15 @@
 		<i class="bi bi-map"></i>
 		<span>Roadmap</span>
 	</a>
+		<a class="menu-item notif-menu {{ current_route == 'app_notifications' ? 'active' : '' }}" href="{{ path('app_notifications') }}">
+			<i class="bi bi-bell"></i>
+			<span>Notifications</span>
+			{# Badge non-lus : le même compteur que la cloche du topbar, masqué à 0. #}
+			{% set nonLues = notification_badge() %}
+			{% if nonLues > 0 %}
+				<span class="notif-badge notif-badge--menu" aria-hidden="true">{{ nonLues > 99 ? '99+' : nonLues }}</span>
+			{% endif %}
+		</a>
 	{# Sélecteur : projets actifs réels du compte (admin : tous),
 	   aucun projet ne figure ici tant qu'il n'est pas créé. #}
 		<a class="menu-item projet-gestion {{ current_route == 'app_gestion_projets' ? 'active' : '' }}" href="{{ path('app_gestion_projets') }}">

@@ -97,6 +97,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $dateDernierRenvoi = null;
 
+    // Override de la fenetre d'alerte echeance (heures, 1-720) : NULL =
+    // suivre la fenetre du projet (colonne projet.notification_fenetre_heures).
+    #[ORM\Column(nullable: true)]
+    private ?int $notificationFenetreHeures = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -273,6 +278,18 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDateValidationExpiration(?\DateTimeImmutable $dateValidationExpiration): static
     {
         $this->dateValidationExpiration = $dateValidationExpiration;
+
+        return $this;
+    }
+
+    public function getNotificationFenetreHeures(): ?int
+    {
+        return $this->notificationFenetreHeures;
+    }
+
+    public function setNotificationFenetreHeures(?int $notificationFenetreHeures): static
+    {
+        $this->notificationFenetreHeures = $notificationFenetreHeures;
 
         return $this;
     }

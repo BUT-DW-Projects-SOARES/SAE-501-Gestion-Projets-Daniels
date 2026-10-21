@@ -1,0 +1,104 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block body %}
+    <div class="notif-page">
+        <h1>Notifications</h1>
+        <p class="notif-subtitle">Attributions de tâches et alertes d'échéance. Les non-lus sont comptés sur la cloche du bandeau.</p>
+
+        {# Liste : même agencement que les sections de la page projets
+           (section + h2, carte, tableau striped, actions par ligne). #}
+        <section class="dashboard-section notif-section">
+            <div class="notif-section-head d-flex align-items-center justify-content-between">
+                <h2>Notifications ({{ notifications|length }})</h2>
+                {% set nonLues = notifications|filter(n => not n.lue)|length %}
+                {% if nonLues > 0 %}
+                <form action="{{ path('app_notifications') }}" method="post" novalidate class="m-0">
+                    {{ form_widget(forms.toutLu._csrf_token) }}
+                    <button type="submit" class="btn btn-icone btn-sm btn-secondary" title="Tout marquer comme lu" aria-label="Tout marquer comme lu"><i class="bi bi-check2-all" aria-hidden="true"></i><span class="btn-label">Tout marquer comme lu</span></button>
+                </form>
+                {% endif %}
+            </div>
+            {% if notifications is empty %}
+                <p class="text-muted notif-empty">Aucune notification. Vous serez prévenu quand une tâche vous sera attribuée ou qu'une échéance approchera.</p>
+            {% else %}
+                <div class="card notif-card h-100">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle notif-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Notification</th>
+                                        <th scope="col" class="notif-col-date">Date</th>
+                                        <th scope="col" class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for notification in notifications %}
+                                    <tr class="{{ notification.lue ? '' : 'notif-row--nlue' }}">
+                                        <td>
+                                            <span class="notif-point" aria-hidden="true"></span>
+                                            {% if notification.lien %}
+                                                <a class="notif-lien" href="{{ notification.lien }}">{{ notification.contenu }}</a>
+                                            {% else %}
+                                                <span class="notif-lien">{{ notification.contenu }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="notif-col-date"><span class="text-muted">{{ notification.dateCreation|date('d/m/Y à H:i') }}</span></td>
+                                        <td class="text-end">
+                                            {% if not notification.lue %}
+                                            <form action="{{ path('app_notifications') }}" method="post" novalidate class="d-inline m-0">
+                                                {{ form_widget(forms.lue[notification.id]._csrf_token) }}
+                                                <button type="submit" class="btn btn-icone btn-sm btn-outline-light" title="Marquer comme lue" aria-label="Marquer comme lue"><i class="bi bi-check2" aria-hidden="true"></i><span class="btn-label">Marquer lu</span></button>
+                                            </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+
+        {# Préférences : même carte que le formulaire « Nouveau projet »
+           (en-tête de carte, champs mb-3, texte d'aide sous le champ). #}
+        <section class="dashboard-section notif-section">
+            <div class="card notif-card h-100">
+                <div class="card-header fw-semibold">Préférences de notification</div>
+                <div class="card-body">
+                    <form action="{{ path('app_notifications') }}" method="post" novalidate class="notif-prefs-form m-0">
+                        {{ form_widget(forms.preferences._csrf_token) }}
+                        <div class="mb-3">
+                            <label for="notif-prefs-canal-attribution" class="form-label">{{ forms.preferences.canalAttribution.vars.label }}</label>
+                            {{ form_widget(forms.preferences.canalAttribution) }}
+                            {% for error in forms.preferences.canalAttribution.vars.errors %}
+                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="notif-prefs-canal-echeance" class="form-label">{{ forms.preferences.canalEcheance.vars.label }}</label>
+                            {{ form_widget(forms.preferences.canalEcheance) }}
+                            {% for error in forms.preferences.canalEcheance.vars.errors %}
+                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="notif-prefs-fenetre" class="form-label">Fenêtre d'alerte personnelle (heures)</label>
+                            <input type="number" min="1" max="720" step="1" class="form-control {{ forms.preferences.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="notif-prefs-fenetre"
+                                name="notifications_preferences[fenetre]" value="{{ forms.preferences.fenetre.vars.value }}" placeholder="Suivre le projet">
+                            <div class="form-text">Fenêtre vide : l'alerte suit la fenêtre du projet de la tâche (défaut 48 h, réglée par le chef ou l'admin). Bornes 1 à 720 heures.</div>
+                            {% for error in forms.preferences.fenetre.vars.errors %}
+                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="btn btn-icone btn-primary" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+{% endblock %}

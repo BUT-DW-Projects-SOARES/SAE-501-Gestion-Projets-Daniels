@@ -1,0 +1,137 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Notifications
+{% endblock %}
+
+{% block admin_body %}
+    <h1>Notifications</h1>
+    <p class="page-subtitle">Surveillance en lecture seule de toutes les notifications de la plateforme, tous utilisateurs confondus.</p>
+
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card admin-card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-bell" aria-hidden="true"></i>Notifications</div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>Total</span>
+                            <span class="badge text-bg-primary" id="admin-notif-count-total">{{ compteurs.total }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>Attribution</span>
+                            <span class="badge text-bg-info" id="admin-notif-count-attribution">{{ compteurs[notification_types.attribution] }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center mb-1">
+                            <span>Echéance proche</span>
+                            <span class="badge text-bg-warning" id="admin-notif-count-echeance-proche">{{ compteurs[notification_types.echeance_proche] }}</span>
+                        </li>
+                        <li class="d-flex justify-content-between align-items-center">
+                            <span>Echéance retard</span>
+                            <span class="badge text-bg-danger" id="admin-notif-count-echeance-retard">{{ compteurs[notification_types.echeance_retard] }}</span>
+                        </li>
+                    </ul>
+                    {% if compteurs.total == 0 %}
+                        <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-12">
+            <div class="card admin-card h-100">
+                <div class="card-header fw-semibold"><i class="bi bi-funnel" aria-hidden="true"></i>Filtres</div>
+                <div class="card-body">
+                    <form action="{{ path('app_admin_notifications') }}" method="get" class="row g-3 align-items-end">
+                        <div class="col-12 col-md-4">
+                            <label for="admin-notif-type" class="form-label">Type</label>
+                            <select id="admin-notif-type" name="type" class="form-select">
+                                <option value="">Tous</option>
+                                <option value="{{ notification_types.attribution }}" {{ typeActif == notification_types.attribution ? 'selected' : '' }}>Attribution</option>
+                                <option value="{{ notification_types.echeance_proche }}" {{ typeActif == notification_types.echeance_proche ? 'selected' : '' }}>Echéance proche</option>
+                                <option value="{{ notification_types.echeance_retard }}" {{ typeActif == notification_types.echeance_retard ? 'selected' : '' }}>Echéance retard</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="admin-notif-statut" class="form-label">Statut</label>
+                            <select id="admin-notif-statut" name="statut" class="form-select">
+                                <option value="">Tous</option>
+                                <option value="non_lu" {{ statutActif === false ? 'selected' : '' }}>Non lu</option>
+                                <option value="lu" {{ statutActif === true ? 'selected' : '' }}>Lu</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-icone btn-primary admin-notif-filtres-appliquer" title="Appliquer les filtres" aria-label="Appliquer les filtres"><i class="bi bi-funnel" aria-hidden="true"></i><span class="btn-label">Appliquer</span></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="card admin-card h-100">
+                <div class="card-header fw-semibold">Toutes les notifications</div>
+                <div class="card-body">
+                    {% if notifications|length == 0 %}
+                        <p class="text-muted mb-0 admin-empty">Aucune donnée.</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle admin-notifications-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Utilisateur</th>
+                                        <th scope="col">Type</th>
+                                        <th scope="col">Contenu</th>
+                                        <th scope="col">Lien</th>
+                                        <th scope="col">Statut</th>
+                                        <th scope="col">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for notification in notifications %}
+                                        <tr>
+                                            <td>
+                                                <div class="admin-notif-user">{{ notification.utilisateur.prenom }} {{ notification.utilisateur.nom }}</div>
+                                                <small class="text-muted d-block">{{ notification.utilisateur.email }}</small>
+                                            </td>
+                                            <td>
+                                                {% if notification.type == notification_types.attribution %}
+                                                    <span class="badge text-bg-info admin-notif-type">Attribution</span>
+                                                {% elseif notification.type == notification_types.echeance_proche %}
+                                                    <span class="badge text-bg-warning admin-notif-type">Echéance proche</span>
+                                                {% elseif notification.type == notification_types.echeance_retard %}
+                                                    <span class="badge text-bg-danger admin-notif-type">Echéance retard</span>
+                                                {% else %}
+                                                    <span class="badge text-bg-secondary admin-notif-type">{{ notification.type }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="admin-notif-contenu">{{ notification.contenu }}</td>
+                                            <td class="admin-notif-lien">
+                                                {% if notification.lien %}
+                                                    <a href="{{ notification.lien }}">{{ notification.lien }}</a>
+                                                {% else %}
+                                                    &ndash;
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if notification.lue %}
+                                                    <span class="badge text-bg-secondary admin-notif-statut">Lue</span>
+                                                {% else %}
+                                                    <span class="badge text-bg-primary admin-notif-statut">Non lue</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="admin-notif-date">{{ notification.dateCreation|date('d/m/Y H:i') }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

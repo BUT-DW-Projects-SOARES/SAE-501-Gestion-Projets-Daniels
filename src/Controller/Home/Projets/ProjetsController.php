@@ -20,6 +20,7 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Form;
@@ -32,6 +33,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Range;
 use Symfony\Component\Validator\Constraints\Regex;
 
 /**
@@ -136,6 +138,7 @@ final class ProjetsController extends AbstractController
                 ->add('couleur', TextType::class, ['data' => $projet->getCouleur()] + $this->optionsCouleur())
                 ->add('dateDebut', DateType::class, ['data' => $projet->getDateDebut()] + $this->optionsDate('Date de début'))
                 ->add('dateFinPrevue', DateType::class, ['data' => $projet->getDateFinPrevue()] + $this->optionsDate('Date de fin prévue'))
+                ->add('fenetre', IntegerType::class, $this->optionsFenetre($projet->getNotificationFenetreHeures()))
                 ->getForm();
 
             // Archiver/déarchiver est déduit de l'état du projet.
@@ -347,6 +350,7 @@ final class ProjetsController extends AbstractController
                         $this->texteOuNull($form->get('couleur')->getData()),
                         $form->get('dateDebut')->getData(),
                         $form->get('dateFinPrevue')->getData(),
+                        $form->get('fenetre')->getData(),
                     ),
                     'archive' => $cible->isArchive()
                         ? $projetService->dearchiver($cible)
@@ -505,6 +509,24 @@ final class ProjetsController extends AbstractController
             'label' => $label,
             'required' => false,
             'input' => 'datetime_immutable',
+        ];
+    }
+
+    /**
+     * Fenêtre d'alerte échéance du projet (heures, 1-720) : le champ est
+     * obligatoire, la borne est vérifiée ici (le service n'en redécline pas).
+     *
+     * @return array<string, mixed>
+     */
+    private function optionsFenetre(int $defaut): array
+    {
+        return [
+            'label' => "Fenêtre d'alerte échéance (heures)",
+            'data' => $defaut,
+            'help' => 'Heures avant l\'échéance auxquelles le responsable est alerté (1 à 720).',
+            'constraints' => [
+                new Range(min: 1, max: 720, notInRangeMessage: 'La fenêtre doit être comprise entre 1 et 720 heures.'),
+            ],
         ];
     }
 
