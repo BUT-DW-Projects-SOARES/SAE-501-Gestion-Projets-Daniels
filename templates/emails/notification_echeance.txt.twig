@@ -1,0 +1,16 @@
+{{ email_accueil() }}
+
+{% if proche %}
+La tâche « {{ titre }} » du projet « {{ projet }} » arrive à échéance
+le {{ echeance }}.
+{% else %}
+La tâche « {{ titre }} » du projet « {{ projet }} » a dépassé son
+échéance du {{ echeance }}.
+{% endif %}
+
+Cliquez sur le lien ci-dessous pour consulter la tâche :
+
+{{ lien }}
+
+{{ email_signature() }}
+Gestion de projets collaboratifs

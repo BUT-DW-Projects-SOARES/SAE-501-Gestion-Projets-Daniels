@@ -7,13 +7,15 @@ use App\Entity\Projet;
 use App\Entity\Sprint;
 use App\Entity\Tache;
 use App\Entity\Utilisateur;
+use App\Service\Notification\NotificationService;
 use App\Service\Projet\ProjetService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Règles du CRUD tâche d'un projet : création ouverte aux membres du projet
- * (tout rôle) et à l'admin, édition et suppression gardées par tâche.
+ * (tout rôle) et à l'admin, édition et suppression gardées par tâche,
+ * notification d'attribution (CAP-7) sur création et modification.
  */
 final class TacheService
 {
@@ -30,6 +32,7 @@ final class TacheService
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjetService $projetService,
+        private readonly NotificationService $notificationService,
     ) {
     }
 
@@ -92,6 +95,12 @@ final class TacheService
         $this->syncDateTerminaison($tache, $colonne);
         $this->entityManager->persist($tache);
         $this->entityManager->flush();
+
+        // Attribution (CAP-7) : responsable posé et différent du créateur
+        // (l'auto-assignation ne notifie personne).
+        if (null !== $responsable) {
+            $this->notificationService->notifierAttribution($tache, $responsable, $createur);
+        }
 
         return $tache;
     }
@@ -222,6 +231,7 @@ final class TacheService
 
     public function modifier(
         Tache $tache,
+        Utilisateur $acteur,
         string $titre,
         ?string $description,
         string $priorite,
@@ -231,6 +241,10 @@ final class TacheService
         ?Colonne $colonne = null,
         ?Tache $avant = null,
     ): void {
+        // L'entité est mutée en place : le responsable précédent est capturé
+        // avant setResponsable (l'ancienne valeur n'est plus accessible après).
+        $responsableAvant = $tache->getResponsable();
+
         $tache->setTitre($titre);
         $tache->setDescription($description);
         $tache->setPriorite($priorite);
@@ -252,6 +266,15 @@ final class TacheService
         // Flush de rattrapage: si deplacer() n'a rien écrit (insertion
         // avant soi-même), les champs sont quand même persistés.
         $this->entityManager->flush();
+
+        // Attribution (CAP-7) : responsable devenu quelqu'un d'autre que le
+        // précédent et que l'acteur (le responsable précédent n'est pas notifié).
+        if (null !== $responsable
+            && $responsable->getId() !== ($responsableAvant?->getId() ?? -1)
+            && $responsable->getId() !== $acteur->getId()
+        ) {
+            $this->notificationService->notifierAttribution($tache, $responsable, $acteur);
+        }
     }
 
     public function supprimer(Tache $tache): void

@@ -44,6 +44,11 @@ class Projet
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeInterface $dateFinPrevue = null;
 
+    // Fenetre d'alerte echeance du projet (heures, 1-720) : defaut 48,
+    // l'override utilisateur (NULL) prime quand il est pose.
+    #[ORM\Column(options: ['default' => 48])]
+    private int $notificationFenetreHeures = 48;
+
     // Colonne NOT NULL de la BDD (dans l'ORM 3, "nullable" vaut true par
     // défaut s'il n'est pas explicite).
     #[ORM\ManyToOne]
@@ -135,6 +140,18 @@ class Projet
     public function setDateFinPrevue(?\DateTimeInterface $dateFinPrevue): static
     {
         $this->dateFinPrevue = $dateFinPrevue;
+
+        return $this;
+    }
+
+    public function getNotificationFenetreHeures(): int
+    {
+        return $this->notificationFenetreHeures;
+    }
+
+    public function setNotificationFenetreHeures(int $notificationFenetreHeures): static
+    {
+        $this->notificationFenetreHeures = $notificationFenetreHeures;
 
         return $this;
     }

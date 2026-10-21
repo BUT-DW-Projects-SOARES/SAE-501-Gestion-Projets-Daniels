@@ -122,11 +122,20 @@ header {
     margin-left: auto;
 }
 
+/* Bouton burger : même fond clair et même gabarit carré que les autres
+   boutons icône du topbar (cloche, avatar, déconnexion). */
 .menu-icon {
-    font-size: 1.7rem;
-    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
     border: none;
-    color: var(--bandeau-texte);
+    border-radius: 10px;
+    background: var(--bandeau-texte);
+    color: var(--bandeau-texte-inverse);
+    font-size: 1.5rem;
+    line-height: 1;
     padding: 0;
 }
 
@@ -150,10 +159,18 @@ header {
     display: none;
 }
 
+/* Bouton avatar (person-circle) : même fond clair et même gabarit carré que la
+   cloche et le bouton déconnexion (trio homogène du topbar). */
 .user-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
     border: none;
-    background: transparent;
-    color: var(--bandeau-texte);
+    border-radius: 10px;
+    background: var(--bandeau-texte);
+    color: var(--bandeau-texte-inverse);
     padding: 0;
     font-size: 1.5rem;
     line-height: 1;

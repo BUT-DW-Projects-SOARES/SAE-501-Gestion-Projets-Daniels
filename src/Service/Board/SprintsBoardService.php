@@ -489,6 +489,7 @@ final class SprintsBoardService extends AbstractBoardService
                         // (un seul chemin de persistance, modifier).
                         $this->tacheService->modifier(
                             $tache,
+                            $user,
                             (string) $form->get('titre')->getData(),
                             Texte::ouNull($form->get('description')->getData()),
                             (string) $form->get('priorite')->getData(),

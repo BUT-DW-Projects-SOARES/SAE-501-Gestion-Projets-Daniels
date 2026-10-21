@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+	<head>
+		<meta charset="UTF-8" />
+		<title>{% if proche %}Échéance proche : {{ titre }}{% else %}Échéance dépassée : {{ titre }}{% endif %}</title>
+	</head>
+	<body>
+		{% set logo = platform_logo() %}
+		<div style="background: {{ platform_color() }}; padding: 12px 20px;">
+			<img src="{{ absolute_url(logo starts with 'http' ? logo : asset(logo)) }}" alt="{{ platform_name() }}" height="34">
+			<span style="color: #ffffff; font-weight: bold; margin-left: 10px;">{{ platform_name() }}</span>
+		</div>
+
+		<p>{{ email_accueil() }}</p>
+
+		{% if proche %}
+		<p>La tâche <strong>« {{ titre }} »</strong> du projet
+		<strong>« {{ projet }} »</strong> arrive à échéance
+		le <strong>{{ echeance }}</strong>.</p>
+		{% else %}
+		<p>La tâche <strong>« {{ titre }} »</strong> du projet
+		<strong>« {{ projet }} »</strong> a dépassé son
+		échéance du <strong>{{ echeance }}</strong>.</p>
+		{% endif %}
+
+		<p>Cliquez sur le lien ci-dessous pour consulter la tâche :</p>
+
+		<p><a href="{{ lien }}" style="color: {{ platform_color() }}">{{ lien }}</a></p>
+
+		<p>{{ email_signature() }}<br>
+		Gestion de projets collaboratifs</p>
+	</body>
+</html>
