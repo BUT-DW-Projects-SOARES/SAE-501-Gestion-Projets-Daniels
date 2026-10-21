@@ -310,11 +310,11 @@ curl -b cookies.txt -X DELETE http://localhost/api/sprints/1
 # Tâches d'un projet
 curl -b cookies.txt "http://localhost/api/taches?projetId=1"
 
-# Créer une tâche (défauts : priorite "normale", première colonne du projet, ordre en fin de colonne)
+# Créer une tâche (défauts : priorite "moyenne", première colonne du projet, ordre en fin de colonne)
 curl -b cookies.txt -X POST -H "Content-Type: application/json" \
      -d '{"projetId":1,"titre":"Ma tâche","responsableId":2,"colonneId":2,"sprintId":1}' \
      http://localhost/api/taches
-# → 201 {"id": 1, "titre": "Ma tâche", "priorite": "normale", ...}
+# → 201 {"id": 1, "titre": "Ma tâche", "priorite": "moyenne", ...}
 
 # Mettre à jour une tâche (partiel : un champ absent conserve sa valeur ; null efface description / dateEcheance / responsableId / sprintId, mais pas priorite / colonneId, obligatoires)
 curl -b cookies.txt -X PUT -H "Content-Type: application/json" \

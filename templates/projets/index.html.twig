@@ -82,7 +82,7 @@
                                     <tbody>
                                         {% for projet in section.projets %}
                                             {% set id = projet.id %}
-                                            {% set stats = stats[id] ?? { 'createur': '', 'nbMembres': 0, 'totalTaches': 0, 'tachesTerminees': 0, 'progression': 0 } %}
+                                            {% set ligneStats = stats[id] ?? { 'createur': '', 'nbMembres': 0, 'totalTaches': 0, 'tachesTerminees': 0, 'progression': 0 } %}
                                             <tr class="projets-row-table" id="projet-ligne-{{ id }}">
                                                 <td class="projets-nom">
                                                     {% if projet.couleur %}
@@ -100,15 +100,15 @@
                                                         <span class="badge text-bg-warning projets-archived">Archivé</span>
                                                     {% endif %}
                                                 </td>
-                                                <td class="projets-createur">{{ stats.createur }}</td>
-                                                <td class="text-center projets-membres">{{ stats.nbMembres }}</td>
+                                                <td class="projets-createur">{{ ligneStats.createur }}</td>
+                                                <td class="text-center projets-membres">{{ ligneStats.nbMembres }}</td>
                                                 <td>
-                                                    {% if stats.totalTaches == 0 %}
-                                                        <span class="projets-progress"></span>
+                                                    {% if ligneStats.totalTaches == 0 %}
+                                                        <span class="projets-progress text-muted">0 %</span>
                                                     {% else %}
-                                                        <div class="progress projets-progress-bar" role="progressbar" aria-label="Progression des tâches du projet" aria-valuenow="{{ stats.progression }}" aria-valuemin="0" aria-valuemax="100" style="height: 1.5rem;">
-                                                            <div class="progress-bar bg-success" style="width: {{ stats.progression }}%;">
-                                                                <span class="projets-progress-label">{{ stats.tachesTerminees }}/{{ stats.totalTaches }}</span>
+                                                        <div class="progress projets-progress-bar" role="progressbar" aria-label="Progression des tâches du projet" aria-valuenow="{{ ligneStats.progression }}" aria-valuemin="0" aria-valuemax="100" style="height: 1.5rem;">
+                                                            <div class="progress-bar bg-success" style="width: {{ ligneStats.progression }}%;">
+                                                                <span class="projets-progress-label">{{ ligneStats.tachesTerminees }}/{{ ligneStats.totalTaches }}</span>
                                                             </div>
                                                         </div>
                                                     {% endif %}
@@ -367,12 +367,12 @@
                                                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                                     </div>
                                                                     <div class="modal-body">
-                                                                        {% if stats.totalTaches == 0 %}
+                                                                        {% if ligneStats.totalTaches == 0 %}
                                                                             <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong> ? Cette action est irréversible.</p>
-                                                                        {% elseif stats.totalTaches == 1 %}
+                                                                        {% elseif ligneStats.totalTaches == 1 %}
                                                                             <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que sa tâche ? Cette action est irréversible.</p>
                                                                         {% else %}
-                                                                            <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que ses {{ stats.totalTaches }} tâches ? Cette action est irréversible.</p>
+                                                                            <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que ses {{ ligneStats.totalTaches }} tâches ? Cette action est irréversible.</p>
                                                                         {% endif %}
                                                                     </div>
                                                                     <div class="modal-footer">

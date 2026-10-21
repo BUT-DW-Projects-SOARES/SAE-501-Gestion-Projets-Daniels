@@ -719,7 +719,7 @@ final class SprintsBoardService
             ->createNamedBuilder($nomForm, FormType::class, null, $options)
             ->add('titre', TextType::class, $this->optionsTitre())
             ->add('description', TextareaType::class, ['label' => 'Description', 'required' => false])
-            ->add('priorite', ChoiceType::class, ['label' => 'Priorité', 'choices' => TacheService::PRIORITES, 'data' => 'normale'])
+            ->add('priorite', ChoiceType::class, ['label' => 'Priorité', 'choices' => TacheService::PRIORITES, 'data' => 'moyenne'])
             ->add('dateEcheance', DateTimeType::class, $this->optionsEcheance())
             ->add('responsable', ChoiceType::class, ['label' => 'Responsable', 'required' => false, 'placeholder' => 'Non assignée', 'choice_value' => 'id', 'choice_label' => static fn (Utilisateur $u): string => $u->getPrenom().' '.$u->getNom(), 'choices' => $utilisateurs])
             ->add('sprint', ChoiceType::class, ['label' => 'Sprint', 'required' => false, 'placeholder' => 'Aucun sprint', 'choice_value' => 'id', 'choice_label' => 'nom', 'choices' => $sprintsParId, 'data' => $sprintDefaut])

@@ -289,3 +289,13 @@ ALTER TABLE sprint
 
 ALTER TABLE invitation_projet
     ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'membre';
+
+-- Version20261021130000 : Taches, défaut de priorité à moyenne
+--
+-- La priorité normale est fusionnée dans moyenne (doublon), migration
+-- de données puis défaut de la colonne.
+
+UPDATE tache SET priorite = 'moyenne' WHERE priorite = 'normale';
+
+ALTER TABLE tache
+    ALTER priorite SET DEFAULT 'moyenne';

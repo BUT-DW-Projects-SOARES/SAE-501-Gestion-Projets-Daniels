@@ -108,12 +108,12 @@ final class TacheApiController extends ApiBaseController
             return $this->jsonValidation($erreurs);
         }
 
-        // Priorité absente : défaut "normale".
+        // Priorité absente : défaut "moyenne".
         $tache = $tacheService->creer(
             $user,
             $this->texteOuNull($input->titre),
             $this->texteOuNull($input->description),
-            null !== $input->priorite ? $input->priorite : 'normale',
+            null !== $input->priorite ? $input->priorite : 'moyenne',
             $dateEcheance,
             $responsable,
             $colonne,

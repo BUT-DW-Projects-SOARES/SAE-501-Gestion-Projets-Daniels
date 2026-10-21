@@ -50,9 +50,10 @@
     min-height: 0;
 }
 
-/* Les colonnes de membres et de sprints tiennent rarement à la largeur
-   d'écran : largeur fixe + défilement horizontal plutôt que des colonnes
-   écrasées. */
+/* Les colonnes d'avancement, de membres et de sprints tiennent rarement à
+   la largeur d'écran : largeur fixe + défilement horizontal plutôt que des
+   colonnes écrasées (ou étirées à l'écran quand il n'y en a qu'une). */
+.dashboard-progress .db-column,
 .dashboard-members .db-column,
 .dashboard-sprints .db-column {
     flex: 0 0 280px;
@@ -130,6 +131,7 @@
     padding: 9px 26px;
     font-size: 0.95rem;
     font-weight: 700;
+    text-decoration: none;
     transition: background 0.2s ease;
 
     &:hover {

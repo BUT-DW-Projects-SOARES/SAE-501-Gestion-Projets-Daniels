@@ -52,7 +52,9 @@
         background: var(--bandeau-fond);
         color: var(--bandeau-texte);
 
-        i {
+        /* Icône de colonne uniquement: sans le >, la règle attrape aussi
+           les icônes des boutons d'action et les gonfle. */
+        > i {
             font-size: 1.3rem;
         }
 
@@ -151,12 +153,6 @@
             var(--tag-urgente-clair) 0 8px,
             var(--tag-urgente-fonce) 8px 12px
         );
-    }
-
-    /* Priorité par défaut de la BDD : tag neutre, sans remplissage. */
-    &.tag--normale {
-        color: var(--surface-texte);
-        background: transparent;
     }
 }
 

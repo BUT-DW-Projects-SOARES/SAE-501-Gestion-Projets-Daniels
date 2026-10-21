@@ -14,7 +14,7 @@ class TacheModifierInput
     public ?string $titre = null;
 
     // Valeurs de TacheService::PRIORITES (arguments d'attribut constants).
-    #[Assert\Choice(choices: ['basse', 'moyenne', 'normale', 'urgente'], message: 'Priorité inconnue.')]
+    #[Assert\Choice(choices: ['basse', 'moyenne', 'urgente'], message: 'Priorité inconnue.')]
     public ?string $priorite = null;
 
     #[Assert\Regex(

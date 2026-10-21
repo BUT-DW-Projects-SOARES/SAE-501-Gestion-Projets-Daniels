@@ -130,7 +130,7 @@
                                             <h3>{{ tache.titre }}</h3>
                                             <div>
                                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
-                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                                             </div>
                                         </article>
                                     {% else %}
@@ -205,7 +205,7 @@
                                             <h3>{{ tache.titre }}</h3>
                                             <div>
                                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
-                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente', 'normale'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
+                                                <span class="tag {{ tache.priorite in ['basse', 'moyenne', 'urgente'] ? 'tag--' ~ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
                                             </div>
                                         </article>
                                     {% else %}
@@ -223,70 +223,83 @@
                 {# Carte et tableau uniquement s'il y a au moins une tache en
                    retard, sinon etat vide discret comme les autres sections. #}
                 {% if retards|length > 0 %}
-                <div class="card">
-                    <div class="card-header db-delay-header">
-                        <span>Retard cumulé</span>
-                        <span class="dashboard-delay-total" aria-label="{{ totalRetards }} {{ totalRetards > 1 ? 'tâches' : 'tâche' }} en retard au total">{{ totalRetardHeures }}h</span>
-                    </div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-striped align-middle">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Tâches</th>
-                                        <th scope="col">Personne associé</th>
-                                        <th scope="col">Temps de retard</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for retard in retards %}
-                                        <tr>
-                                            <td>{{ retard.titre }}</td>
-                                            <td>{{ retard.responsable ? retard.responsable : 'Non assignée' }}</td>
-                                            <td>{{ retard.heures }}h</td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
+                    <div class="card">
+                        <div class="card-header db-delay-header">
+                            <span>Retard cumulé</span>
+                            <span class="dashboard-delay-total" aria-label="{{ totalRetards }} {{ totalRetards > 1 ? 'tâches' : 'tâche' }} en retard au total">{{ totalRetardHeures }}h</span>
                         </div>
-                    </div>
-                </div>
-                {% else %}
-                <p class="text-muted">Aucune donnée.</p>
-                {% endif %}
-            </section>
-
-            {# Burndown et exports : vitrine de l'ancien design en données en
-               dur, passage en réel à venir. #}
-            <section class="dashboard-section">
-                <h2>Burndown</h2>
-                <div class="card db-chart">
-                    <div class="card-header db-chart-title">Diagramme de Burndown</div>
-                    <div class="card-body">
-                        <svg viewBox="0 0 560 320" role="img" aria-label="Diagramme de burndown sur 7 jours">
-                            {% for line in burndown.grid %}
-                                <line x1="40" y1="{{ line.y }}" x2="520" y2="{{ line.y }}" class="db-burndown-grid"></line>
-                                <text x="32" y="{{ line.y + 4 }}" class="db-burndown-axis" text-anchor="end">{{ line.label }}</text>
-                            {% endfor %}
-                            {% for day in burndown.days %}
-                                <text x="{{ day.x }}" y="{{ burndown.dayLabelY }}" class="db-burndown-axis" text-anchor="middle">{{ day.label }}</text>
-                            {% endfor %}
-                            {% for series in burndown.series %}
-                                <polyline points="{{ series.line }}" fill="none" stroke="{{ series.color }}" stroke-width="3"></polyline>
-                                {% for point in series.points %}
-                                    <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="4" fill="{{ series.color }}"></circle>
-                                {% endfor %}
-                            {% endfor %}
-                        </svg>
-                        <div class="dashboard-export">
-                            <h3>Exporter les données</h3>
-                            <div>
-                                <button type="button" class="db-btn btn-icone" title="Exporter en CSV" aria-label="Exporter en CSV"><i class="bi bi-filetype-csv" aria-hidden="true"></i><span class="btn-label">CSV</span></button>
-                                <button type="button" class="db-btn btn-icone" title="Exporter en PDF" aria-label="Exporter en PDF"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="btn-label">PDF</span></button>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Tâches</th>
+                                            <th scope="col">Personne associé</th>
+                                            <th scope="col">Temps de retard</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for retard in retards %}
+                                            <tr>
+                                                <td>{{ retard.titre }}</td>
+                                                <td>{{ retard.responsable ? retard.responsable : 'Non assignée' }}</td>
+                                                <td>{{ retard.heures }}h</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
-                </div>
+                {% else %}
+                    <p class="text-muted">Aucune donnée.</p>
+                {% endif %}
+            </section>
+
+            {# Burndown réel (données de la base du projet) et exports CSV/PDF ;
+               sans fenêtre calculable (pas de tâche, début futur), état vide
+               comme les autres sections, pas de carte. #}
+            <section class="dashboard-section">
+                <h2>Burndown</h2>
+                {% if compteurs.total > 0 and burndown.nbJours > 0 %}
+                    <div class="card db-chart">
+                        <div class="card-header db-chart-title">Diagramme de Burndown</div>
+                        <div class="card-body">
+                            <svg viewBox="0 -22 560 342" role="img" aria-label="{{ burndown.nbJours > 0 ? 'Diagramme de burndown sur ' ~ burndown.nbJours ~ (burndown.nbJours > 1 ? ' jours' : ' jour') : 'Diagramme de burndown' }}">
+                                {# Legende en bande haute (viewBox etendu, pas de
+                                   decalement des coordonnees du graphique). #}
+                                <g class="db-burndown-legend">
+                                    {% for serie in burndown.series %}
+                                        <line x1="{{ 40 + loop.index0 * 142 }}" y1="-14" x2="{{ 54 + loop.index0 * 142 }}" y2="-14" stroke="{{ serie.color }}" stroke-width="3"></line>
+                                        <text x="{{ 58 + loop.index0 * 142 }}" y="-10" class="db-burndown-axis">{{ serie.label }}</text>
+                                    {% endfor %}
+                                </g>
+                                {% for line in burndown.grid %}
+                                    <line x1="40" y1="{{ line.y }}" x2="520" y2="{{ line.y }}" class="db-burndown-grid"></line>
+                                    <text x="32" y="{{ line.y + 4 }}" class="db-burndown-axis" text-anchor="end">{{ line.label }}</text>
+                                {% endfor %}
+                                {% for day in burndown.days %}
+                                    <text x="{{ day.x }}" y="{{ burndown.dayLabelY }}" class="db-burndown-axis" text-anchor="middle">{{ day.label }}</text>
+                                {% endfor %}
+                                {% for series in burndown.series %}
+                                    <polyline points="{{ series.line }}" fill="none" stroke="{{ series.color }}" stroke-width="3"></polyline>
+                                    {% for point in series.points %}
+                                        <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="4" fill="{{ series.color }}"></circle>
+                                    {% endfor %}
+                                {% endfor %}
+                            </svg>
+                            <div class="dashboard-export">
+                                <h3>Exporter les données</h3>
+                                <div>
+                                    <a class="db-btn btn-icone" href="{{ path('app_dashboard_export_csv', {id: projet.id}) }}" title="Exporter en CSV" aria-label="Exporter en CSV"><i class="bi bi-filetype-csv" aria-hidden="true"></i><span class="btn-label">CSV</span></a>
+                                    <a class="db-btn btn-icone" href="{{ path('app_dashboard_export_pdf', {id: projet.id}) }}" title="Exporter en PDF" aria-label="Exporter en PDF"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="btn-label">PDF</span></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-muted">{{ burndown.messageVide }}</p>
+                {% endif %}
             </section>
         </div>
     {% endif %}

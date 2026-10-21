@@ -6,7 +6,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Champs de création / modification d'une tâche, validés par le Validator.
- * Priorité optionnelle: défaut "normale" à la création, champ absent = valeur courante.
+ * Priorité optionnelle: défaut "moyenne" à la création, champ absent = valeur courante.
  */
 class TacheInput
 {
@@ -17,7 +17,7 @@ class TacheInput
     public ?string $description = null;
 
     // Valeurs de TacheService::PRIORITES (arguments d'attribut constants).
-    #[Assert\Choice(choices: ['basse', 'moyenne', 'normale', 'urgente'], message: 'Priorité inconnue.')]
+    #[Assert\Choice(choices: ['basse', 'moyenne', 'urgente'], message: 'Priorité inconnue.')]
     public ?string $priorite = null;
 
     #[Assert\Regex(

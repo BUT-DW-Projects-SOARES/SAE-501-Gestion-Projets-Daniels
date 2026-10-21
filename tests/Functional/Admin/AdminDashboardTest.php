@@ -115,7 +115,7 @@ final class AdminDashboardTest extends WebTestCase
         $this->createTache($aFaire, 'Tache en cours '.$this->runId, $this->admin, $membre1);
         $this->createTache($terminees, 'Tache terminee '.$this->runId, $this->admin, $membre2);
 
-        // Projet sans tâche : progression en tiret, pas de division par zéro.
+        // Projet sans tâche : progression affichée 0 %, pas de division par zéro.
         $this->createProjet('Fixtures Sans Taches '.$this->runId, $this->admin);
 
         // 1/3 → 33 % : troncature par intdiv, pas d'arrondi à 34 %.
@@ -147,7 +147,7 @@ final class AdminDashboardTest extends WebTestCase
 
         $lignesVides = $this->projectRows($crawler, 'Fixtures Sans Taches '.$this->runId);
         $this->assertCount(1, $lignesVides);
-        $this->assertSame('', $lignesVides[0]->filter('.admin-project-progress')->text());
+        $this->assertSame('0 %', $lignesVides[0]->filter('.admin-project-progress')->text());
         $this->assertSame('0', $lignesVides[0]->filter('.admin-project-members')->text());
 
         // Ordre date_creation DESC, id DESC : "Sans Taches" (créé en second) précède "Dashboard".

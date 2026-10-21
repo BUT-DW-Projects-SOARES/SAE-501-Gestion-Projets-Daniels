@@ -28,8 +28,8 @@ class Tache
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(length: 20, options: ['default' => 'normale'])]
-    private string $priorite = 'normale';
+    #[ORM\Column(length: 20, options: ['default' => 'moyenne'])]
+    private string $priorite = 'moyenne';
 
     #[ORM\Column(options: ['default' => 0])]
     private int $ordre = 0;
@@ -41,6 +41,11 @@ class Tache
     // Tâche sans échéance (NULL) : jamais "en retard".
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeInterface $dateEcheance = null;
+
+    // Historique de complétion : posée à l'entrée dans une colonne de type
+    // fin, vidée quand la tâche en sort (source du burndown réel).
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeInterface $dateTerminaison = null;
 
     // "nullable" explicite : dans l'ORM 3 il vaudrait true par défaut.
     #[ORM\ManyToOne]
@@ -134,6 +139,18 @@ class Tache
     public function setDateEcheance(?\DateTimeInterface $dateEcheance): static
     {
         $this->dateEcheance = $dateEcheance;
+
+        return $this;
+    }
+
+    public function getDateTerminaison(): ?\DateTimeInterface
+    {
+        return $this->dateTerminaison;
+    }
+
+    public function setDateTerminaison(?\DateTimeInterface $dateTerminaison): static
+    {
+        $this->dateTerminaison = $dateTerminaison;
 
         return $this;
     }

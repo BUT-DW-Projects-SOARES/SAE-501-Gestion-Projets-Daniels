@@ -379,13 +379,24 @@ final class DashboardTest extends WebTestCase
         $this->assertStringNotContainsString('SEITZ', $textePage);
         $this->assertStringNotContainsString('DUBOIS', $textePage);
 
-        // Burndown et exports : vitrine de l'ancien design, présente sur la page.
+        // Burndown et exports : données réelles du projet, les deux boutons
+        // sont des liens vers les exports CSV et PDF du projet.
         $this->assertSame(1, $crawler->filter('div.db-chart')->count());
         $this->assertSelectorTextContains('.db-chart-title', 'Diagramme de Burndown');
-        $boutonsExport = $crawler->filter('.dashboard-export .db-btn');
-        $this->assertSame(2, $boutonsExport->count());
-        $this->assertSame('CSV', $boutonsExport->eq(0)->text());
-        $this->assertSame('PDF', $boutonsExport->eq(1)->text());
+        $seriesBurndown = $crawler->filter('.db-chart svg polyline');
+        $this->assertSame(2, $seriesBurndown->count());
+        // Un point (cercle) par jour et par série, les cercles sont des
+        // frères des polylines dans le SVG, pas des enfants.
+        $cercles = $crawler->filter('.db-chart svg circle');
+        $this->assertGreaterThan(2, (int) $cercles->count());
+        $this->assertSame(0, $cercles->count() % 2, 'Deux séries sur la même fenêtre de jours, nombre de points pair.');
+        $liensExport = $crawler->filter('.dashboard-export a.db-btn');
+        $this->assertSame(2, $liensExport->count());
+        $this->assertSame(0, $crawler->filter('.dashboard-export button.db-btn')->count());
+        $this->assertSame('CSV', $liensExport->eq(0)->text());
+        $this->assertSame('PDF', $liensExport->eq(1)->text());
+        $this->assertSame('/home/dashboard/projet-'.$projet->getId().'/export/csv', $liensExport->eq(0)->attr('href'));
+        $this->assertSame('/home/dashboard/projet-'.$projet->getId().'/export/pdf', $liensExport->eq(1)->attr('href'));
     }
 
     /**

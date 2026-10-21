@@ -32,7 +32,7 @@ final class KanbanTest extends WebTestCase
 
     /**
      * Un membre crée une tâche depuis la modale de la première colonne (colonne présélectionnée), priorité
-     * normale, ordre en fin de colonne, optionnels NULL si non renseignés.
+     * moyenne, ordre en fin de colonne, optionnels NULL si non renseignés.
      */
     public function testMemberCreatesATaskInTheFirstColumnByDefault(): void
     {
@@ -70,13 +70,13 @@ final class KanbanTest extends WebTestCase
         $this->assertStringContainsString('Tache Create '.$this->runId, $premiereColonne->filter('.col-card h3')->text());
         $this->assertSame(0, $this->kanbanColumn($crawler, 'En cours')->filter('.col-card h3')->count());
 
-        // Optionnels non renseignés : NULL en base, priorité normale, ordre 1.
+        // Optionnels non renseignés : NULL en base, priorité moyenne, ordre 1.
         $tache = $this->tacheParTitre('Tache Create '.$this->runId);
         $this->assertNull($tache->getDescription());
         $this->assertNull($tache->getResponsable());
         $this->assertNull($tache->getDateEcheance());
         $this->assertNull($tache->getSprint());
-        $this->assertSame('normale', $tache->getPriorite());
+        $this->assertSame('moyenne', $tache->getPriorite());
         $this->assertSame(1, $tache->getOrdre());
         $this->assertSame($premiere->getId(), $tache->getColonne()->getId());
     }
@@ -943,7 +943,7 @@ final class KanbanTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $this->client->request('POST', '/home/kanban/projet-'.$id, [
-            'tache_'.$tacheId.'_modifier' => ['titre' => 'HACK '.$this->runId, 'description' => '', 'priorite' => 'normale', 'dateEcheance' => '', 'responsable' => '', 'sprint' => '', '_csrf_token' => 'jeton-arbitraire'],
+            'tache_'.$tacheId.'_modifier' => ['titre' => 'HACK '.$this->runId, 'description' => '', 'priorite' => 'moyenne', 'dateEcheance' => '', 'responsable' => '', 'sprint' => '', '_csrf_token' => 'jeton-arbitraire'],
         ]);
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('.flash-message', 'Requête invalide.');
@@ -1026,7 +1026,7 @@ final class KanbanTest extends WebTestCase
         $carte = $col->filter('.col-card');
         $this->assertSame('Tache Acces '.$this->runId, $carte->filter('h3')->text());
         $this->assertStringContainsString('Membre Kanban', $carte->filter('.assignee')->text());
-        $this->assertStringContainsString('Normale', $carte->filter('.tag')->text());
+        $this->assertStringContainsString('Moyenne', $carte->filter('.tag')->text());
         $this->assertStringContainsString('31/12/2026', $carte->filter('.tache-echeance')->text());
         // Le bouton + de la colonne pointe vers la modale de création.
         $this->assertSame(1, $col->filter('button.col-add[data-bs-target="#modal-colonne-'.$colonne->getId().'-tache"]')->count());

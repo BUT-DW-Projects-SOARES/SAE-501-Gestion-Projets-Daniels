@@ -176,6 +176,38 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertStringContainsString('width: 33%', $ligne->filter('.progress-bar')->attr('style'));
     }
 
+    /**
+     * Régression: les stats (createur, membres, progression) doivent etre
+     * justes sur chaque ligne, pas seulement sur la premiere de la section.
+     */
+    public function testStatsAreShownOnEveryRowNotOnlyTheFirst(): void
+    {
+        $ancien = $this->createProjet('Projet Stats Ancien '.$this->runId, $this->chef);
+        $recent = $this->createProjet('Projet Stats Recent '.$this->runId, $this->chef);
+        $membre = $this->createUser('Mia', 'Stats'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $recent, 'membre');
+        $aFaire = $this->createColonne($recent, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $terminees = $this->createColonne($recent, 'Terminees', 2, null, null, Colonne::TYPE_FIN);
+        $this->createTache($aFaire, 'Tache Stats 1 '.$this->runId, $this->chef);
+        $this->createTache($terminees, 'Tache Stats 2 '.$this->runId, $this->chef);
+
+        $crawler = $this->client->request('GET', '/home/gestion-projets');
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(2, $this->sectionCount($crawler, 'Actifs'));
+
+        // Ligne du projet le plus recent: createur, 1 membre, 1/2.
+        $ligneRecent = $crawler->filter('#projet-ligne-'.$recent->getId());
+        $this->assertStringContainsString('Chef Crud', $ligneRecent->filter('.projets-createur')->text());
+        $this->assertSame('1', trim($ligneRecent->filter('.projets-membres')->text()));
+        $this->assertSame('1/2', trim($ligneRecent->filter('.projets-progress-label')->text()));
+
+        // Deuxieme ligne, celle qui etait aux valeurs par defaut avant le fix.
+        $ligneAncien = $crawler->filter('#projet-ligne-'.$ancien->getId());
+        $this->assertStringContainsString('Chef Crud', $ligneAncien->filter('.projets-createur')->text());
+        $this->assertSame('0', trim($ligneAncien->filter('.projets-membres')->text()));
+        $this->assertSame('0 %', trim($ligneAncien->filter('.projets-progress')->text()));
+    }
+
     public function testCreateWithEmptyNomIsRejectedWith422(): void
     {
         $nbAvant = $this->nbProjets();

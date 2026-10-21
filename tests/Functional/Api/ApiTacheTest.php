@@ -80,7 +80,7 @@ final class ApiTacheTest extends WebTestCase
             'id' => $tache->getId(),
             'titre' => 'Tache Liste '.$this->runId,
             'description' => 'Description liste '.$this->runId,
-            'priorite' => 'normale',
+            'priorite' => 'moyenne',
             'dateEcheance' => '2026-11-30 09:30:00',
             'ordre' => 0,
             'responsableId' => null,
@@ -108,9 +108,9 @@ final class ApiTacheTest extends WebTestCase
         $this->assertIsInt($json['id']);
         $this->assertSame('Tache Create '.$this->runId, $json['titre']);
         $this->assertNull($json['description']);
-        // Défauts : priorité normale, première colonne du projet, pas de
+        // Défauts : priorité moyenne, première colonne du projet, pas de
         // responsable ni de sprint, créateur = auteur.
-        $this->assertSame('normale', $json['priorite']);
+        $this->assertSame('moyenne', $json['priorite']);
         $this->assertNull($json['dateEcheance']);
         $this->assertNull($json['responsableId']);
         $this->assertNull($json['sprintId']);
@@ -240,7 +240,7 @@ final class ApiTacheTest extends WebTestCase
         $this->assertSame('Tache Modifiee '.$this->runId, $json['titre']);
         $this->assertSame('Description a conserver '.$this->runId, $json['description']);
         $this->assertSame('2026-11-30 09:30:00', $json['dateEcheance']);
-        $this->assertSame('normale', $json['priorite']);
+        $this->assertSame('moyenne', $json['priorite']);
         $this->assertSame($responsable->getId(), $json['responsableId']);
     }
 
@@ -346,7 +346,7 @@ final class ApiTacheTest extends WebTestCase
         $this->assertNull($json['responsableId']);
         $this->assertNull($json['sprintId']);
         $this->assertSame('Tache Put Null '.$this->runId, $json['titre']);
-        $this->assertSame('normale', $json['priorite']);
+        $this->assertSame('moyenne', $json['priorite']);
         $this->assertSame($colonneA->getId(), $json['colonneId']);
     }
 

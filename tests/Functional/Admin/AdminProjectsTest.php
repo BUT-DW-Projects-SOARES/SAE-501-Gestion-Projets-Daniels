@@ -165,7 +165,7 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(1, $ligneB->count());
         $this->assertStringContainsString('Archivé', $ligneB->filter('.admin-project-archived')->text());
         $this->assertSame(1, $ligneB->filter('button.admin-project-unarchive-btn')->count());
-        $this->assertSame('', $ligneB->filter('.admin-project-progress')->text());
+        $this->assertSame('0 %', $ligneB->filter('.admin-project-progress')->text());
 
         $ligneC = $crawler->filter('#admin-project-'.$projetC->getId());
         $this->assertSame(1, $ligneC->count());
