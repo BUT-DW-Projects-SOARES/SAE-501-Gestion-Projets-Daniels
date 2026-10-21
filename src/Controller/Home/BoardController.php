@@ -232,7 +232,7 @@ abstract class BoardController extends AbstractController
         $query = $request->query;
 
         return [
-            'q' => trim((string) $query->get('q')),
+            'q' => $this->critereMotCle($query->get('q')),
             'responsable' => $this->critereEntierOuSans($query->get('responsable')),
             'priorite' => $this->critereListe($query->get('priorite'), array_values(TacheService::PRIORITES)),
             'statut' => $this->critereListe($query->get('statut'), array_keys(self::STATUTS)),
@@ -242,6 +242,11 @@ abstract class BoardController extends AbstractController
             'echeanceAu' => $this->critereDateJour($query->get('echeanceAu'), true),
             'enRetard' => $this->critereCase($query->get('enRetard')),
         ];
+    }
+
+    private function critereMotCle(mixed $valeur): string
+    {
+        return is_string($valeur) ? trim($valeur) : '';
     }
 
     private function critereEntier(mixed $valeur): string

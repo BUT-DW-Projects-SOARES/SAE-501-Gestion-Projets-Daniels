@@ -251,8 +251,8 @@ final class TachesRechercheTest extends WebTestCase
     }
 
     /**
-     * Q_JOKERS: "%" et "_" sont échappés, recherche littérale (jamais toute
-     * la table).
+     * Q_JOKERS: "%", "_" et le backslash sont échappés, recherche littérale
+     * (jamais toute la table).
      */
     #[DataProvider('providerBoards')]
     public function testMotCleJokersEchapes(string $board, string $selecteurBoard): void
@@ -260,6 +260,7 @@ final class TachesRechercheTest extends WebTestCase
         [$projet, , $aFaire] = $this->fixtureProjet();
         $id = $projet->getId();
 
+        $this->createTache($aFaire, 'A \ B '.$this->runId, $this->chef);
         $this->createTache($aFaire, 'A % B '.$this->runId, $this->chef);
         $this->createTache($aFaire, 'C _ D '.$this->runId, $this->chef);
         $this->createTache($aFaire, 'Ordinaire '.$this->runId, $this->chef);
@@ -269,6 +270,36 @@ final class TachesRechercheTest extends WebTestCase
 
         $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'q' => '_']);
         $this->assertSame(['C _ D '.$this->runId], $this->titresResultats($crawler));
+
+        $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'q' => 'A \ B']);
+        $this->assertSame(['A \ B '.$this->runId], $this->titresResultats($crawler));
+    }
+
+    /**
+     * Garde de parsing: une valeur mal formée (priorite inconnue, colonne
+     * non numerique) est ignorée, critere non applique, liste complete.
+     */
+    #[DataProvider('providerBoards')]
+    public function testCriteresInvalidesIgnorees(string $board, string $selecteurBoard): void
+    {
+        [$projet, , $aFaire, $enCours] = $this->fixtureProjet();
+        $id = $projet->getId();
+
+        $this->createTache($aFaire, 'T Un '.$this->runId, $this->chef);
+        $this->createTache($enCours, 'T Deux '.$this->runId, $this->chef);
+
+        $complet = [
+            'T Deux '.$this->runId,
+            'T Un '.$this->runId,
+        ];
+
+        // Priorite inconnue: critere non applique.
+        $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'priorite' => 'xxx']);
+        $this->assertSame($complet, $this->titresResultats($crawler));
+
+        // Colonne non numerique: critere non applique.
+        $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'colonne' => 'abc']);
+        $this->assertSame($complet, $this->titresResultats($crawler));
     }
 
     /**
@@ -450,11 +481,12 @@ final class TachesRechercheTest extends WebTestCase
     #[DataProvider('providerBoards')]
     public function testEnRetard(string $board, string $selecteurBoard): void
     {
-        [$projet, , $aFaire, , $terminees, $libre] = $this->fixtureProjet();
+        [$projet, , $aFaire, $enCours, $terminees, $libre] = $this->fixtureProjet();
         $id = $projet->getId();
 
         $maintenant = new \DateTimeImmutable();
         $this->createTache($aFaire, 'T Retard Afaire '.$this->runId, $this->chef, null, null, 'basse', $maintenant->modify('-3 days'));
+        $this->createTache($enCours, 'T Retard Encours '.$this->runId, $this->chef, null, null, 'basse', $maintenant->modify('-2 days'));
         $this->createTache($terminees, 'T Retard Fin '.$this->runId, $this->chef, null, null, 'basse', $maintenant->modify('-3 days'));
         $this->createTache($libre, 'T Retard Libre '.$this->runId, $this->chef, null, null, 'basse', $maintenant->modify('-2 days'));
         $this->createTache($aFaire, 'T Pas Encore '.$this->runId, $this->chef, null, null, 'basse', $maintenant->modify('+2 days'));
@@ -463,6 +495,7 @@ final class TachesRechercheTest extends WebTestCase
         $crawler = $this->pageRecherche($board, $id, ['recherche' => '1', 'enRetard' => '1']);
         $this->assertSame([
             'T Retard Afaire '.$this->runId,
+            'T Retard Encours '.$this->runId,
             'T Retard Libre '.$this->runId,
         ], $this->titresResultats($crawler));
     }
