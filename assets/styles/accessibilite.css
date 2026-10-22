@@ -58,7 +58,7 @@ footer a:focus-visible {
     outline-color: #ffffff;
 }
 
-/* Cibles tactiles d'au moins 44 px (RGAA critère 9.2). */
+/* Cibles tactiles d'au moins 44 px (WCAG 2.2 SC 2.5.8, pratique courante). */
 .menu-icon,
 .user-menu-toggle {
     width: 44px;

@@ -146,6 +146,14 @@
     document.addEventListener('turbo:load', function () {
         var modale = document.getElementById('modal-taches-recherche');
         if (typeof bootstrap !== 'undefined' && modale && modale.hasAttribute('data-taches-recherche-ouverte')) {
+            // Re-ouverture programmatique : Bootstrap ne restitue le focus que
+            // pour un clic data-bs-toggle, on le ramene donc sur le bouton.
+            modale.addEventListener('hidden.bs.modal', function () {
+                var declencheur = document.querySelector('[data-bs-target="#modal-taches-recherche"]');
+                if (declencheur) {
+                    declencheur.focus();
+                }
+            }, { once: true });
             bootstrap.Modal.getOrCreateInstance(modale).show();
         }
     });

@@ -141,15 +141,17 @@
                                                             <button type="button" class="btn btn-icone btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                         </div>
                                                         {# Erreurs de la ligne (formulaires et champs, jeton CSRF invalide); un POST périmé (ligne supprimée) est ignoré silencieusement. #}
-                                                        {% for formLigne in forms[id] %}
-                                                            {% for error in formLigne.vars.errors %}
-                                                                <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
-                                                            {% endfor %}
-                                                            {% for champ in formLigne.children %}
-                                                                {% for error in champ.vars.errors %}
+                                                        {% for cle, formLigne in forms[id] %}
+                                                            {% if not (cle starts with 'membre' or 'inviter' == cle) %}
+                                                                {% for error in formLigne.vars.errors %}
                                                                     <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
                                                                 {% endfor %}
-                                                            {% endfor %}
+                                                                {% for champ in formLigne.children %}
+                                                                    {% for error in champ.vars.errors %}
+                                                                        <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
+                                                                    {% endfor %}
+                                                                {% endfor %}
+                                                            {% endif %}
                                                         {% endfor %}
 
                                                     {% endif %}
@@ -268,9 +270,22 @@
                                                                                                     <option value="{{ choix.value }}" {{ forms[id]['membre_'~idUtilisateur~'_role'].role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                                                                                 {% endfor %}
                                                                                             </select>
-                                                                                            <button type="submit" class="btn btn-icone btn-sm btn-primary projets-membre-role-submit" title="Changer le rôle" aria-label="Changer le rôle"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>
+                                                                                            <button type="submit" class="btn btn-icone btn-sm btn-primary projets-membre-role-submit" title="Changer le rôle de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}" aria-label="Changer le rôle de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>
                                                                                         </form>
-                                                                                        <button type="button" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-btn" data-bs-toggle="modal" data-bs-target="#modal-membre-{{ idUtilisateur }}-retirer-{{ id }}" title="Retirer" aria-label="Retirer"><i class="bi bi-person-slash" aria-hidden="true"></i></button>
+                                                                                        {# Confirmation inline: Bootstrap ne supporte pas les modales
+            imbriquées (ouvrir la confirmation refermerait la modale
+            membres et perdrait le contexte). #}
+<div class="projets-membre-retirer" data-membre-retirer>
+    <button type="button" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-btn" data-membre-retirer-toggle aria-expanded="false" aria-controls="projet-{{ id }}-membre-{{ idUtilisateur }}-retirer-zone" title="Retirer" aria-label="Retirer {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}"><i class="bi bi-person-slash" aria-hidden="true"></i></button>
+    <div class="membre-retirer-zone" id="projet-{{ id }}-membre-{{ idUtilisateur }}-retirer-zone" role="group" aria-label="Confirmer le retrait de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}">
+        <span class="membre-retirer-texte">Retirer {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }} ?</span>
+        <form action="{{ path('app_gestion_projets') }}" method="post" class="d-flex align-items-center gap-1 m-0 projets-membre-retirer-form" id="projet-{{ id }}-membre-{{ idUtilisateur }}-retirer">
+            {{ form_widget(forms[id]['membre_'~idUtilisateur~'_retirer']._csrf_token) }}
+            <button type="submit" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-confirm" title="Confirmer le retrait" aria-label="Confirmer le retrait de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}"><i class="bi bi-person-slash" aria-hidden="true"></i><span class="btn-label">Confirmer</span></button>
+            <button type="button" class="btn btn-icone btn-sm btn-secondary projets-membre-retirer-annuler" data-membre-retirer-annuler title="Annuler" aria-label="Annuler le retrait de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}"><i class="bi bi-x" aria-hidden="true"></i></button>
+        </form>
+    </div>
+</div>
                                                                                     </div>
                                                                                 </td>
                                                                             </tr>
@@ -278,6 +293,20 @@
                                                                     </tbody>
                                                                 </table>
                                                             {% endif %}
+                                                            {% for cle, formMembre in forms[id] %}
+                                                                {% if cle starts with 'membre' or 'inviter' == cle %}
+                                                                    {% for error in formMembre.vars.errors %}
+                                                                        <div class="alert alert-danger py-1 projets-membres-erreur" role="alert">{{ error.message }}</div>
+                                                                    {% endfor %}
+                                                                    {% for champ in formMembre.children %}
+                                                                        {% if champ.vars.name == '_csrf_token' %}
+                                                                            {% for error in champ.vars.errors %}
+                                                                                <div class="alert alert-danger py-1 projets-membres-erreur" role="alert">{{ error.message }}</div>
+                                                                            {% endfor %}
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                {% endif %}
+                                                            {% endfor %}
                                                             {% if forms[id].membre_ajouter.utilisateur.vars.choices|length > 0 %}
                                                                 <p class="text-muted fw-semibold mb-2 projets-membre-add-title">Ajouter un membre</p>
                                                                 <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-membre-ajouter-form" id="projet-{{ id }}-membre-ajouter">
@@ -361,30 +390,6 @@
                                                     </div>
                                                 </div>
                                             </div>
-
-                                            {# Modales de confirmation de retrait, une par membre (sœurs de la modale membres). #}
-                                            {% for membre in membres[id] %}
-                                                {% set idUtilisateur = membre.utilisateur.id %}
-                                                <div class="modal fade projets-membre-retirer-modal" id="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}" tabindex="-1" aria-hidden="true" aria-labelledby="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}-titre">
-                                                    <div class="modal-dialog modal-dialog-centered">
-                                                        <div class="modal-content">
-                                                            <div class="modal-header">
-                                                                <h2 class="modal-title" id="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}-titre">Retirer le membre ?</h2>
-                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                                                            </div>
-                                                            <div class="modal-body">
-                                                                <p class="mb-0">Retirer <strong>{{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}</strong> du projet <strong>{{ projet.nom }}</strong> ?</p>
-                                                            </div>
-                                                            <div class="modal-footer">
-                                                                <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-membre-retirer-form m-0" id="projet-{{ id }}-membre-{{ idUtilisateur }}-retirer">
-                                                                    {{ form_widget(forms[id]['membre_'~idUtilisateur~'_retirer']._csrf_token) }}
-                                                                    <button type="submit" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-confirm" title="Retirer" aria-label="Retirer"><i class="bi bi-person-slash" aria-hidden="true"></i><span class="btn-label">Retirer</span></button>
-                                                                </form>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            {% endfor %}
 
                                             {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
                                                le formulaire de suppression vit dedans, le projet part avec ses tâches (décision groupe 25/09). #}

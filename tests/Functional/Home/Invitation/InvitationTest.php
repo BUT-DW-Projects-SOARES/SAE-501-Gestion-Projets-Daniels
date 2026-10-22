@@ -176,7 +176,8 @@ final class InvitationTest extends WebTestCase
             'projet_'.$id.'_inviter[role]' => 'membre',
         ]);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('#projet-ligne-'.$id.' .projets-action-error', "L'adresse e-mail n'est pas valide.");
+        // Erreur de champ rendue dans la modale membres (form inviter), pas sur la ligne.
+        $this->assertSelectorTextContains('#projet-'.$id.'-inviter', "L'adresse e-mail n'est pas valide.");
         $this->assertSame(0, $this->countInvitations($id));
     }
 
@@ -202,7 +203,8 @@ final class InvitationTest extends WebTestCase
             'projet_'.$id.'_inviter[role]' => 'membre',
         ]);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('#projet-ligne-'.$id.' .projets-action-error', $email.' est déjà invitée au projet.');
+        // Garde du service: erreur de formulaire rendue dans la modale membres, pas sur la ligne.
+        $this->assertSelectorTextContains('#modal-membres-'.$id.' .projets-membres-erreur', $email.' est déjà invitée au projet.');
         $this->assertSame(1, $this->countInvitations($id));
     }
 
@@ -220,7 +222,8 @@ final class InvitationTest extends WebTestCase
             'projet_'.$id.'_inviter[role]' => 'membre',
         ]);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSelectorTextContains('#projet-ligne-'.$id.' .projets-action-error', $membre->getEmail().' est déjà membre du projet.');
+        // Garde du service: erreur de formulaire rendue dans la modale membres, pas sur la ligne.
+        $this->assertSelectorTextContains('#modal-membres-'.$id.' .projets-membres-erreur', $membre->getEmail().' est déjà membre du projet.');
         $this->assertSame(0, $this->countInvitations($id));
     }
 

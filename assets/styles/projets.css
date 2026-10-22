@@ -65,3 +65,20 @@
     justify-content: center;
     width: 100%;
 }
+
+/* Confirmation inline du retrait de membre (modale membres): la zone est
+   masquee par defaut, le JS la deploie a cote du bouton declencheur. */
+.membre-retirer-zone {
+    display: none;
+    align-items: center;
+    gap: 6px;
+}
+
+.membre-retirer-zone.open {
+    display: inline-flex;
+}
+
+.membre-retirer-texte {
+    font-size: 0.85rem;
+    white-space: nowrap;
+}

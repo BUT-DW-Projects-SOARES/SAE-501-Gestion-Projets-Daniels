@@ -140,12 +140,32 @@
 		{% if modalOuverte is defined and modalOuverte %}
 		<script>
 			// Re-rendu 422 : la modale du formulaire en echec se rouvre toute
-			// seule (erreurs et valeurs saisies sont deja dans le HTML).
+			// seule (erreurs et valeurs saisies sont deja dans le HTML). Le focus
+			// va sur le premier champ invalide (ou l'alerte) : le focus trap de
+			// Bootstrap ne pose que le focus sur la div .modal, les erreurs ne
+			// seraient jamais annoncees. A la fermeture, le focus retourne sur le
+			// bouton declencheur (le re-ouverture programmatique ne l'enregistre
+			// pas, Bootstrap le ferait seulement pour un clic data-bs-toggle).
 			// Guard bootstrap (CDN) et repli sur la fin du chargement.
 			(function () {
 				function rouvrir() {
 					var modal = document.getElementById('modal-{{ modalOuverte }}');
 					if (modal && typeof bootstrap !== 'undefined') {
+						modal.addEventListener('hidden.bs.modal', function () {
+							var declencheur = document.querySelector('[data-bs-target="#modal-{{ modalOuverte }}"]');
+							if (declencheur) {
+								declencheur.focus();
+							}
+						}, { once: true });
+						modal.addEventListener('shown.bs.modal', function () {
+							var cible = modal.querySelector('input.is-invalid, select.is-invalid, textarea.is-invalid, [aria-invalid="true"]') || modal.querySelector('[role="alert"]');
+							if (cible) {
+								if (!/^(INPUT|SELECT|TEXTAREA)$/.test(cible.tagName)) {
+									cible.setAttribute('tabindex', '-1');
+								}
+								cible.focus();
+							}
+						}, { once: true });
 						bootstrap.Modal.getOrCreateInstance(modal).show();
 					}
 				}
