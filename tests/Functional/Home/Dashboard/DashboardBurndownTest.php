@@ -225,7 +225,7 @@ final class DashboardBurndownTest extends WebTestCase
         // Le donut reste affiche, seule la carte burndown est vide.
         $this->assertSame(1, $section->filter('.db-donut-card svg')->count());
         $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
-        $this->assertSame($message, $section->filter('p.text-muted')->text());
+        $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
     }
 
     /**

@@ -194,7 +194,8 @@ final class DashboardExportTest extends WebTestCase
     {
         $this->chef = $this->refind($this->chef);
         $projet = $this->createProjet('Projet Export PDF Futur '.$this->runId, $this->chef);
-        $projet->setDateDebut(new \DateTimeImmutable('+5 days'));
+        $debut = new \DateTimeImmutable('+5 days');
+        $projet->setDateDebut($debut);
         $this->entityManager()->flush();
         $this->createMembreProjet($this->chef, $projet, 'chef_projet');
         $aFaire = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
@@ -208,7 +209,7 @@ final class DashboardExportTest extends WebTestCase
         $contenu = (string) $this->client->getResponse()->getContent();
         $this->assertStringStartsWith('%PDF-', $contenu);
         $texte = $this->texteRapport($contenu);
-        $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
+        $message = 'Le projet démarre le '.$debut->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
         $this->assertStringContainsString($message, $texte);
         $this->assertSame(1, substr_count($contenu, '/Subtype /Image'), 'Le rapport doit embarquer le donut seul, pas de burndown.');
     }

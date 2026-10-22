@@ -628,7 +628,8 @@ final class DashboardTest extends WebTestCase
     {
         $this->chef = $this->refind($this->chef);
         $projet = $this->createProjet('Projet Dash Donut Futur '.$this->runId, $this->chef);
-        $projet->setDateDebut(new \DateTimeImmutable('+5 days'));
+        $debut = new \DateTimeImmutable('+5 days');
+        $projet->setDateDebut($debut);
         $this->entityManager()->flush();
         $this->createMembreProjet($this->chef, $projet, 'chef_projet');
         $aFaire = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
@@ -641,14 +642,14 @@ final class DashboardTest extends WebTestCase
         $section = $this->dashboardSection($crawler, 'Burndown');
         // Pas de carte burndown : son message prend sa place dans .db-charts.
         $this->assertSame(0, $section->filter('.db-chart')->count());
-        $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
+        $message = 'Le projet démarre le '.$debut->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
         $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
         // Donut toujours rendu : carte, SVG, le seul segment non nul, total
         // singulier dans l'aria-label.
         $this->assertSame(1, $section->filter('.db-donut-card')->count());
         $this->assertSame(1, $section->filter('.db-donut-card svg')->count());
         $this->assertSame(1, $section->filter('.db-donut-card svg circle')->count());
-        $this->assertStringContainsString(', total 1 tâche', $section->filter('.db-donut-card svg')->attr('aria-label'));
+        $this->assertStringEndsWith(', total 1 tâche', $section->filter('.db-donut-card svg')->attr('aria-label'));
         // Bloc exports toujours rendu.
         $this->assertSame(1, $section->filter('.db-export')->count());
         $this->assertSame('Exporter', $section->filter('.db-export h3')->text());
@@ -678,6 +679,38 @@ final class DashboardTest extends WebTestCase
         $this->assertSame(1, $section->filter('.db-donut-card')->count());
         $this->assertSame(0, $section->filter('.db-donut-card svg')->count());
         $this->assertSame('Aucune tâche dans les colonnes de statut.', $section->filter('.db-donut-card p.text-muted')->text());
+    }
+
+    /**
+     * État vide combiné : début du projet dans le futur et tâche seulement
+     * dans une colonne libre : les deux messages vides sont rendus.
+     */
+    public function testEmptyBurndownWindowAndNoStatusColumnShowBothEmptyMessages(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Donut Double Vide '.$this->runId, $this->chef);
+        $debut = new \DateTimeImmutable('+5 days');
+        $projet->setDateDebut($debut);
+        $this->entityManager()->flush();
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $libre = $this->createColonne($projet, 'Bac', 1);
+        $this->createTache($libre, 'Tache donut double vide '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        // Pas de carte burndown : son message est dans .db-charts.
+        $this->assertSame(0, $section->filter('.db-chart')->count());
+        $message = 'Le projet démarre le '.$debut->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
+        $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
+        // Donut sans segment : carte avec son message, pas de SVG.
+        $this->assertSame(1, $section->filter('.db-donut-card')->count());
+        $this->assertSame(0, $section->filter('.db-donut-card svg')->count());
+        $this->assertSame('Aucune tâche dans les colonnes de statut.', $section->filter('.db-donut-card p.text-muted')->text());
+        // Bloc exports toujours rendu.
+        $this->assertSame(1, $section->filter('.db-export')->count());
     }
 
     // Helpers
