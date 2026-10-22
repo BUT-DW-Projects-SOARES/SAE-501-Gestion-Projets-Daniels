@@ -224,7 +224,7 @@ final class KanbanTest extends WebTestCase
         $colonneSprint = $crawler->filter('.sprint-col')->reduce(
             fn ($c): bool => str_contains((string) $c->filter('header h2')->text(), 'Sprint Affect '.$this->runId)
         );
-        $this->assertSame('1', $colonneSprint->filter('.col-count')->text());
+        $this->assertSame('1 tâches', $colonneSprint->filter('.col-count')->text());
         $this->assertStringContainsString('Tache Affect '.$this->runId, $colonneSprint->filter('.col-card h3')->text());
     }
 
@@ -1167,7 +1167,7 @@ final class KanbanTest extends WebTestCase
         // Colonne réelle : tête kb-tag d'origine mappée par le nom.
         $col = $this->kanbanColumn($crawler, 'A faire');
         $this->assertStringContainsString('kb-tag--todo', $col->filter('header')->attr('class'));
-        $this->assertSame('1', $col->filter('.col-count')->text());
+        $this->assertSame('1 tâches', $col->filter('.col-count')->text());
         // Carte réelle : titre, responsable, tag priorité, échéance.
         $carte = $col->filter('.col-card');
         $this->assertSame('Tache Acces '.$this->runId, $carte->filter('h3')->text());
@@ -1404,8 +1404,8 @@ final class KanbanTest extends WebTestCase
 
         // Les col-count des deux colonnes sont à jour au re-rendu.
         $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
-        $this->assertSame('0', $this->kanbanColumn($crawler, 'A faire')->filter('.col-count')->text());
-        $this->assertSame('2', $this->kanbanColumn($crawler, 'En cours')->filter('.col-count')->text());
+        $this->assertSame('0 tâches', $this->kanbanColumn($crawler, 'A faire')->filter('.col-count')->text());
+        $this->assertSame('2 tâches', $this->kanbanColumn($crawler, 'En cours')->filter('.col-count')->text());
     }
 
     /**
@@ -1992,8 +1992,8 @@ final class KanbanTest extends WebTestCase
 
         // Kanban : col-count des deux colonnes à jour.
         $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
-        $this->assertSame('0', $this->kanbanColumn($crawler, 'À faire')->filter('.col-count')->text());
-        $this->assertSame('2', $this->kanbanColumn($crawler, 'Terminés')->filter('.col-count')->text());
+        $this->assertSame('0 tâches', $this->kanbanColumn($crawler, 'À faire')->filter('.col-count')->text());
+        $this->assertSame('2 tâches', $this->kanbanColumn($crawler, 'Terminés')->filter('.col-count')->text());
 
         // Dashboard : la tâche terminée n'est plus en retard, les compteurs
         // suivent le type (3 / 0 / 1 / 2 / 0).

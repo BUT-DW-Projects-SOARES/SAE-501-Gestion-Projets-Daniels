@@ -60,6 +60,18 @@
             font-size: 15px;
         }
 
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
         .burndown {
             width: 100%;
             height: auto;
@@ -72,13 +84,16 @@
 
     <h2>Compteurs</h2>
     <table>
-        <tr>
-            <th>Total</th>
-            <th>À faire</th>
-            <th>En cours</th>
-            <th>Terminées</th>
-            <th>En retard</th>
-        </tr>
+        <caption class="visually-hidden">Compteurs du projet</caption>
+        <thead>
+            <tr>
+                <th scope="col">Total</th>
+                <th scope="col">À faire</th>
+                <th scope="col">En cours</th>
+                <th scope="col">Terminées</th>
+                <th scope="col">En retard</th>
+            </tr>
+        </thead>
         <tr>
             <td>{{ compteurs.total }}</td>
             <td>{{ compteurs.aFaire }}</td>
@@ -100,10 +115,11 @@
     <h2>Répartition des tâches par membres</h2>
     {% if membres|length > 0 %}
         <table>
+            <caption class="visually-hidden">Répartition des tâches par membres</caption>
             <thead>
                 <tr>
-                    <th>Membre</th>
-                    <th>Tâches assignées</th>
+                    <th scope="col">Membre</th>
+                    <th scope="col">Tâches assignées</th>
                 </tr>
             </thead>
             <tbody>
@@ -123,11 +139,12 @@
     {% if retards|length > 0 %}
         <p>Retard cumulé : {{ totalRetardHeures }}h sur {{ totalRetards }} tâche{{ totalRetards > 1 ? 's' : '' }} en retard au total.</p>
         <table>
+            <caption class="visually-hidden">Tâches en retard</caption>
             <thead>
                 <tr>
-                    <th>Tâche</th>
-                    <th>Responsable</th>
-                    <th>Temps de retard</th>
+                    <th scope="col">Tâche</th>
+                    <th scope="col">Responsable</th>
+                    <th scope="col">Temps de retard</th>
                 </tr>
             </thead>
             <tbody>

@@ -43,3 +43,16 @@
     color: var(--couleur-principale, var(--bandeau-fond));
 }
 
+/* Mention de champ obligatoire : visible à l'écran et lue par les
+   lecteurs d'écran (contrairement à un astérisque seul). */
+.form-mention-obligatoire {
+    margin: 0 0 14px;
+    font-size: 0.88rem;
+    color: var(--surface-texte-attenue);
+}
+
+.form-label-mention {
+    font-weight: normal;
+    color: var(--surface-texte-attenue);
+}
+

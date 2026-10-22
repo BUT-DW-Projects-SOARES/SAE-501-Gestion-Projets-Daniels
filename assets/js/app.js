@@ -21,5 +21,6 @@ import '../styles/projets.css';
 import '../styles/recherche.css';
 import '../styles/notifications.css';
 import '../styles/erreur.css';
+import '../styles/accessibilite.css';
 
 console.log('This log comes from assets/js/app.js - welcome to AssetMapper! 🎉');

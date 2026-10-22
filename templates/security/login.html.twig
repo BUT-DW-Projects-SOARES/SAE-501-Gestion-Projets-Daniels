@@ -18,13 +18,14 @@
 			{% endif %}
 
 			<form action="{{ path('app_security_login') }}" method="post" novalidate>
+				<p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
 				<div class="mb-3">
-					<label for="inputEmail" class="form-label">Adresse e-mail</label>
+					<label for="inputEmail" class="form-label">Adresse e-mail <span class="form-label-mention">- obligatoire</span></label>
 					<input type="email" class="form-control" id="inputEmail" name="email"
 						value="{{ last_username }}" required autofocus autocomplete="email">
 				</div>
 				<div class="mb-3">
-					<label for="inputPassword" class="form-label">Mot de passe</label>
+					<label for="inputPassword" class="form-label">Mot de passe <span class="form-label-mention">- obligatoire</span></label>
 					<input type="password" class="form-control" id="inputPassword" name="password"
 						required autocomplete="current-password">
 				</div>

@@ -8,14 +8,15 @@
     </div>
     <div class="icone-picker-grille">
         {% for iconeNom in icones %}
-            <button type="button" class="icone-picker-item{{ iconeNom == icone ? ' actif' : '' }}" data-icone="{{ iconeNom }}" title="{{ iconeNom }}">
+            <button type="button" class="icone-picker-item{{ iconeNom == icone ? ' actif' : '' }}" data-icone="{{ iconeNom }}" title="{{ iconeNom }}" aria-label="{{ iconeNom }}" aria-pressed="{{ iconeNom == icone ? 'true' : 'false' }}">
                 <i class="bi {{ iconeNom }}" aria-hidden="true"></i>
             </button>
         {% endfor %}
     </div>
-    <input type="hidden" class="icone-picker-valeur" name="{{ nomChamp }}" value="{{ icone }}">
+    <input type="hidden" class="icone-picker-valeur" name="{{ nomChamp }}" value="{{ icone }}"
+        {% if erreurs|length %}aria-invalid="true" aria-describedby="erreur-icone-{{ nomChamp|replace({'[': '-', ']': '-'}) }}"{% endif %}>
     <div class="form-text">Icône de l'en-tête de la colonne, optionnelle.</div>
     {% for error in erreurs %}
-        <div class="invalid-feedback d-block">{{ error.message }}</div>
+        <div class="invalid-feedback d-block" id="erreur-icone-{{ nomChamp|replace({'[': '-', ']': '-'}) }}" role="alert">{{ error.message }}</div>
     {% endfor %}
 </div>

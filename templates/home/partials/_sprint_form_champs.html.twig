@@ -4,12 +4,13 @@
     <div class="alert alert-danger py-1 {{ classeErreurs }}" role="alert">{{ error.message }}</div>
 {% endfor %}
 
+<p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
 <div class="mb-3">
-    <label for="{{ idPrefixe }}-nom" class="form-label">Nom</label>
+    <label for="{{ idPrefixe }}-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
     <input type="text" class="form-control {{ form.nom.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-nom"
-        name="{{ nomForm }}[nom]" value="{{ form.nom.vars.value }}" required maxlength="150" autocomplete="off">
+        name="{{ nomForm }}[nom]" value="{{ form.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if form.nom.vars.errors|length %} aria-invalid="true" aria-describedby="{{ idPrefixe }}-nom-erreur"{% endif %}>
     {% for error in form.nom.vars.errors %}
-        <div class="invalid-feedback d-block">{{ error.message }}</div>
+        <div class="invalid-feedback d-block" id="{{ idPrefixe }}-nom-erreur" role="alert">{{ error.message }}</div>
     {% endfor %}
 </div>
 
@@ -21,31 +22,31 @@
 <div class="mb-3">
     <label for="{{ idPrefixe }}-date-debut" class="form-label">Date de début</label>
     <input type="date" class="form-control {{ form.dateDebut.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-date-debut"
-        name="{{ nomForm }}[dateDebut]" value="{{ form.dateDebut.vars.value }}">
+        name="{{ nomForm }}[dateDebut]" value="{{ form.dateDebut.vars.value }}"{% if form.dateDebut.vars.errors|length %} aria-invalid="true" aria-describedby="{{ idPrefixe }}-date-debut-erreur"{% endif %}>
     {% for error in form.dateDebut.vars.errors %}
-        <div class="invalid-feedback d-block">{{ error.message }}</div>
+        <div class="invalid-feedback d-block" id="{{ idPrefixe }}-date-debut-erreur" role="alert">{{ error.message }}</div>
     {% endfor %}
 </div>
 
 <div class="mb-3">
     <label for="{{ idPrefixe }}-date-fin" class="form-label">Date de fin</label>
     <input type="date" class="form-control {{ form.dateFin.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-date-fin"
-        name="{{ nomForm }}[dateFin]" value="{{ form.dateFin.vars.value }}">
+        name="{{ nomForm }}[dateFin]" value="{{ form.dateFin.vars.value }}"{% if form.dateFin.vars.errors|length %} aria-invalid="true" aria-describedby="{{ idPrefixe }}-date-fin-erreur"{% endif %}>
     {% for error in form.dateFin.vars.errors %}
-        <div class="invalid-feedback d-block">{{ error.message }}</div>
+        <div class="invalid-feedback d-block" id="{{ idPrefixe }}-date-fin-erreur" role="alert">{{ error.message }}</div>
     {% endfor %}
 </div>
 
 <div class="mb-3">
     <label for="{{ idPrefixe }}-position" class="form-label">Position</label>
     <select class="form-select {{ form.position.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-position"
-        name="{{ nomForm }}[position]">
+        name="{{ nomForm }}[position]"{% if form.position.vars.errors|length %} aria-invalid="true" aria-describedby="{{ idPrefixe }}-position-erreur"{% endif %}>
         {% for choix in form.position.vars.choices %}
             <option value="{{ choix.value }}"{{ form.position.vars.value == choix.value ? ' selected' : '' }}>{{ choix.label }}</option>
         {% endfor %}
     </select>
     <div class="form-text">Position du sprint dans le plan, {{ form.position.vars.value == 'ne-pas' ? 'sans changement par défaut.' : 'par défaut en fin de plan.' }}</div>
     {% for error in form.position.vars.errors %}
-        <div class="invalid-feedback d-block">{{ error.message }}</div>
+        <div class="invalid-feedback d-block" id="{{ idPrefixe }}-position-erreur" role="alert">{{ error.message }}</div>
     {% endfor %}
 </div>
