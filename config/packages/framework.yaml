@@ -8,6 +8,9 @@ framework:
     #esi: true
     #fragments: true
 
+    # Page d'erreur du site (404, 403, 500...) au lieu de la page par defaut.
+    error_controller: App\Controller\Site\ErrorController
+
     # Expéditeur d'enveloppe: les boîtes destinataires refusent un e-mail dont le "From" ne correspond pas
     # au serveur SMTP (d'où le couplage avec app.mail_from, posé aussi en en-tête par AdminUserService).
     mailer:

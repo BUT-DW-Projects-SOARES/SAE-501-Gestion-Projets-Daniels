@@ -1,0 +1,70 @@
+/* Page d'erreur (404, 403, 500...) : même gabarit de carte que la page de connexion. */
+.error-page {
+    display: flex;
+    justify-content: center;
+    padding: 40px 0;
+}
+
+.error-card {
+    width: 100%;
+    max-width: 460px;
+    background: var(--surface-plateau);
+    border-radius: 15px;
+    padding: 40px 32px;
+    color: var(--surface-texte);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    text-align: center;
+
+    h1 {
+        margin: 0 0 10px;
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.error-icon {
+    width: 68px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--bandeau-fond) 14%, transparent);
+    color: var(--bandeau-fond);
+    font-size: 2rem;
+}
+
+.error-code {
+    margin: 0 0 6px;
+    font-size: clamp(3.2rem, 8vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--bandeau-fond);
+}
+
+.error-message {
+    margin-bottom: 26px;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--surface-texte-attenue);
+}
+
+.error-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .login-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: auto;
+        padding: 10px 22px;
+    }
+}
