@@ -546,7 +546,7 @@ final class DashboardTest extends WebTestCase
         $this->assertSame('img', $svg->attr('role'));
         $aria = $svg->attr('aria-label');
         $this->assertStringContainsString('Répartition des tâches par statut', $aria);
-        foreach (['À faire 1', 'En cours 1', 'Terminées 1', 'En retard 1'] as $partie) {
+        foreach (['À faire 1', 'En cours 1', 'Terminées 1', 'En retard 1', ', total 3 tâches'] as $partie) {
             $this->assertStringContainsString($partie, $aria);
         }
 
@@ -589,6 +589,7 @@ final class DashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
         $section = $this->dashboardSection($crawler, 'Burndown');
+        $this->assertStringContainsString(', total 4 tâches', $section->filter('.db-donut-card svg')->attr('aria-label'));
         $items = $section->filter('.db-donut-legende-item');
         $this->assertSame(4, $items->count());
         $this->assertSame('À faire', $items->eq(0)->filter('.db-donut-legende-libelle')->text());
@@ -617,6 +618,99 @@ final class DashboardTest extends WebTestCase
         $this->assertSame(0, $section->filter('.db-donut-card')->count());
         $this->assertSame(0, $section->filter('svg')->count());
         $this->assertSame('Aucune tâche sur ce projet : le diagramme reste vide.', $section->filter('p.text-muted')->text());
+    }
+
+    /**
+     * Fenêtre burndown vide (début du projet dans le futur) : le message
+     * remplace la carte burndown, donut et bloc exports restent rendus.
+     */
+    public function testDonutAndExportsStayWhenTheBurndownWindowIsEmpty(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Donut Futur '.$this->runId, $this->chef);
+        $debut = new \DateTimeImmutable('+5 days');
+        $projet->setDateDebut($debut);
+        $this->entityManager()->flush();
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $aFaire = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $this->createTache($aFaire, 'Tache donut futur '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        // Pas de carte burndown : son message prend sa place dans .db-charts.
+        $this->assertSame(0, $section->filter('.db-chart')->count());
+        $message = 'Le projet démarre le '.$debut->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
+        $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
+        // Donut toujours rendu : carte, SVG, le seul segment non nul, total
+        // singulier dans l'aria-label.
+        $this->assertSame(1, $section->filter('.db-donut-card')->count());
+        $this->assertSame(1, $section->filter('.db-donut-card svg')->count());
+        $this->assertSame(1, $section->filter('.db-donut-card svg circle')->count());
+        $this->assertStringEndsWith(', total 1 tâche', $section->filter('.db-donut-card svg')->attr('aria-label'));
+        // Bloc exports toujours rendu.
+        $this->assertSame(1, $section->filter('.db-export')->count());
+        $this->assertSame('Exporter', $section->filter('.db-export h3')->text());
+    }
+
+    /**
+     * Tâches toutes hors des colonnes de statut (colonne libre) : pas de
+     * SVG donut, message de la carte, le burndown reste rendu.
+     */
+    public function testDonutShowsTheEmptyMessageWhenNoTaskIsInAStatusColumn(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Donut Libre '.$this->runId, $this->chef);
+        $this->entityManager()->flush();
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $libre = $this->createColonne($projet, 'Bac', 1);
+        $this->createTache($libre, 'Tache donut libre '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        // Le burndown reste rendu (fenêtre depuis la plus vieille tâche).
+        $this->assertSame(1, $section->filter('.db-chart')->count());
+        // Donut sans segment : carte avec message, pas de SVG.
+        $this->assertSame(1, $section->filter('.db-donut-card')->count());
+        $this->assertSame(0, $section->filter('.db-donut-card svg')->count());
+        $this->assertSame('Aucune tâche dans les colonnes de statut.', $section->filter('.db-donut-card p.text-muted')->text());
+    }
+
+    /**
+     * État vide combiné : début du projet dans le futur et tâche seulement
+     * dans une colonne libre : les deux messages vides sont rendus.
+     */
+    public function testEmptyBurndownWindowAndNoStatusColumnShowBothEmptyMessages(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Donut Double Vide '.$this->runId, $this->chef);
+        $debut = new \DateTimeImmutable('+5 days');
+        $projet->setDateDebut($debut);
+        $this->entityManager()->flush();
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $libre = $this->createColonne($projet, 'Bac', 1);
+        $this->createTache($libre, 'Tache donut double vide '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        // Pas de carte burndown : son message est dans .db-charts.
+        $this->assertSame(0, $section->filter('.db-chart')->count());
+        $message = 'Le projet démarre le '.$debut->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
+        $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
+        // Donut sans segment : carte avec son message, pas de SVG.
+        $this->assertSame(1, $section->filter('.db-donut-card')->count());
+        $this->assertSame(0, $section->filter('.db-donut-card svg')->count());
+        $this->assertSame('Aucune tâche dans les colonnes de statut.', $section->filter('.db-donut-card p.text-muted')->text());
+        // Bloc exports toujours rendu.
+        $this->assertSame(1, $section->filter('.db-export')->count());
     }
 
     // Helpers

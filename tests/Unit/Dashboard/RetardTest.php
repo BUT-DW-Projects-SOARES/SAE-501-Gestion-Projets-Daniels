@@ -42,7 +42,7 @@ final class RetardTest extends TestCase
     {
         $maintenant = new \DateTimeImmutable(self::MAINTENANT);
         $lignes = [];
-        for ($heures = 1; $heures <= 11; $heures++) {
+        for ($heures = 11; $heures >= 1; $heures--) {
             $lignes[] = [
                 'titre' => 'Tache '.$heures,
                 'dateEcheance' => $maintenant->modify('-'.$heures.' hours')->format('Y-m-d H:i:s'),
@@ -57,8 +57,8 @@ final class RetardTest extends TestCase
         $this->assertSame(66, $result['totalHeures'], 'Total sur les 11 (1+...+11), pas sur les 10 affichées.');
         $this->assertCount(11, $result['toutes']);
         $this->assertCount(10, $result['lignes']);
-        $this->assertSame('Tache 10', $result['lignes'][9]['titre'], 'La 11e ligne (moins en retard) est masquée.');
-        $this->assertSame(10, $result['lignes'][9]['heures']);
+        $this->assertSame('Tache 2', $result['lignes'][9]['titre'], 'La 11e ligne (la moins en retard) est masquée.');
+        $this->assertSame(2, $result['lignes'][9]['heures']);
         $this->assertNull($result['lignes'][0]['responsable']);
         $this->assertSame('Jean Dupont', $result['lignes'][1]['responsable']);
     }

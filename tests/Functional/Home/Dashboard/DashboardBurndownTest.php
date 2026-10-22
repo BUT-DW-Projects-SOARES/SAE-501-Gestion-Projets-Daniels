@@ -203,8 +203,8 @@ final class DashboardBurndownTest extends WebTestCase
     }
 
     /**
-     * Debut du projet dans le futur avec des taches: pas de carte, message
-     * d'etat vide adapte (pas la grille neutre sans serie).
+     * Debut futur avec des taches: pas de carte burndown, message d'etat
+     * vide, donut et exports affiches comme dans le rapport PDF.
      */
     public function testBurndownOfAFutureProjectShowsTheEmptyState(): void
     {
@@ -222,9 +222,10 @@ final class DashboardBurndownTest extends WebTestCase
 
         $section = $this->dashboardSection($crawler, 'Burndown et répartition des tâches');
         $this->assertSame(0, $section->filter('div.db-chart')->count());
-        $this->assertSame(0, $section->filter('svg')->count());
+        // Le donut reste affiche, seule la carte burndown est vide.
+        $this->assertSame(1, $section->filter('.db-donut-card svg')->count());
         $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
-        $this->assertSame($message, $section->filter('p.text-muted')->text());
+        $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
     }
 
     /**
