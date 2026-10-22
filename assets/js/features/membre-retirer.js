@@ -1,7 +1,4 @@
-// Confirmation inline du retrait de membre (modale membres, gestion de
-// projets + admin): Bootstrap ne supporte pas les modales imbriquees, la
-// confirmation se deploie a cote du bouton declencheur, le bouton Annuler
-// (ou Echap) la referme et rend le focus au declencheur.
+// Confirmation inline du retrait de membre (modale membres, gestion de projets + admin): Bootstrap ne supporte pas les modales imbriquées, elle se déploie à côté du déclencheur, Annuler (ou Échap) la referme et rend le focus.
 let zoneOuverte = null;
 
 const fermeZone = (zone) => {

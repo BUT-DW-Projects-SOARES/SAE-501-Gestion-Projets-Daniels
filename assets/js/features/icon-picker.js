@@ -1,9 +1,5 @@
-// Picker d'icônes des modales de colonne (création, modification) : un clic
-// sur la grille met à jour le champ caché et l'aperçu de la modale, la
-// recherche filtre la grille par nom d'icône.
-// turbo:load plutôt que DOMContentLoaded: avec Turbo, naviguer remplace le
-// <body> sans recharger le document et DOMContentLoaded ne se reproduit pas.
-// Le guard data-icon-picker-bound évite un double-bind (hash d'asset changé).
+// Picker d'icônes des modales de colonne (création, modification): un clic sur la grille met à jour le champ caché et l'aperçu, la recherche filtre par nom d'icône.
+// turbo:load plutôt que DOMContentLoaded (le <body> est remplacé sans recharger le document); le guard data-icon-picker-bound évite un double-bind.
 
 function bindIconPicker(modale) {
     const grille = modale.querySelector('.icone-picker-grille');

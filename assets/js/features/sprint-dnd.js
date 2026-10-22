@@ -1,12 +1,5 @@
-// Drag-and-drop de la page sprints (SortableJS, CDN dans le layout), deux
-// niveaux: sprints entre eux (poignee = entete de colonne, groupe distinct
-// des taches) et taches entre les sprints (zones = listes de cartes, y
-// compris la colonne "Sans sprint"). Deplacement optimiste dans le DOM +
-// POST de l'endpoint "deplacer", toast vert en succes, rollback + toast
-// rouge en cas d'echec (aucun echec silencieux). turbo:load plutot que
-// DOMContentLoaded: avec Turbo, naviguer remplace le <body> sans recharger
-// le document. Les guards data-dnd-* evitent un double-bind (hash d'asset
-// change).
+// Drag-and-drop de la page sprints (SortableJS, CDN dans le layout), deux niveaux: sprints entre eux (poignée = en-tête de colonne) et tâches entre sprints (zones = listes de cartes, y compris "Sans sprint").
+// Déplacement optimiste + POST de l'endpoint "deplacer", toast vert en succès, rollback + toast rouge en échec; turbo:load (le <body> est remplacé sans recharger le document), les guards data-dnd-* évitent un double-bind.
 
 // Memes delai et gabarit que le toast du layout et le DnD kanban.
 const delaiToastMs = 5000;

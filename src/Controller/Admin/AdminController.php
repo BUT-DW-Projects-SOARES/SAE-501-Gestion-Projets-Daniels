@@ -388,7 +388,7 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * Surveillance des notifications (CAP-7), lecture seule : toutes les
+     * Surveillance des notifications, lecture seule : toutes les
      * notifications de la plateforme (tous utilisateurs), filtres GET par
      * type et statut lu, aucun POST, aucune action de modification.
      */

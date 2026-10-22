@@ -27,7 +27,7 @@ class MembreProjet
     #[ORM\JoinColumn(name: 'id_projet', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private Projet $projet;
 
-    #[ORM\Column(length: 20, options: ['default' => 'membre', 'comment' => 'chef_projet ou membre (US1.2)'])]
+    #[ORM\Column(length: 20, options: ['default' => 'membre', 'comment' => 'chef_projet ou membre'])]
     private string $role = 'membre';
 
     // Type explicite requis : sans lui, Doctrine inférerait "string" pour un DateTimeInterface.

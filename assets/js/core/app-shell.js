@@ -1,7 +1,5 @@
-// Toggle du menu latéral; le dropdown de projet est géré par le JS Bootstrap.
-// turbo:load plutôt que DOMContentLoaded: avec Turbo, naviguer remplace le
-// <body> sans recharger le document et DOMContentLoaded ne se reproduit pas.
-// Le guard data-sidebar-toggle-bound évite un double-bind (hash d'asset changé).
+// Toggle du menu latéral (le dropdown de projet est géré par le JS Bootstrap).
+// turbo:load plutôt que DOMContentLoaded (le <body> est remplacé sans recharger le document); le guard data-sidebar-toggle-bound évite un double-bind.
 // Meme seuil que la media query --ecran-etroit du CSS.
 const ecranEtroitPx = 420;
 document.addEventListener('turbo:load', () => {
