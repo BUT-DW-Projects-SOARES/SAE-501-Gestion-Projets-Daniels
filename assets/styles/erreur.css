@@ -1,7 +1,11 @@
-/* Page d'erreur (404, 403, 500...) : même gabarit de carte que la page de connexion. */
+/* Page d'erreur (404, 403, 500...) : même gabarit de carte que la page de connexion.
+   Le panneau de contenu a une hauteur definie (entre header et footer), la carte
+   est centree horizontalement et verticalement dans cette zone. */
 .error-page {
     display: flex;
     justify-content: center;
+    align-items: center;
+    min-height: 100%;
     padding: 40px 0;
 }
 

@@ -38,10 +38,14 @@
 	<body class="app-shell" data-bs-theme="{{ platform_theme() == 'sombre' ? 'dark' : 'light' }}">
 		<a href="#contenu-principal" class="lien-evitement">Aller au contenu principal</a>
 		{% set current_route = app.request.attributes.get('_route') %}
+		{# Page d'erreur : sous-requete du gestionnaire d'exception, qui pose
+		   l'attribut exception sur le clone de requete. Le burger et le bouton
+		   connexion n'y figurent pas (titre + logo seuls). #}
+		{% set estErreur = app.request.attributes.get('exception') is not null %}
 		<header class="topbar">
 			<div>
 				{% block menu_button %}
-					{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
+					{% if not (estErreur or current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
 					<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-lateral">
 						<i class="bi bi-list"></i>
 					</button>
@@ -85,16 +89,17 @@
 							</form>
 						</div>
 					</div>
-				{% elseif current_route != 'app_security_login' %}
+				{% elseif not estErreur and current_route != 'app_security_login' %}
 					<a href="{{ path('app_security_login') }}" class="log-btn btn-icone" title="Se connecter" aria-label="Se connecter"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span class="btn-label">Se connecter</span></a>
 				{% endif %}
 			</div>
 		</header>
 
 		<div class="main-layout">
-			{# Le lien d'invitation est une page publique (id. connexion): sidebar masquée. #}
+			{# Pages publiques (site, connexion, invitation) et page d'erreur:
+			   sidebar masquee, pas de burger pour l'ouvrir. #}
 			{% block sidebar %}
-			{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
+			{% if not (estErreur or current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
 			<aside class="sidebar" id="menu-lateral">
 				<nav class="main-menu" aria-label="Navigation principale">
 					{% block menu %}{% endblock %}
