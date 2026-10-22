@@ -6,8 +6,13 @@
 }
 
 .error-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
     width: 100%;
-    max-width: 460px;
+    max-width: 500px;
     background: var(--surface-plateau);
     border-radius: 15px;
     padding: 40px 32px;
@@ -21,8 +26,13 @@
         font-weight: 800;
     }
 
-    p {
-        margin: 0;
+    .login-alt a {
+        color: var(--bandeau-fond);
+    }
+
+    .log-btn {
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
     }
 }
 
@@ -32,10 +42,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0 auto 14px;
+    align-self: center;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--bandeau-fond) 14%, transparent);
-    color: var(--bandeau-fond);
+    background: var(--bandeau-fond);
+    color: var(--surface-plateau);
     font-size: 2rem;
 }
 
@@ -48,7 +58,7 @@
 }
 
 .error-message {
-    margin-bottom: 26px;
+    margin-bottom: 10px;
     font-size: 1rem;
     line-height: 1.6;
     color: var(--surface-texte-attenue);
