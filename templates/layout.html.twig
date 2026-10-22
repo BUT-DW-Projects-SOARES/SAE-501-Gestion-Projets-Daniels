@@ -40,11 +40,13 @@
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>
-				{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
-				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-lateral">
-					<i class="bi bi-list"></i>
-				</button>
-				{% endif %}
+				{% block menu_button %}
+					{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
+					<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-lateral">
+						<i class="bi bi-list"></i>
+					</button>
+					{% endif %}
+				{% endblock %}
 				<span class="site-title">{% block site_title %}Gestion de projet{% endblock %}</span>
 				{# Logo de la plateforme (config "mail_logo") : URL ou asset. #}
 				{% set logo = platform_logo() %}
@@ -91,6 +93,7 @@
 
 		<div class="main-layout">
 			{# Le lien d'invitation est une page publique (id. connexion): sidebar masquée. #}
+			{% block sidebar %}
 			{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
 			<aside class="sidebar" id="menu-lateral">
 				<nav class="main-menu" aria-label="Navigation principale">
@@ -99,6 +102,7 @@
 				{% block sidebar_extra %}{% endblock %}
 			</aside>
 			{% endif %}
+			{% endblock %}
 
 			<main class="content-panel" id="contenu-principal" tabindex="-1">
 				{% block body %}{% endblock %}
