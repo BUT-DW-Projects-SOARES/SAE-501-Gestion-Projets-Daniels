@@ -254,7 +254,8 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $modale = $crawler->filter('#modal-supprimer-'.$projet->getId());
         $this->assertSame(1, $modale->count());
-        $this->assertStringContainsString('Supprimer ?', $modale->filter('.modal-title')->text());
+        // Le titre de la modale identifie la cible (accessibilite, RGAA 9.4).
+        $this->assertStringContainsString('Supprimer le projet Fixtures Vide '.$this->runId, $modale->filter('.modal-title')->text());
         $this->assertStringContainsString('Fixtures Vide '.$this->runId, $modale->filter('.modal-body')->text());
         // Le X de la modale suffit pour annuler: pas de bouton "Non".
         $this->assertSame(0, $modale->filter('.admin-project-delete-cancel')->count());

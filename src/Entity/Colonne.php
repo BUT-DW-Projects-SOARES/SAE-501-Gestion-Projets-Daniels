@@ -121,8 +121,9 @@ class Colonne
     }
 
     /**
-     * Style inline de l'en-tête de la colonne: couleur en fond, texte au contraste lisible (luminance).
-     * Vide si pas de couleur (repli sur la classe kb-tag--* de la tête, kanban et dashboard).
+     * Style inline de l'en-tête de la colonne: couleur en fond, texte au
+     * meilleur contraste (blanc ou #111, luminance WCAG). Vide si pas de
+     * couleur (repli sur la classe kb-tag--* de la tête, kanban et dashboard).
      */
     public function styleEntete(): string
     {
@@ -132,12 +133,25 @@ class Colonne
             return '';
         }
 
-        $hex = ltrim($this->couleur, '#');
-        $luminance = 0.299 * hexdec(substr($hex, 0, 2))
-            + 0.587 * hexdec(substr($hex, 2, 2))
-            + 0.114 * hexdec(substr($hex, 4, 2));
+        // Luminance WCAG 2.x: un seuil de luminance simple est faux pour les
+        // verts et cyans de luminance moyenne (le blanc y passait sous 3:1).
+        $luminance = static function (string $hex): float {
+            $somme = 0.0;
+            foreach ([0.2126, 0.7152, 0.0722] as $i => $poids) {
+                $canal = hexdec(substr($hex, 2 * $i, 2)) / 255;
+                $canal = $canal <= 0.04045 ? $canal / 12.92 : (($canal + 0.055) / 1.055) ** 2.4;
+                $somme += $poids * $canal;
+            }
 
-        return 'background: ' . $this->couleur . '; color: ' . ($luminance >= 146 ? '#111' : '#fff');
+            return $somme;
+        };
+
+        $fond = $luminance(ltrim($this->couleur, '#'));
+        $sombre = $luminance('111111');
+        $blanc = 1.05 / ($fond + 0.05);
+        $noir = (max($fond, $sombre) + 0.05) / (min($fond, $sombre) + 0.05);
+
+        return 'background: ' . $this->couleur . '; color: ' . ($blanc >= $noir ? '#fff' : '#111');
     }
 
     public function getProjet(): Projet

@@ -451,7 +451,8 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $modale = $crawler->filter('#modal-supprimer-'.$id);
         $this->assertSame(1, $modale->count());
-        $this->assertStringContainsString('Supprimer ?', $modale->filter('.modal-title')->text());
+        // Le titre de la modale identifie la cible (accessibilite, RGAA 9.4).
+        $this->assertStringContainsString('Supprimer le projet ' . $nom, $modale->filter('.modal-title')->text());
         $this->assertStringContainsString($nom, $modale->filter('.modal-body')->text());
 
         $this->client->submit($crawler->filter('#projet-'.$id.'-delete')->form());

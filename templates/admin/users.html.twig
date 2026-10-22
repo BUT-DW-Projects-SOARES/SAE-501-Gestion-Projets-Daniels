@@ -114,7 +114,7 @@
                                             <div class="modal-dialog modal-dialog-centered">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
-                                                        <h2 class="modal-title" id="modal-supprimer-{{ id }}-titre">Supprimer ?</h2>
+                                                        <h2 class="modal-title" id="modal-supprimer-{{ id }}-titre">Supprimer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }} ?</h2>
                                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                     </div>
                                                     <div class="modal-body">
@@ -123,7 +123,7 @@
                                                     <div class="modal-footer">
                                                         <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-delete-form m-0" id="admin-user-{{ id }}-delete">
                                                             {{ form_widget(forms[id].supprimer._csrf_token) }}
-                                                            <button type="submit" class="btn btn-icone btn-sm btn-danger admin-user-delete-confirm" title="Supprimer le compte" aria-label="Supprimer le compte"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le compte</span></button>
+                                                            <button type="submit" class="btn btn-icone btn-sm btn-danger admin-user-delete-confirm" title="Supprimer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}" aria-label="Supprimer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le compte</span></button>
                                                         </form>
                                                     </div>
                                                 </div>
