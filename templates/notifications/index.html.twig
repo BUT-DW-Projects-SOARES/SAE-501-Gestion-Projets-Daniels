@@ -66,6 +66,7 @@
                     <div class="card-body">
                         <div class="table-responsive">
                             <table class="table table-striped align-middle notif-table mb-0">
+                                <caption class="visually-hidden">Vos notifications</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Notification</th>
@@ -108,7 +109,7 @@
 
         {# Préférences : même carte que le formulaire « Nouveau projet »
            (en-tête de carte, champs mb-3, texte d'aide sous le champ). #}
-        <section class="dashboard-section notif-section">
+        <section class="dashboard-section notif-section" aria-label="Préférences de notification">
             <div class="card notif-card h-100">
                 <div class="card-header fw-semibold">Préférences de notification</div>
                 <div class="card-body">
@@ -116,16 +117,16 @@
                         {{ form_widget(forms.preferences._csrf_token) }}
                         <div class="mb-3">
                             <label for="notif-prefs-canal-attribution" class="form-label">{{ forms.preferences.canalAttribution.vars.label }}</label>
-                            {{ form_widget(forms.preferences.canalAttribution) }}
+                            {{ form_widget(forms.preferences.canalAttribution, forms.preferences.canalAttribution.vars.errors|length ? { 'attr': { 'aria-invalid': 'true', 'aria-describedby': 'notif-prefs-canal-attribution-erreur' } } : {}) }}
                             {% for error in forms.preferences.canalAttribution.vars.errors %}
-                                <div class="invalid-feedback d-block" role="alert">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" id="notif-prefs-canal-attribution-erreur" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <div class="mb-3">
                             <label for="notif-prefs-canal-echeance" class="form-label">{{ forms.preferences.canalEcheance.vars.label }}</label>
-                            {{ form_widget(forms.preferences.canalEcheance) }}
+                            {{ form_widget(forms.preferences.canalEcheance, forms.preferences.canalEcheance.vars.errors|length ? { 'attr': { 'aria-invalid': 'true', 'aria-describedby': 'notif-prefs-canal-echeance-erreur' } } : {}) }}
                             {% for error in forms.preferences.canalEcheance.vars.errors %}
-                                <div class="invalid-feedback d-block" role="alert">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" id="notif-prefs-canal-echeance-erreur" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <div class="mb-3">

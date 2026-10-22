@@ -6,8 +6,9 @@
 {% endfor %}
 
 {% if peutEditerV %}
+<p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
 <div class="mb-3">
-    <label for="{{ idPrefixe }}-titre" class="form-label">Titre</label>
+    <label for="{{ idPrefixe }}-titre" class="form-label">Titre <span class="form-label-mention">- obligatoire</span></label>
     <input type="text" class="form-control {{ form.titre.vars.errors|length ? 'is-invalid' : '' }}" id="{{ idPrefixe }}-titre"
         name="{{ nomForm }}[titre]" value="{{ form.titre.vars.value }}" required maxlength="200" autocomplete="off"{% if form.titre.vars.errors|length %} aria-invalid="true" aria-describedby="{{ idPrefixe }}-titre-erreur"{% endif %}>
     {% for error in form.titre.vars.errors %}

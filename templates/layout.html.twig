@@ -41,7 +41,7 @@
 		<header class="topbar">
 			<div>
 				{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
-				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="true">
+				<button type="button" class="menu-icon" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-lateral">
 					<i class="bi bi-list"></i>
 				</button>
 				{% endif %}
@@ -92,7 +92,7 @@
 		<div class="main-layout">
 			{# Le lien d'invitation est une page publique (id. connexion): sidebar masquée. #}
 			{% if not (current_route starts with 'app_site_' or current_route starts with 'app_security_' or current_route == 'app_invitation_accept') %}
-			<aside class="sidebar">
+			<aside class="sidebar" id="menu-lateral">
 				<nav class="main-menu" aria-label="Navigation principale">
 					{% block menu %}{% endblock %}
 				</nav>

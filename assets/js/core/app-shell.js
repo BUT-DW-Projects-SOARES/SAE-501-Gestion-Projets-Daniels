@@ -19,6 +19,9 @@ document.addEventListener('turbo:load', () => {
 				menuButton.setAttribute('aria-label', isCollapsed ? 'Ouvrir le menu' : 'Fermer le menu');
 			}
 			sidebar.setAttribute('aria-hidden', String(isCollapsed));
+			// inert : sans lui, les liens resteraient tabulables dans une
+			// sidebar masquée (aria-hidden seul ne suffit pas).
+			sidebar.toggleAttribute('inert', isCollapsed);
 		};
 		applyDefaultState();
 		window.matchMedia('(max-width: 420px)').addEventListener('change', applyDefaultState);
@@ -31,6 +34,7 @@ document.addEventListener('turbo:load', () => {
 			menuButton.setAttribute('aria-expanded', String(!isCollapsed));
 			menuButton.setAttribute('aria-label', isCollapsed ? 'Ouvrir le menu' : 'Fermer le menu');
 			sidebar.setAttribute('aria-hidden', String(isCollapsed));
+			sidebar.toggleAttribute('inert', isCollapsed);
 		});
 	}
 });

@@ -13,9 +13,10 @@
             </button>
         {% endfor %}
     </div>
-    <input type="hidden" class="icone-picker-valeur" name="{{ nomChamp }}" value="{{ icone }}">
+    <input type="hidden" class="icone-picker-valeur" name="{{ nomChamp }}" value="{{ icone }}"
+        {% if erreurs|length %}aria-invalid="true" aria-describedby="erreur-icone-{{ nomChamp|replace({'[': '-', ']': '-'}) }}"{% endif %}>
     <div class="form-text">Icône de l'en-tête de la colonne, optionnelle.</div>
     {% for error in erreurs %}
-        <div class="invalid-feedback d-block" role="alert">{{ error.message }}</div>
+        <div class="invalid-feedback d-block" id="erreur-icone-{{ nomChamp|replace({'[': '-', ']': '-'}) }}" role="alert">{{ error.message }}</div>
     {% endfor %}
 </div>

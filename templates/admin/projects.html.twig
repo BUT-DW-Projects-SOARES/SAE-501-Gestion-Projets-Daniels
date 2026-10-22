@@ -16,6 +16,7 @@
                     {% else %}
                         <div class="table-responsive">
                             <table class="table table-striped align-middle admin-projects-table">
+                                <caption class="visually-hidden">Projets de la plateforme</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Projet</th>
@@ -94,8 +95,9 @@
                                                             <form action="{{ path('app_admin_projects') }}" method="post" novalidate class="admin-project-modifier-form m-0" id="admin-project-{{ id }}-modifier">
                                                                 {{ form_widget(forms[id].modifier._csrf_token) }}
                                                                 <div class="modal-body">
+                                                                    <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
                                                                     <div class="mb-3">
-                                                                        <label for="admin-project-{{ id }}-modifier-nom" class="form-label">Nom</label>
+                                                                        <label for="admin-project-{{ id }}-modifier-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
                                                                         <input type="text" class="form-control {{ forms[id].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="admin-project-{{ id }}-modifier-nom"
                                                                             name="projet_{{ id }}_modifier[nom]" value="{{ forms[id].modifier.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms[id].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="admin-project-{{ id }}-modifier-nom-erreur"{% endif %}>
                                                                         {% for error in forms[id].modifier.nom.vars.errors %}
@@ -105,7 +107,7 @@
                                                                     <div class="mb-3">
                                                                         <label for="admin-project-{{ id }}-modifier-couleur" class="form-label">Couleur</label>
                                                                         <input type="color" class="form-control form-control-color {{ forms[id].modifier.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="admin-project-{{ id }}-modifier-couleur"
-                                                                            name="projet_{{ id }}_modifier[couleur]" value="{{ forms[id].modifier.couleur.vars.value ?: platform_color() }}">
+                                                                            name="projet_{{ id }}_modifier[couleur]" value="{{ forms[id].modifier.couleur.vars.value ?: platform_color() }}"{% if forms[id].modifier.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="admin-project-{{ id }}-modifier-couleur-erreur"{% endif %}>
                                                                         <div class="form-text">Couleur hexadécimale (#rrggbb) du projet.</div>
                                                                         {% for error in forms[id].modifier.couleur.vars.errors %}
                                                                             <div class="invalid-feedback d-block" id="admin-project-{{ id }}-modifier-couleur-erreur" role="alert">{{ error.message }}</div>
@@ -146,6 +148,7 @@
                                                                     <p class="text-muted mb-3 admin-project-membres-empty">Aucun membre.</p>
                                                                 {% else %}
                                                                     <table class="table table-sm align-middle admin-project-membres-table mb-3">
+                                                                        <caption class="visually-hidden">Membres du projet</caption>
                                                                         <thead>
                                                                             <tr>
                                                                                 <th scope="col">Membre</th>

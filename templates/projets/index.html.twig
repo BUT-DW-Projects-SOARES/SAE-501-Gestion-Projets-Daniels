@@ -8,7 +8,7 @@
         <p class="projets-subtitle">Créez, modifiez, archivez et supprimez vos projets. Le créateur d'un projet en est automatiquement le chef de projet.</p>
 
         {# Création : ouverte à tout compte connecté, le créateur devient chef. #}
-        <section class="dashboard-section projets-section">
+        <section class="dashboard-section projets-section" aria-label="Nouveau projet">
             {# Formulaire de création : même agencement que les formulaires de /admin/config
                (carte avec en-tête, texte d'aide sous le champ). #}
             <div class="card projets-card h-100">
@@ -18,8 +18,9 @@
                         {% for error in forms.creer.vars.errors %}
                             <div class="alert alert-danger py-1 projets-action-error" role="alert">{{ error.message }}</div>
                         {% endfor %}
+                        <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
                         <div class="mb-3">
-                            <label for="projet-creer-nom" class="form-label">Nom</label>
+                            <label for="projet-creer-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
                             <input type="text" class="form-control {{ forms.creer.nom.vars.errors|length ? 'is-invalid' : '' }}" id="projet-creer-nom"
                                 name="projet_creer[nom]" value="{{ forms.creer.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms.creer.nom.vars.errors|length %} aria-invalid="true" aria-describedby="projet-creer-nom-erreur"{% endif %}>
                             {% for error in forms.creer.nom.vars.errors %}
@@ -68,6 +69,7 @@
                         <div class="card-body">
                             <div class="table-responsive">
                                 <table class="table table-striped align-middle projets-table">
+                                    <caption class="visually-hidden">Projets ({{ section.nom }})</caption>
                                     <thead>
                                         <tr>
                                             <th scope="col">Projet</th>
@@ -160,8 +162,9 @@
                                                                     <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-modifier-form m-0" id="projet-{{ id }}-modifier">
                                                                         {{ form_widget(forms[id].modifier._csrf_token) }}
                                                                         <div class="modal-body">
+                                                                            <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
                                                                             <div class="mb-3">
-                                                                                <label for="projet-{{ id }}-modifier-nom" class="form-label">Nom</label>
+                                                                                <label for="projet-{{ id }}-modifier-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
                                                                                 <input type="text" class="form-control {{ forms[id].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-nom"
                                                                                     name="projet_{{ id }}_modifier[nom]" value="{{ forms[id].modifier.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms[id].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-nom-erreur"{% endif %}>
                                                                                 {% for error in forms[id].modifier.nom.vars.errors %}
@@ -190,7 +193,7 @@
                                                                                 <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-fin" name="projet_{{ id }}_modifier[dateFinPrevue]" value="{{ forms[id].modifier.dateFinPrevue.vars.value }}">
                                                                              </div>
                                                                              <div class="mb-3">
-                                                                                 <label for="projet-{{ id }}-modifier-fenetre" class="form-label">Fenêtre d'alerte échéance (heures)</label>
+                                                                                 <label for="projet-{{ id }}-modifier-fenetre" class="form-label">Fenêtre d'alerte échéance (heures) <span class="form-label-mention">- obligatoire</span></label>
                                                                                  <input type="number" min="1" max="720" step="1" class="form-control {{ forms[id].modifier.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-fenetre"
                                                                                      name="projet_{{ id }}_modifier[fenetre]" value="{{ forms[id].modifier.fenetre.vars.value }}" required{% if forms[id].modifier.fenetre.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-fenetre-erreur"{% endif %}>
                                                                                  <div class="form-text">Heures avant l'échéance auxquelles le responsable est alerté (1 à 720).</div>
@@ -221,6 +224,7 @@
                                                                             <p class="text-muted mb-3 projets-membres-empty">Aucun membre.</p>
                                                                         {% else %}
                                                                             <table class="table table-sm align-middle projets-membres-table mb-3">
+                                                                                <caption class="visually-hidden">Membres du projet</caption>
                                                                                 <thead>
                                                                                     <tr>
                                                                                         <th scope="col">Membre</th>
@@ -296,11 +300,12 @@
                                                                         {# Invitation par e-mail: le gestionnaire choisit l'adresse et le rôle invité. #}
                                                                         <p class="text-muted fw-semibold mt-4 mb-2 projets-inviter-title">Inviter par e-mail</p>
                                                                         <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-inviter-form" id="projet-{{ id }}-inviter">
+                                                                                <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
                                                                             {{ form_widget(forms[id].inviter._csrf_token) }}
                                                                              {# Même agencement centré que le groupe "Ajouter un membre" (form flex, gap-2 sans marge). #}
                                                                              <div class="d-flex flex-wrap align-items-end justify-content-center gap-2">
                                                                                 <div>
-                                                                                    <label for="projet-{{ id }}-inviter-email" class="form-label d-block">Adresse e-mail</label>
+                                                                                    <label for="projet-{{ id }}-inviter-email" class="form-label d-block">Adresse e-mail <span class="form-label-mention">- obligatoire</span></label>
                                                                                     <input type="email" class="form-control {{ forms[id].inviter.email.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-email"
                                                                                         name="projet_{{ id }}_inviter[email]" value="{{ forms[id].inviter.email.vars.value }}" required autocomplete="off"{% if forms[id].inviter.email.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-email-erreur"{% endif %}>
                                                                                     {% for error in forms[id].inviter.email.vars.errors %}

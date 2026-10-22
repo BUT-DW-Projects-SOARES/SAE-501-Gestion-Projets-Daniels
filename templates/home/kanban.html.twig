@@ -109,8 +109,9 @@
                             {% for error in forms.colonneCreer.vars.errors %}
                                 <div class="alert alert-danger py-1 kanban-action-error" role="alert">{{ error.message }}</div>
                             {% endfor %}
+                            <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
                             <div class="mb-3">
-                                <label for="colonne-creer-nom" class="form-label">Nom</label>
+                                <label for="colonne-creer-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
                                 <input type="text" class="form-control {{ forms.colonneCreer.nom.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-nom"
                                     name="colonne_creer[nom]" value="{{ forms.colonneCreer.nom.vars.value }}" required maxlength="100" autocomplete="off"{% if forms.colonneCreer.nom.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-creer-nom-erreur"{% endif %}>
                                 {% for error in forms.colonneCreer.nom.vars.errors %}
@@ -210,8 +211,9 @@
                                 {% for error in forms.colonne[idColonne].modifier.vars.errors %}
                                     <div class="alert alert-danger py-1 kanban-action-error" role="alert">{{ error.message }}</div>
                                 {% endfor %}
+                                <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
                                 <div class="mb-3">
-                                    <label for="colonne-{{ idColonne }}-modifier-nom" class="form-label">Nom</label>
+                                    <label for="colonne-{{ idColonne }}-modifier-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
                                     <input type="text" class="form-control {{ forms.colonne[idColonne].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-nom"
                                         name="colonne_{{ idColonne }}_modifier[nom]" value="{{ forms.colonne[idColonne].modifier.nom.vars.value }}" required maxlength="100" autocomplete="off"{% if forms.colonne[idColonne].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-{{ idColonne }}-modifier-nom-erreur"{% endif %}>
                                     {% for error in forms.colonne[idColonne].modifier.nom.vars.errors %}
