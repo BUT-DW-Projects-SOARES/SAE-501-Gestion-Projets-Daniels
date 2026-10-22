@@ -15,8 +15,9 @@
             <a href="{{ path('app_gestion_projets') }}" class="btn btn-icone btn-primary" title="Créer un projet" aria-label="Créer un projet"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="btn-label">Créer un projet</span></a>
         </div>
     {% else %}
-        {# Recherche de tâches (loupe + modale, lecture seule). #}
-        {% include 'home/partials/_taches_recherche.html.twig' %}
+        {# Recherche de tâches (loupe + modale, lecture seule). L'URL du board
+           est passée en variable : path() garde le base path, pas pathinfo. #}
+        {% include 'home/partials/_taches_recherche.html.twig' with {board_url: path('app_sprints_projet', {id: projet.id})} %}
 
         {# Progression du projet : tâches par type de colonne (fin, encours, le reste), style compteurs du dashboard. #}
         <div class="dashboard-counters sprint-counters">
