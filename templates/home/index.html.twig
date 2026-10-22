@@ -259,40 +259,44 @@
 
             {# Burndown réel (données de la base du projet) et exports CSV/PDF,
                donut de répartition par statut à droite du diagramme : sans
-               fenêtre calculable (pas de tâche, début futur), état vide
-               comme les autres sections, pas de carte. #}
+               tâche, état vide ; fenêtre burndown vide, le message remplace
+               la carte burndown, donut et exports restent rendus. #}
             <section class="dashboard-section">
                 <h2>Burndown et répartition des tâches</h2>
-                {% if compteurs.total > 0 and burndown.nbJours > 0 %}
+                {% if compteurs.total > 0 %}
                     <div class="db-charts">
-                        <div class="card db-chart">
-                            <div class="card-header db-chart-title">Diagramme de Burndown</div>
-                            <div class="card-body">
-                                <svg viewBox="0 -22 560 342" role="img" aria-label="{{ burndown.nbJours > 0 ? 'Diagramme de burndown sur ' ~ burndown.nbJours ~ (burndown.nbJours > 1 ? ' jours' : ' jour') : 'Diagramme de burndown' }}">
-                                    {# Legende en bande haute (viewBox etendu, pas de
-                                       decalement des coordonnees du graphique). #}
-                                    <g class="db-burndown-legend">
-                                        {% for serie in burndown.series %}
-                                            <line x1="{{ 40 + loop.index0 * 142 }}" y1="-14" x2="{{ 54 + loop.index0 * 142 }}" y2="-14" stroke="{{ serie.color }}" stroke-width="3"></line>
-                                            <text x="{{ 58 + loop.index0 * 142 }}" y="-10" class="db-burndown-axis">{{ serie.label }}</text>
+                        {% if burndown.nbJours > 0 %}
+                            <div class="card db-chart">
+                                <div class="card-header db-chart-title">Diagramme de Burndown</div>
+                                <div class="card-body">
+                                    <svg viewBox="0 -22 560 342" role="img" aria-label="{{ burndown.nbJours > 0 ? 'Diagramme de burndown sur ' ~ burndown.nbJours ~ (burndown.nbJours > 1 ? ' jours' : ' jour') : 'Diagramme de burndown' }}">
+                                        {# Legende en bande haute (viewBox etendu, pas de
+                                           decalement des coordonnees du graphique). #}
+                                        <g class="db-burndown-legend">
+                                            {% for serie in burndown.series %}
+                                                <line x1="{{ 40 + loop.index0 * 142 }}" y1="-14" x2="{{ 54 + loop.index0 * 142 }}" y2="-14" stroke="{{ serie.color }}" stroke-width="3"></line>
+                                                <text x="{{ 58 + loop.index0 * 142 }}" y="-10" class="db-burndown-axis">{{ serie.label }}</text>
+                                            {% endfor %}
+                                        </g>
+                                        {% for line in burndown.grid %}
+                                            <line x1="40" y1="{{ line.y }}" x2="520" y2="{{ line.y }}" class="db-burndown-grid"></line>
+                                            <text x="32" y="{{ line.y + 4 }}" class="db-burndown-axis" text-anchor="end">{{ line.label }}</text>
                                         {% endfor %}
-                                    </g>
-                                    {% for line in burndown.grid %}
-                                        <line x1="40" y1="{{ line.y }}" x2="520" y2="{{ line.y }}" class="db-burndown-grid"></line>
-                                        <text x="32" y="{{ line.y + 4 }}" class="db-burndown-axis" text-anchor="end">{{ line.label }}</text>
-                                    {% endfor %}
-                                    {% for day in burndown.days %}
-                                        <text x="{{ day.x }}" y="{{ burndown.dayLabelY }}" class="db-burndown-axis" text-anchor="middle">{{ day.label }}</text>
-                                    {% endfor %}
-                                    {% for series in burndown.series %}
-                                        <polyline points="{{ series.line }}" fill="none" stroke="{{ series.color }}" stroke-width="3"></polyline>
-                                        {% for point in series.points %}
-                                            <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="4" fill="{{ series.color }}"></circle>
+                                        {% for day in burndown.days %}
+                                            <text x="{{ day.x }}" y="{{ burndown.dayLabelY }}" class="db-burndown-axis" text-anchor="middle">{{ day.label }}</text>
                                         {% endfor %}
-                                    {% endfor %}
-                                </svg>
+                                        {% for series in burndown.series %}
+                                            <polyline points="{{ series.line }}" fill="none" stroke="{{ series.color }}" stroke-width="3"></polyline>
+                                            {% for point in series.points %}
+                                                <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="4" fill="{{ series.color }}"></circle>
+                                            {% endfor %}
+                                        {% endfor %}
+                                    </svg>
+                                </div>
                             </div>
-                        </div>
+                        {% else %}
+                            <p class="text-muted">{{ burndown.messageVide }}</p>
+                        {% endif %}
                         {# Donut de répartition des tâches par statut : segments
                            calculés par le service Donut sur les compteurs réels,
                            total du projet au centre. #}
@@ -300,7 +304,7 @@
                             <div class="card-header db-chart-title">Répartition des tâches par statut</div>
                             <div class="card-body db-donut">
                                 {% if donut|length > 0 %}
-                                    <svg class="db-donut-graph" viewBox="0 0 200 200" role="img" aria-label="Répartition des tâches par statut: {{ donut|map(segment => segment.libelle ~ ' ' ~ segment.valeur)|join(', ') }}">
+                                    <svg class="db-donut-graph" viewBox="0 0 200 200" role="img" aria-label="Répartition des tâches par statut: {{ donut|map(segment => segment.libelle ~ ' ' ~ segment.valeur)|join(', ') }}, total {{ compteurs.total }} tâche{{ compteurs.total > 1 ? 's' : '' }}">
                                         {# Rotation de 90 degres : le premier segment part de midi,
                                            le sens horaire du cercle SVG est conserve. #}
                                         <g transform="rotate(-90 100 100)">

@@ -35,7 +35,7 @@ final class RetardTest extends TestCase
     }
 
     /**
-     * Façonnage de 11 lignes : 10 affichées (la moins en retard masquée),
+     * Façonnage de 11 lignes : 10 affichées (la plus en retard masquée),
      * total et heures portés sur les 11, responsable posée ou absente.
      */
     public function testFormerPlafonneA10LignesEtTotaliseSurLintegralite(): void
@@ -57,7 +57,7 @@ final class RetardTest extends TestCase
         $this->assertSame(66, $result['totalHeures'], 'Total sur les 11 (1+...+11), pas sur les 10 affichées.');
         $this->assertCount(11, $result['toutes']);
         $this->assertCount(10, $result['lignes']);
-        $this->assertSame('Tache 10', $result['lignes'][9]['titre'], 'La 11e ligne (moins en retard) est masquée.');
+        $this->assertSame('Tache 10', $result['lignes'][9]['titre'], 'La 11e ligne (la plus en retard) est masquée.');
         $this->assertSame(10, $result['lignes'][9]['heures']);
         $this->assertNull($result['lignes'][0]['responsable']);
         $this->assertSame('Jean Dupont', $result['lignes'][1]['responsable']);

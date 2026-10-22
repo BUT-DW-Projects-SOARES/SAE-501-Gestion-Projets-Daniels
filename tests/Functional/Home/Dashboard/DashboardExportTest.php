@@ -160,6 +160,32 @@ final class DashboardExportTest extends WebTestCase
     }
 
     /**
+     * Toutes les tâches hors des colonnes de statut (colonne libre, fenêtre
+     * burndown valide) : le rapport embarque le burndown seul (1 image
+     * XObject) et le message de la répartition vide.
+     */
+    public function testPdfExportWithoutStatusColumnsKeepsOnlyTheBurndownImage(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Export PDF Libre '.$this->runId, $this->chef);
+        $this->entityManager()->flush();
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $libre = $this->createColonne($projet, 'Bac', 1);
+        $this->createTache($libre, 'Tâche pdf libre '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+        $id = $projet->getId();
+
+        $this->client->request('GET', '/home/dashboard/projet-'.$id.'/export/pdf');
+        $this->assertResponseIsSuccessful();
+
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringStartsWith('%PDF-', $contenu);
+        $texte = $this->texteRapport($contenu);
+        $this->assertStringContainsString('Aucune tâche dans les colonnes de statut.', $texte);
+        $this->assertSame(1, substr_count($contenu, '/Subtype /Image'), 'Le rapport doit embarquer le burndown seul, pas de donut.');
+    }
+
+    /**
      * Un membre simple du projet peut ouvrir les deux exports, un non-membre
      * non-admin est refusé (403) sur les deux.
      */
