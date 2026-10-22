@@ -76,6 +76,25 @@
             width: 100%;
             height: auto;
         }
+
+        /* L'image en inline (vertical-align middle) remontait dans dompdf et
+           son fond blanc recouvrait le filet du titre: float + zone a
+           hauteur fixe pour un placement strict. */
+        .donut-zone {
+            height: 160px;
+            margin: 8px 0 4px 0;
+        }
+
+        .donut {
+            float: left;
+            width: 160px;
+            height: 160px;
+        }
+
+        .donut-legende {
+            margin: 52px 0 0 24px;
+            padding-left: 18px;
+        }
     </style>
 </head>
 <body>
@@ -108,6 +127,24 @@
         <img class="burndown" src="{{ burndownPng }}" alt="Diagramme de burndown: charge idéale et charge réelle" />
     {% elseif burndownVide %}
         <p>{{ burndownVide }}</p>
+    {% else %}
+        <p>Graphique indisponible sur ce serveur.</p>
+    {% endif %}
+
+    <h2>Répartition des tâches par statut</h2>
+    {% if donutPng %}
+        <div class="donut-zone">
+            <img class="donut" src="{{ donutPng }}" alt="Donut de répartition des tâches par statut: {{ donutSegments|map(segment => segment.libelle ~ ' ' ~ segment.valeur)|join(', ') }}" />
+            <ul class="donut-legende">
+                {% for segment in donutSegments %}
+                    <li>{{ segment.libelle }} : {{ segment.valeur }} ({{ segment.pourcentage }}%)</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% elseif compteurs.total == 0 %}
+        <p>Aucune tâche sur ce projet.</p>
+    {% elseif donutSegments|length == 0 %}
+        <p>Aucune tâche dans les colonnes de statut.</p>
     {% else %}
         <p>Graphique indisponible sur ce serveur.</p>
     {% endif %}

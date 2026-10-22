@@ -99,13 +99,13 @@ final class DashboardBurndownTest extends WebTestCase
         $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
 
-        $section = $this->dashboardSection($crawler, 'Burndown');
+        $section = $this->dashboardSection($crawler, 'Burndown et répartition des tâches');
         // Pas de carte : ni en-tête, ni SVG, ni exports.
         $this->assertSame(0, $section->filter('div.db-chart')->count());
         $this->assertSame(0, $section->filter('svg')->count());
-        $this->assertSame(0, $section->filter('.dashboard-export')->count());
+        $this->assertSame(0, $section->filter('.db-export')->count());
         $this->assertSame(1, $section->filter('h2')->count());
-        $this->assertSame('Burndown', $section->filter('h2')->text());
+        $this->assertSame('Burndown et répartition des tâches', $section->filter('h2')->text());
         // Le seul corps de la section : le message d'état vide.
         $this->assertSame(1, $section->filter('p.text-muted')->count());
         $this->assertSame('Aucune tâche sur ce projet : le diagramme reste vide.', $section->filter('p.text-muted')->text());
@@ -220,7 +220,7 @@ final class DashboardBurndownTest extends WebTestCase
         $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
 
-        $section = $this->dashboardSection($crawler, 'Burndown');
+        $section = $this->dashboardSection($crawler, 'Burndown et répartition des tâches');
         $this->assertSame(0, $section->filter('div.db-chart')->count());
         $this->assertSame(0, $section->filter('svg')->count());
         $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';

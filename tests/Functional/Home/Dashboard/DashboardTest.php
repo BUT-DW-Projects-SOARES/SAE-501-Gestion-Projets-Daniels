@@ -390,9 +390,10 @@ final class DashboardTest extends WebTestCase
         $cercles = $crawler->filter('.db-chart svg circle');
         $this->assertGreaterThan(2, (int) $cercles->count());
         $this->assertSame(0, $cercles->count() % 2, 'Deux séries sur la même fenêtre de jours, nombre de points pair.');
-        $liensExport = $crawler->filter('.dashboard-export a.db-btn');
+        $liensExport = $crawler->filter('.db-export a.db-btn');
         $this->assertSame(2, $liensExport->count());
-        $this->assertSame(0, $crawler->filter('.dashboard-export button.db-btn')->count());
+        $this->assertSame(0, $crawler->filter('.db-export button.db-btn')->count());
+        $this->assertSelectorTextContains('.db-export h3', 'Exporter');
         $this->assertSame('CSV', $liensExport->eq(0)->text());
         $this->assertSame('PDF', $liensExport->eq(1)->text());
         $this->assertSame('/home/dashboard/projet-'.$projet->getId().'/export/csv', $liensExport->eq(0)->attr('href'));
@@ -507,6 +508,115 @@ final class DashboardTest extends WebTestCase
         $this->assertSame($avant['cours'] + 1, (int) $crawler->filter('#admin-count-taches-cours')->text());
         $this->assertSame($avant['terminees'] + 1, (int) $crawler->filter('#admin-count-taches-terminees')->text());
         $this->assertSame($avant['retard'] + 1, (int) $crawler->filter('#admin-count-taches-retard')->text());
+    }
+
+    /**
+     * Donut de répartition par statut : rendu cohérent avec les compteurs
+     * (4 segments, le retard est un surcroît), mis à jour après une tâche
+     * ajoutée, total du projet au centre.
+     */
+    public function testDonutShowsTheDistributionByStatusAndFollowsTheTaskChanges(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Donut '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $aFaire = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $enCours = $this->createColonne($projet, 'En cours', 2, null, null, Colonne::TYPE_EN_COURS);
+        $terminees = $this->createColonne($projet, 'Terminés', 3, null, null, Colonne::TYPE_FIN);
+
+        $retarde = $this->createTache($aFaire, 'Tache donut retard '.$this->runId, $this->chef, $this->chef);
+        $retarde->setDateEcheance(new \DateTimeImmutable('-3 days'));
+        $this->createTache($enCours, 'Tache donut cours '.$this->runId, $this->chef, $this->chef);
+        $this->createTache($terminees, 'Tache donut fin '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+
+        // Layout : diagramme à gauche, donut à droite, les deux cartes dans
+        // la section Burndown, titre du donut dans la card-header comme les
+        // autres cartes.
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        $this->assertSame(2, $section->filter('.db-charts > .card')->count());
+        $this->assertSelectorTextContains('.db-donut-card .card-header', 'Répartition des tâches par statut');
+
+        // SVG accessible : role img, aria-label avec les valeurs réelles.
+        $svg = $section->filter('.db-donut-card svg');
+        $this->assertSame(1, $svg->count());
+        $this->assertSame('img', $svg->attr('role'));
+        $aria = $svg->attr('aria-label');
+        $this->assertStringContainsString('Répartition des tâches par statut', $aria);
+        foreach (['À faire 1', 'En cours 1', 'Terminées 1', 'En retard 1'] as $partie) {
+            $this->assertStringContainsString($partie, $aria);
+        }
+
+        // 4 segments (le retard est un surcroît, pas un statut exclusif),
+        // légende lisible sans couleur : libellé + valeur + pourcentage.
+        $this->assertSame(4, $svg->filter('circle')->count());
+        $items = $section->filter('.db-donut-legende-item');
+        $this->assertSame(4, $items->count());
+        $libelles = [];
+        foreach ($items as $item) {
+            $libelles[] = (new Crawler($item))->filter('.db-donut-legende-libelle')->text();
+        }
+        $this->assertSame(['À faire', 'En cours', 'Terminées', 'En retard'], $libelles);
+        foreach ($items as $index => $item) {
+            $this->assertSame('1 (25%)', (new Crawler($item))->filter('.db-donut-legende-valeur')->text());
+        }
+
+        // Valeurs de la légende cohérentes avec les 5 compteurs du projet.
+        $compteurs = $this->dashboardSection($crawler, 'Statistiques')->filter('.dashboard-counters')->first();
+        $valeurs = [
+            $compteurs->filter('.dashboard-counter--afaire .dashboard-counter-value')->text(),
+            $compteurs->filter('.dashboard-counter--encours .dashboard-counter-value')->text(),
+            $compteurs->filter('.dashboard-counter--terminees .dashboard-counter-value')->text(),
+            $compteurs->filter('.dashboard-counter--retard .dashboard-counter-value')->text(),
+        ];
+        foreach ($items as $index => $item) {
+            $this->assertStringStartsWith($valeurs[$index].' (', (new Crawler($item))->filter('.db-donut-legende-valeur')->text());
+        }
+
+        // Total du projet au centre du donut.
+        $this->assertSame('3', $section->filter('.db-donut-total')->text());
+
+        // Nouvelle tâche à faire : la répartition suit les compteurs
+        // (2 sur 5 = 40 %, les autres 1 sur 5 = 20 %).
+        $this->chef = $this->refind($this->chef);
+        $aFaire = $this->refind($aFaire);
+        $this->createTache($aFaire, 'Tache donut af2 '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        $items = $section->filter('.db-donut-legende-item');
+        $this->assertSame(4, $items->count());
+        $this->assertSame('À faire', $items->eq(0)->filter('.db-donut-legende-libelle')->text());
+        $this->assertSame('2 (40%)', $items->eq(0)->filter('.db-donut-legende-valeur')->text());
+        $this->assertSame('1 (20%)', $items->eq(1)->filter('.db-donut-legende-valeur')->text());
+        $this->assertSame('4', $section->filter('.db-donut-total')->text());
+    }
+
+    /**
+     * Projet sans tâche : pas de donut (ni SVG, ni légende), état vide
+     * comme les autres sections.
+     */
+    public function testDonutOfTheEmptyProjectIsAbsent(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Dash Donut Vide '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+
+        $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
+        $this->assertResponseIsSuccessful();
+
+        // Pas de carte donut ni de SVG, état vide unique de la section
+        // Burndown (le message du burndown couvre l'absence de tâche).
+        $section = $this->dashboardSection($crawler, 'Burndown');
+        $this->assertSame(0, $section->filter('.db-donut-card')->count());
+        $this->assertSame(0, $section->filter('svg')->count());
+        $this->assertSame('Aucune tâche sur ce projet : le diagramme reste vide.', $section->filter('p.text-muted')->text());
     }
 
     // Helpers

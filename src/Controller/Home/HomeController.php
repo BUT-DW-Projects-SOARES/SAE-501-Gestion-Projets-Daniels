@@ -13,6 +13,8 @@ use App\Repository\SprintRepository;
 use App\Repository\TacheRepository;
 use App\Service\Dashboard\Burndown;
 use App\Service\Dashboard\BurndownChartImage;
+use App\Service\Dashboard\Donut;
+use App\Service\Dashboard\DonutChartImage;
 use App\Service\Dashboard\Retard;
 use App\Service\Projet\ProjetService;
 use Dompdf\Dompdf;
@@ -32,6 +34,7 @@ final class HomeController extends AbstractController
     public function __construct(
         private readonly Burndown $burndownService,
         private readonly Retard $retardService,
+        private readonly Donut $donutService,
     ) {
     }
 
@@ -143,6 +146,7 @@ final class HomeController extends AbstractController
         TacheRepository $tacheRepository,
         MembreProjetRepository $membreProjetRepository,
         BurndownChartImage $burndownChartImage,
+        DonutChartImage $donutChartImage,
         LoggerInterface $logger,
         Environment $twig,
     ): Response {
@@ -174,12 +178,21 @@ final class HomeController extends AbstractController
             ];
         }
 
-        // Graphique du burndown (PNG en base64) : dompdf ne rend pas le SVG.
+        // Graphiques du rapport (PNG en base64) : dompdf ne rend pas le SVG.
         $compteurs = $donnees['compteurs'];
         $burndown = $this->burndown($projet, $tacheRepository, $compteurs['total'], $compteurs['terminees']);
         $base64 = null;
         if (0 < $compteurs['total'] && 0 < $burndown['nbJours'] && null !== ($png = $burndownChartImage->rendreBase64($burndown))) {
             $base64 = 'data:image/png;base64,'.$png;
+        }
+
+        // Donut de répartition par statut : PNG (dompdf ne rend pas le SVG),
+        // présent dès qu'une colonne de statut n'est pas vide, même quand le
+        // burndown reste vide.
+        $donutSegments = $this->donutService->segments($compteurs);
+        $donutBase64 = null;
+        if ([] !== $donutSegments && null !== ($png = $donutChartImage->rendreBase64($donutSegments, (int) $compteurs['total']))) {
+            $donutBase64 = 'data:image/png;base64,'.$png;
         }
 
         $html = $twig->load('report/projet-pdf.html.twig')->render([
@@ -194,6 +207,8 @@ final class HomeController extends AbstractController
             'totalRetardHeures' => $donnees['totalRetardHeures'],
             'burndownPng' => $base64,
             'burndownVide' => $burndown['messageVide'],
+            'donutPng' => $donutBase64,
+            'donutSegments' => $donutSegments,
         ]);
 
         // dompdf n'a pas de logger par défaut: ses erreurs internes seraient
@@ -335,6 +350,7 @@ final class HomeController extends AbstractController
             'tachesParSprint' => $tachesParSprint,
             'compteursSprints' => $compteursSprints,
             'burndown' => $this->burndown($projet, $tacheRepository, $compteurs['total'], $compteurs['terminees']),
+            'donut' => $this->donutService->segments($compteurs),
         ]);
     }
 
