@@ -287,11 +287,13 @@
     --bs-secondary-color: rgba(245, 245, 245, 0.72);
 }
 
+/* Les modales gardent plus de marges que les cartes : leurs formulaires
+   ont besoin de respiration. */
 .modal .modal-header {
     background: var(--bandeau-fond);
     color: var(--bandeau-texte);
     border: none;
-    padding: 12px 20px;
+    padding: 14px 20px;
 
     .modal-title {
         font-size: 1.3rem;
@@ -303,8 +305,13 @@
     }
 }
 
+.modal .modal-body {
+    padding: 16px 20px;
+}
+
 .modal .modal-footer {
     border-top-color: rgba(245, 245, 245, 0.15);
+    padding: 12px 20px;
 }
 
 /* Picker d'icônes de la modale "Nouvelle colonne": recherche, grille

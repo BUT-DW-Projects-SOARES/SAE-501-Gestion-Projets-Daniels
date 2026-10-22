@@ -35,14 +35,26 @@
                         <h2>{{ colonne.nom }}</h2>
                         <span class="col-count">{{ tachesParColonne[idColonne]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
                         {# Actions de colonne: même garde que la création
-                           (membre du projet ou admin global). #}
+                           (membre du projet ou admin global). Un seul bouton
+                           ouvre les deux actions: le bandeau est étroit. #}
                         <div class="colonne-actions">
-                            <button type="button" class="btn btn-icone btn-sm btn-primary colonne-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-modifier" title="Modifier la colonne {{ colonne.nom }}" aria-label="Modifier la colonne {{ colonne.nom }}">
-                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            <button type="button" class="btn dropdown-toggle colonne-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions de la colonne: {{ colonne.nom }}">
+                                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                             </button>
-                            <button type="button" class="btn btn-icone btn-sm btn-danger colonne-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-supprimer" title="Supprimer la colonne {{ colonne.nom }}" aria-label="Supprimer la colonne {{ colonne.nom }}">
-                                <i class="bi bi-trash" aria-hidden="true"></i>
-                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <button type="button" class="dropdown-item colonne-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-modifier">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        Modifier la colonne
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" class="dropdown-item text-danger colonne-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-colonne-{{ idColonne }}-supprimer">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        Supprimer la colonne
+                                    </button>
+                                </li>
+                            </ul>
                         </div>
                     </header>
                     <div class="col-cards" data-colonne-id="{{ idColonne }}">
@@ -57,6 +69,38 @@
                                     <span class="visually-hidden">Correspond aux critères de recherche. </span>
                                 {% endif %}
                                 <h3>{{ tache.titre }}</h3>
+                                {# Le menu d'actions suit le titre, comme le
+                                   compteur suit le titre du bandeau. #}
+                                <div class="tache-actions">
+                                    <button type="button" class="btn dropdown-toggle tache-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions de la tâche: {{ tache.titre }}">
+                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        {% if tache.id in peutModifier %}
+                                            <li>
+                                                <button type="button" class="dropdown-item tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    Modifier la tâche
+                                                </button>
+                                            </li>
+                                        {% else %}
+                                            <li>
+                                                <button type="button" class="dropdown-item tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier">
+                                                    <i class="bi bi-arrows-move" aria-hidden="true"></i>
+                                                    Déplacer la tâche
+                                                </button>
+                                            </li>
+                                        {% endif %}
+                                        {% if tache.id in peutSupprimer %}
+                                            <li>
+                                                <button type="button" class="dropdown-item text-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    Supprimer la tâche
+                                                </button>
+                                            </li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
                                     <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
@@ -64,23 +108,6 @@
                                 {% if tache.dateEcheance %}
                                     <div class="tache-echeance"><i class="bi bi-clock" aria-hidden="true"></i> {{ tache.dateEcheance|date('d/m/Y H:i') }}</div>
                                 {% endif %}
-                                {# Actions en icônes: "Éditer" si habilité, sinon "Déplacer" (modale réduite, tous membres). #}
-                                <div class="tache-actions">
-                                    {% if tache.id in peutModifier %}
-                                        <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
-                                            <i class="bi bi-pencil" aria-hidden="true"></i>
-                                        </button>
-                                    {% else %}
-                                        <button type="button" class="btn btn-icone btn-sm btn-warning tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Déplacer la tâche {{ tache.titre }}" aria-label="Déplacer la tâche {{ tache.titre }}">
-                                            <i class="bi bi-arrows-move" aria-hidden="true"></i>
-                                        </button>
-                                    {% endif %}
-                                    {% if tache.id in peutSupprimer %}
-                                        <button type="button" class="btn btn-icone btn-sm btn-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer" title="Supprimer la tâche {{ tache.titre }}" aria-label="Supprimer la tâche {{ tache.titre }}">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
-                                        </button>
-                                    {% endif %}
-                                </div>
                             </article>
                         {% else %}
                             <p class="text-muted col-vide">Aucune tâche.</p>
