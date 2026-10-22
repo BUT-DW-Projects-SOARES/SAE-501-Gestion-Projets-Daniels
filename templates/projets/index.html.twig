@@ -21,18 +21,18 @@
                         <div class="mb-3">
                             <label for="projet-creer-nom" class="form-label">Nom</label>
                             <input type="text" class="form-control {{ forms.creer.nom.vars.errors|length ? 'is-invalid' : '' }}" id="projet-creer-nom"
-                                name="projet_creer[nom]" value="{{ forms.creer.nom.vars.value }}" required maxlength="150" autocomplete="off">
+                                name="projet_creer[nom]" value="{{ forms.creer.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms.creer.nom.vars.errors|length %} aria-invalid="true" aria-describedby="projet-creer-nom-erreur"{% endif %}>
                             {% for error in forms.creer.nom.vars.errors %}
-                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" id="projet-creer-nom-erreur" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <div class="mb-3">
                             <label for="projet-creer-couleur" class="form-label">Couleur</label>
                             <input type="color" class="form-control form-control-color {{ forms.creer.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-creer-couleur"
-                                name="projet_creer[couleur]" value="{{ forms.creer.couleur.vars.value ?: platform_color() }}">
+                                name="projet_creer[couleur]" value="{{ forms.creer.couleur.vars.value ?: platform_color() }}"{% if forms.creer.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-creer-couleur-erreur"{% endif %}>
                             <div class="form-text">Couleur hexadécimale (#rrggbb) du projet.</div>
                             {% for error in forms.creer.couleur.vars.errors %}
-                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" id="projet-creer-couleur-erreur" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <div class="mb-3">
@@ -163,18 +163,18 @@
                                                                             <div class="mb-3">
                                                                                 <label for="projet-{{ id }}-modifier-nom" class="form-label">Nom</label>
                                                                                 <input type="text" class="form-control {{ forms[id].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-nom"
-                                                                                    name="projet_{{ id }}_modifier[nom]" value="{{ forms[id].modifier.nom.vars.value }}" required maxlength="150" autocomplete="off">
+                                                                                    name="projet_{{ id }}_modifier[nom]" value="{{ forms[id].modifier.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms[id].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-nom-erreur"{% endif %}>
                                                                                 {% for error in forms[id].modifier.nom.vars.errors %}
-                                                                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                    <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-nom-erreur" role="alert">{{ error.message }}</div>
                                                                                 {% endfor %}
                                                                             </div>
                                                                             <div class="mb-3">
                                                                                 <label for="projet-{{ id }}-modifier-couleur" class="form-label">Couleur</label>
                                                                                 <input type="color" class="form-control form-control-color {{ forms[id].modifier.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-couleur"
-                                                                                    name="projet_{{ id }}_modifier[couleur]" value="{{ forms[id].modifier.couleur.vars.value ?: platform_color() }}">
+                                                                                    name="projet_{{ id }}_modifier[couleur]" value="{{ forms[id].modifier.couleur.vars.value ?: platform_color() }}"{% if forms[id].modifier.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-couleur-erreur"{% endif %}>
                                                                                 <div class="form-text">Couleur hexadécimale (#rrggbb) du projet.</div>
                                                                                 {% for error in forms[id].modifier.couleur.vars.errors %}
-                                                                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                    <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-couleur-erreur" role="alert">{{ error.message }}</div>
                                                                                 {% endfor %}
                                                                             </div>
                                                                             <div class="mb-3">
@@ -192,10 +192,10 @@
                                                                              <div class="mb-3">
                                                                                  <label for="projet-{{ id }}-modifier-fenetre" class="form-label">Fenêtre d'alerte échéance (heures)</label>
                                                                                  <input type="number" min="1" max="720" step="1" class="form-control {{ forms[id].modifier.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-fenetre"
-                                                                                     name="projet_{{ id }}_modifier[fenetre]" value="{{ forms[id].modifier.fenetre.vars.value }}" required>
+                                                                                     name="projet_{{ id }}_modifier[fenetre]" value="{{ forms[id].modifier.fenetre.vars.value }}" required{% if forms[id].modifier.fenetre.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-fenetre-erreur"{% endif %}>
                                                                                  <div class="form-text">Heures avant l'échéance auxquelles le responsable est alerté (1 à 720).</div>
                                                                                  {% for error in forms[id].modifier.fenetre.vars.errors %}
-                                                                                     <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                     <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-fenetre-erreur" role="alert">{{ error.message }}</div>
                                                                                  {% endfor %}
                                                                             </div>
                                                                         </div>
@@ -266,24 +266,24 @@
                                                                                 <div class="d-flex flex-wrap align-items-end justify-content-center gap-2">
                                                                                     <div>
                                                                                         <label for="projet-{{ id }}-membre-ajouter-utilisateur" class="form-label d-block">Compte</label>
-                                                                                        <select class="form-select {{ forms[id].membre_ajouter.utilisateur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-utilisateur" name="projet_{{ id }}_membre_ajouter[utilisateur]">
+                                                                                        <select class="form-select {{ forms[id].membre_ajouter.utilisateur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-utilisateur" name="projet_{{ id }}_membre_ajouter[utilisateur]"{% if forms[id].membre_ajouter.utilisateur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-membre-ajouter-utilisateur-erreur"{% endif %}>
                                                                                             {% for choix in forms[id].membre_ajouter.utilisateur.vars.choices %}
                                                                                                 <option value="{{ choix.value }}" {{ forms[id].membre_ajouter.utilisateur.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                                                                             {% endfor %}
                                                                                         </select>
                                                                                         {% for error in forms[id].membre_ajouter.utilisateur.vars.errors %}
-                                                                                            <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                            <div class="invalid-feedback d-block" id="projet-{{ id }}-membre-ajouter-utilisateur-erreur" role="alert">{{ error.message }}</div>
                                                                                         {% endfor %}
                                                                                     </div>
                                                                                     <div>
                                                                                         <label for="projet-{{ id }}-membre-ajouter-role" class="form-label d-block">Rôle</label>
-                                                                                        <select class="form-select {{ forms[id].membre_ajouter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-role" name="projet_{{ id }}_membre_ajouter[role]">
+                                                                                        <select class="form-select {{ forms[id].membre_ajouter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-role" name="projet_{{ id }}_membre_ajouter[role]"{% if forms[id].membre_ajouter.role.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-membre-ajouter-role-erreur"{% endif %}>
                                                                                             {% for choix in forms[id].membre_ajouter.role.vars.choices %}
                                                                                                 <option value="{{ choix.value }}" {{ forms[id].membre_ajouter.role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                                                                             {% endfor %}
                                                                                         </select>
                                                                                         {% for error in forms[id].membre_ajouter.role.vars.errors %}
-                                                                                            <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                            <div class="invalid-feedback d-block" id="projet-{{ id }}-membre-ajouter-role-erreur" role="alert">{{ error.message }}</div>
                                                                                         {% endfor %}
                                                                                     </div>
                                                                                     <button type="submit" class="btn btn-icone btn-primary projets-membre-ajouter-submit" title="Ajouter" aria-label="Ajouter"><i class="bi bi-person-plus" aria-hidden="true"></i><span class="btn-label">Ajouter</span></button>
@@ -302,20 +302,20 @@
                                                                                 <div>
                                                                                     <label for="projet-{{ id }}-inviter-email" class="form-label d-block">Adresse e-mail</label>
                                                                                     <input type="email" class="form-control {{ forms[id].inviter.email.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-email"
-                                                                                        name="projet_{{ id }}_inviter[email]" value="{{ forms[id].inviter.email.vars.value }}" required autocomplete="off">
+                                                                                        name="projet_{{ id }}_inviter[email]" value="{{ forms[id].inviter.email.vars.value }}" required autocomplete="off"{% if forms[id].inviter.email.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-email-erreur"{% endif %}>
                                                                                     {% for error in forms[id].inviter.email.vars.errors %}
-                                                                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                        <div class="invalid-feedback d-block" id="projet-{{ id }}-inviter-email-erreur" role="alert">{{ error.message }}</div>
                                                                                     {% endfor %}
                                                                                 </div>
                                                                                 <div>
                                                                                     <label for="projet-{{ id }}-inviter-role" class="form-label d-block">Rôle</label>
-                                                                                    <select class="form-select {{ forms[id].inviter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-role" name="projet_{{ id }}_inviter[role]">
+                                                                                    <select class="form-select {{ forms[id].inviter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-role" name="projet_{{ id }}_inviter[role]"{% if forms[id].inviter.role.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-role-erreur"{% endif %}>
                                                                                         {% for choix in forms[id].inviter.role.vars.choices %}
                                                                                             <option value="{{ choix.value }}" {{ forms[id].inviter.role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                                                                         {% endfor %}
                                                                                     </select>
                                                                                     {% for error in forms[id].inviter.role.vars.errors %}
-                                                                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                                                                        <div class="invalid-feedback d-block" id="projet-{{ id }}-inviter-role-erreur" role="alert">{{ error.message }}</div>
                                                                                     {% endfor %}
                                                                                 </div>
                                                                                 <button type="submit" class="btn btn-icone btn-primary projets-inviter-submit" title="Inviter" aria-label="Inviter"><i class="bi bi-envelope" aria-hidden="true"></i><span class="btn-label">Inviter</span></button>

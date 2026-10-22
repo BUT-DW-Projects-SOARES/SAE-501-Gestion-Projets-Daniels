@@ -78,6 +78,9 @@
                                     <tr class="{{ notification.lue ? '' : 'notif-row--nlue' }}">
                                         <td>
                                             <span class="notif-point" aria-hidden="true"></span>
+                                            {% if not notification.lue %}
+                                                <span class="visually-hidden">Non lue. </span>
+                                            {% endif %}
                                             {% if notification.lien %}
                                                 <a class="notif-lien" href="{{ notification.lien }}">{{ notification.contenu }}</a>
                                             {% else %}
@@ -115,23 +118,23 @@
                             <label for="notif-prefs-canal-attribution" class="form-label">{{ forms.preferences.canalAttribution.vars.label }}</label>
                             {{ form_widget(forms.preferences.canalAttribution) }}
                             {% for error in forms.preferences.canalAttribution.vars.errors %}
-                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <div class="mb-3">
                             <label for="notif-prefs-canal-echeance" class="form-label">{{ forms.preferences.canalEcheance.vars.label }}</label>
                             {{ form_widget(forms.preferences.canalEcheance) }}
                             {% for error in forms.preferences.canalEcheance.vars.errors %}
-                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <div class="mb-3">
                             <label for="notif-prefs-fenetre" class="form-label">Fenêtre d'alerte personnelle (heures)</label>
                             <input type="number" min="1" max="720" step="1" class="form-control {{ forms.preferences.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="notif-prefs-fenetre"
-                                name="notifications_preferences[fenetre]" value="{{ forms.preferences.fenetre.vars.value }}" placeholder="Suivre le projet">
+                                name="notifications_preferences[fenetre]" value="{{ forms.preferences.fenetre.vars.value }}" placeholder="Suivre le projet"{% if forms.preferences.fenetre.vars.errors|length %} aria-invalid="true" aria-describedby="notif-prefs-fenetre-erreur"{% endif %}>
                             <div class="form-text">Fenêtre vide : l'alerte suit la fenêtre du projet de la tâche (défaut 48 h, réglée par le chef ou l'admin). Bornes 1 à 720 heures.</div>
                             {% for error in forms.preferences.fenetre.vars.errors %}
-                                <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                <div class="invalid-feedback d-block" id="notif-prefs-fenetre-erreur" role="alert">{{ error.message }}</div>
                             {% endfor %}
                         </div>
                         <button type="submit" class="btn btn-icone btn-primary" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>

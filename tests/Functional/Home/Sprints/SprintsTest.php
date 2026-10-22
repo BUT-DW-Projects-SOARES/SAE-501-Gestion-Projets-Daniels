@@ -62,7 +62,7 @@ final class SprintsTest extends WebTestCase
         // Tête de colonne : dates et objectif dans le header.
         $this->assertStringContainsString('Du 02/11/2026 au 13/11/2026', $colonne->filter('.sprint-col-meta')->text());
         $this->assertStringContainsString('Objectif create '.$this->runId, $colonne->filter('.sprint-col-objectif')->text());
-        $this->assertSame('0', $colonne->filter('.col-count')->text());
+        $this->assertSame('0 tâches', $colonne->filter('.col-count')->text());
     }
 
     /**
@@ -307,7 +307,7 @@ final class SprintsTest extends WebTestCase
         );
         $this->assertSame(1, $colonne->count());
         $this->assertStringContainsString('Du '.$deux->modify('-5 days')->format('d/m/Y').' au '.$deux->modify('+5 days')->format('d/m/Y'), $colonne->filter('.sprint-col-meta')->text());
-        $this->assertSame('3', $colonne->filter('.col-count')->text());
+        $this->assertSame('3 tâches', $colonne->filter('.col-count')->text());
         // Les cartes du sprint listent les tâches (titre, responsable, tag).
         $cartes = $colonne->filter('.col-card h3');
         $this->assertSame(3, $cartes->count());
@@ -867,7 +867,7 @@ final class SprintsTest extends WebTestCase
             fn ($c): bool => str_starts_with(trim($c->text()), 'Sprint Fini Taches '.$this->runId)
         );
         $this->assertSame(1, $colonneFini->count());
-        $this->assertSame('1', $colonneFini->filter('.col-count')->text());
+        $this->assertSame('1 tâches', $colonneFini->filter('.col-count')->text());
         $this->assertSame(1, $colonneFini->filter('.col-card')->count());
         $this->assertSame('Tache Finie '.$this->runId, trim($colonneFini->filter('.col-card h3')->text()));
         $this->assertSame(0, $board->filter('.tache-actions, .colonne-actions, .sprint-col-actions')->count());

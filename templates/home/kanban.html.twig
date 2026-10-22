@@ -32,7 +32,7 @@
                     <header class="{{ tete[0] }}"{% if tete[2] is not empty %} style="{{ tete[2] }}"{% endif %}>
                         <i class="bi {{ tete[1] }}" aria-hidden="true"></i>
                         <h2>{{ colonne.nom }}</h2>
-                        <span class="col-count">{{ tachesParColonne[idColonne]|default([])|length }}</span>
+                        <span class="col-count">{{ tachesParColonne[idColonne]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
                         {# Actions de colonne: même garde que la création
                            (membre du projet ou admin global). #}
                         <div class="colonne-actions">
@@ -47,6 +47,10 @@
                     <div class="col-cards" data-colonne-id="{{ idColonne }}">
                         {% for tache in tachesParColonne[idColonne]|default([]) %}
                             <article class="col-card{{ tache.id in recherche.ids ? ' taches-recherche-match' : '' }}{{ tache.id in tachesNotifiees ? ' taches-notifiee' : '' }}" id="tache-ligne-{{ tache.id }}" data-tache-id="{{ tache.id }}">
+                                {# Le marquage notifiee est une couleur seule : texte masqué en complément. #}
+                                {% if tache.id in tachesNotifiees %}
+                                    <span class="visually-hidden">Notification non lue. </span>
+                                {% endif %}
                                 <h3>{{ tache.titre }}</h3>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
@@ -108,31 +112,31 @@
                             <div class="mb-3">
                                 <label for="colonne-creer-nom" class="form-label">Nom</label>
                                 <input type="text" class="form-control {{ forms.colonneCreer.nom.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-nom"
-                                    name="colonne_creer[nom]" value="{{ forms.colonneCreer.nom.vars.value }}" required maxlength="100" autocomplete="off">
+                                    name="colonne_creer[nom]" value="{{ forms.colonneCreer.nom.vars.value }}" required maxlength="100" autocomplete="off"{% if forms.colonneCreer.nom.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-creer-nom-erreur"{% endif %}>
                                 {% for error in forms.colonneCreer.nom.vars.errors %}
-                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                    <div class="invalid-feedback d-block" id="colonne-creer-nom-erreur" role="alert">{{ error.message }}</div>
                                 {% endfor %}
                             </div>
                             <div class="mb-3">
                                 <label for="colonne-creer-type" class="form-label">Type</label>
                                 <select class="form-select {{ forms.colonneCreer.type.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-type"
-                                    name="colonne_creer[type]">
+                                    name="colonne_creer[type]"{% if forms.colonneCreer.type.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-creer-type-erreur"{% endif %}>
                                     {% for choix in forms.colonneCreer.type.vars.choices %}
                                         <option value="{{ choix.value }}" {{ forms.colonneCreer.type.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                     {% endfor %}
                                 </select>
                                 <div class="form-text">Le type pilote les compteurs (dashboard, sprints, admin), pas le nom de la colonne.</div>
                                 {% for error in forms.colonneCreer.type.vars.errors %}
-                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                    <div class="invalid-feedback d-block" id="colonne-creer-type-erreur" role="alert">{{ error.message }}</div>
                                 {% endfor %}
                             </div>
                             <div class="mb-3">
                                 <label for="colonne-creer-couleur" class="form-label">Couleur</label>
                                 <input type="color" class="form-control form-control-color {{ forms.colonneCreer.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-couleur"
-                                    name="colonne_creer[couleur]" value="{{ forms.colonneCreer.couleur.vars.value ?: platform_color() }}">
+                                    name="colonne_creer[couleur]" value="{{ forms.colonneCreer.couleur.vars.value ?: platform_color() }}"{% if forms.colonneCreer.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-creer-couleur-erreur"{% endif %}>
                                 <div class="form-text">Couleur hexadécimale (#rrggbb) de la colonne, optionnelle.</div>
                                 {% for error in forms.colonneCreer.couleur.vars.errors %}
-                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                    <div class="invalid-feedback d-block" id="colonne-creer-couleur-erreur" role="alert">{{ error.message }}</div>
                                 {% endfor %}
                             </div>
                             {% include 'home/partials/_icone_picker.html.twig' with {
@@ -144,14 +148,14 @@
                             <div class="mb-3">
                                 <label for="colonne-creer-position" class="form-label">Position</label>
                                 <select class="form-select {{ forms.colonneCreer.position.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-creer-position"
-                                    name="colonne_creer[position]">
+                                    name="colonne_creer[position]"{% if forms.colonneCreer.position.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-creer-position-erreur"{% endif %}>
                                     {% for choix in forms.colonneCreer.position.vars.choices %}
                                         <option value="{{ choix.value }}" {{ forms.colonneCreer.position.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                     {% endfor %}
                                 </select>
                                 <div class="form-text">Position de la colonne dans le tableau, par défaut en fin de tableau.</div>
                                 {% for error in forms.colonneCreer.position.vars.errors %}
-                                    <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                    <div class="invalid-feedback d-block" id="colonne-creer-position-erreur" role="alert">{{ error.message }}</div>
                                 {% endfor %}
                             </div>
                             {{ form_widget(forms.colonneCreer._csrf_token) }}
@@ -209,31 +213,31 @@
                                 <div class="mb-3">
                                     <label for="colonne-{{ idColonne }}-modifier-nom" class="form-label">Nom</label>
                                     <input type="text" class="form-control {{ forms.colonne[idColonne].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-nom"
-                                        name="colonne_{{ idColonne }}_modifier[nom]" value="{{ forms.colonne[idColonne].modifier.nom.vars.value }}" required maxlength="100" autocomplete="off">
+                                        name="colonne_{{ idColonne }}_modifier[nom]" value="{{ forms.colonne[idColonne].modifier.nom.vars.value }}" required maxlength="100" autocomplete="off"{% if forms.colonne[idColonne].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-{{ idColonne }}-modifier-nom-erreur"{% endif %}>
                                     {% for error in forms.colonne[idColonne].modifier.nom.vars.errors %}
-                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                        <div class="invalid-feedback d-block" id="colonne-{{ idColonne }}-modifier-nom-erreur" role="alert">{{ error.message }}</div>
                                     {% endfor %}
                                 </div>
                                 <div class="mb-3">
                                     <label for="colonne-{{ idColonne }}-modifier-type" class="form-label">Type</label>
                                     <select class="form-select {{ forms.colonne[idColonne].modifier.type.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-type"
-                                        name="colonne_{{ idColonne }}_modifier[type]">
+                                        name="colonne_{{ idColonne }}_modifier[type]"{% if forms.colonne[idColonne].modifier.type.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-{{ idColonne }}-modifier-type-erreur"{% endif %}>
                                         {% for choix in forms.colonne[idColonne].modifier.type.vars.choices %}
                                             <option value="{{ choix.value }}" {{ forms.colonne[idColonne].modifier.type.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                         {% endfor %}
                                     </select>
                                     <div class="form-text">Le type pilote les compteurs (dashboard, sprints, admin), pas le nom de la colonne.</div>
                                     {% for error in forms.colonne[idColonne].modifier.type.vars.errors %}
-                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                        <div class="invalid-feedback d-block" id="colonne-{{ idColonne }}-modifier-type-erreur" role="alert">{{ error.message }}</div>
                                     {% endfor %}
                                 </div>
                                 <div class="mb-3">
                                     <label for="colonne-{{ idColonne }}-modifier-couleur" class="form-label">Couleur</label>
                                     <input type="color" class="form-control form-control-color {{ forms.colonne[idColonne].modifier.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-couleur"
-                                        name="colonne_{{ idColonne }}_modifier[couleur]" value="{{ forms.colonne[idColonne].modifier.couleur.vars.value ?: platform_color() }}">
+                                        name="colonne_{{ idColonne }}_modifier[couleur]" value="{{ forms.colonne[idColonne].modifier.couleur.vars.value ?: platform_color() }}"{% if forms.colonne[idColonne].modifier.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-{{ idColonne }}-modifier-couleur-erreur"{% endif %}>
                                     <div class="form-text">Couleur hexadécimale (#rrggbb) de la colonne, optionnelle.</div>
                                     {% for error in forms.colonne[idColonne].modifier.couleur.vars.errors %}
-                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                        <div class="invalid-feedback d-block" id="colonne-{{ idColonne }}-modifier-couleur-erreur" role="alert">{{ error.message }}</div>
                                     {% endfor %}
                                 </div>
                                 {% include 'home/partials/_icone_picker.html.twig' with {
@@ -245,14 +249,14 @@
                                 <div class="mb-3">
                                     <label for="colonne-{{ idColonne }}-modifier-position" class="form-label">Position</label>
                                     <select class="form-select {{ forms.colonne[idColonne].modifier.position.vars.errors|length ? 'is-invalid' : '' }}" id="colonne-{{ idColonne }}-modifier-position"
-                                        name="colonne_{{ idColonne }}_modifier[position]">
+                                        name="colonne_{{ idColonne }}_modifier[position]"{% if forms.colonne[idColonne].modifier.position.vars.errors|length %} aria-invalid="true" aria-describedby="colonne-{{ idColonne }}-modifier-position-erreur"{% endif %}>
                                         {% for choix in forms.colonne[idColonne].modifier.position.vars.choices %}
                                             <option value="{{ choix.value }}" {{ forms.colonne[idColonne].modifier.position.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
                                         {% endfor %}
                                     </select>
                                     <div class="form-text">Position de la colonne dans le tableau, sans changement par défaut.</div>
                                     {% for error in forms.colonne[idColonne].modifier.position.vars.errors %}
-                                        <div class="invalid-feedback d-block">{{ error.message }}</div>
+                                        <div class="invalid-feedback d-block" id="colonne-{{ idColonne }}-modifier-position-erreur" role="alert">{{ error.message }}</div>
                                     {% endfor %}
                                 </div>
                                 {{ form_widget(forms.colonne[idColonne].modifier._csrf_token) }}

@@ -347,7 +347,7 @@ final class DashboardTest extends WebTestCase
         $this->assertStringContainsString('kb-tag--doing', $colonnes->eq(1)->filter('header')->attr('class'));
         $this->assertStringContainsString('kb-tag--done', $colonnes->eq(2)->filter('header')->attr('class'));
         $this->assertSame('A faire', $colonnes->eq(0)->filter('header h2')->text());
-        $this->assertSame('1', $colonnes->eq(0)->filter('.col-count')->text());
+        $this->assertSame('1 tâches', $colonnes->eq(0)->filter('.col-count')->text());
         $this->assertSame('Tache en retard '.$this->runId, $colonnes->eq(0)->filter('.col-card h3')->text());
         $this->assertStringContainsString('Chef Dash', $colonnes->eq(0)->filter('.assignee')->text());
         $this->assertSame('En cours', $colonnes->eq(1)->filter('header h2')->text());

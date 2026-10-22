@@ -435,7 +435,7 @@ footer {
     padding: 20px 100px;
     font-size: 0.9rem;
 
-    div {
+    nav {
         display: flex;
         gap: 28px;
         align-items: center;

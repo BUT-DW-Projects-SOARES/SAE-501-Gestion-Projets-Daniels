@@ -87,6 +87,8 @@
                         {% endfor %}
                     </div>
 
+                    {# Le statut de la barre est aussi une couleur : il est répété en texte masqué. #}
+                    {% set statutLibelles = { 'planifie': 'À faire', 'encours': 'En cours', 'termine': 'Terminé', 'retard': 'En retard' } %}
                     {% for ligne in lignes %}
                         <div class="roadmap-label">
                             <h2>{{ ligne.sprint.nom }}</h2>
@@ -102,6 +104,7 @@
                                 <span class="roadmap-bar-fill" style="width: {{ ligne.progress }}%;"></span>
                                 <span class="roadmap-bar-past" style="width: {{ ligne.pastWidth }}%;"></span>
                                 <span class="roadmap-bar-text">{{ ligne.terminees }}/{{ ligne.total }} tâches</span>
+                                <span class="visually-hidden">, statut : {{ statutLibelles[ligne.statut] }}</span>
                             </article>
                         </div>
                     {% endfor %}

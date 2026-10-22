@@ -48,7 +48,7 @@
 				<span class="site-title">{% block site_title %}Gestion de projet{% endblock %}</span>
 				{# Logo de la plateforme (config "mail_logo") : URL ou asset. #}
 				{% set logo = platform_logo() %}
-				<img class="topbar-logo" src="{{ logo starts with 'http' ? logo : asset(logo) }}" alt="Gestion de projets collaboratifs">
+				<img class="topbar-logo" src="{{ logo starts with 'http' ? logo : asset(logo) }}" alt="">
 			</div>
 
 			<div class="user-actions">
@@ -107,11 +107,11 @@
 
 		<footer>
 			<span>© 2026 SAE501 - Gestion de projet</span>
-			<div>
+			<nav aria-label="Pied de page">
 				<a href="{{ path('app_site_sitemap') }}">Plan du site</a>
 				<a href="{{ path('app_site_accessibilite') }}">Accessibilité</a>
 				<a href="{{ path('app_site_mentions') }}">Mentions légales</a>
-			</div>
+			</nav>
 		</footer>
 
 		{% set flash_messages = app.flashes %}

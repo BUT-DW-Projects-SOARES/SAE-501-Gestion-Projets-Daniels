@@ -122,7 +122,7 @@
                                 <header class="{{ tete ? tete.classe : '' }}"{% if colonne.styleEntete() %} style="{{ colonne.styleEntete() }}"{% endif %}>
                                     <i class="bi {{ colonne.icone ?? (tete ? tete.icone : 'bi-list') }}" aria-hidden="true"></i>
                                     <h2>{{ colonne.nom }}</h2>
-                                    <span class="col-count">{{ tachesParColonne[colonne.id]|default([])|length }}</span>
+                                    <span class="col-count">{{ tachesParColonne[colonne.id]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
                                 </header>
                                 <div class="col-cards">
                                     {% for tache in tachesParColonne[colonne.id]|default([]) %}
@@ -155,7 +155,7 @@
                             <section class="column sprint-col db-column">
                                 <header class="sprint-col-header">
                                     <h2>{{ sprint.nom }}</h2>
-                                    <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}</span>
+                                    <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
                                     <div class="sprint-col-meta">
                                         <span>Du {{ sprint.dateDebut|date('d/m/Y') }} au {{ sprint.dateFin|date('d/m/Y') }}</span>
                                         {% if sprint.objectif %}
@@ -197,7 +197,7 @@
                                             <span class="badge text-bg-light texte-sombre db-role-chef">Chef de projet</span>
                                         {% endif %}
                                     </h2>
-                                    <span class="col-count">{{ tachesParMembre[membre.utilisateur.id]|default([])|length }}</span>
+                                    <span class="col-count">{{ tachesParMembre[membre.utilisateur.id]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
                                 </header>
                                 <div class="col-cards">
                                     {% for tache in tachesParMembre[membre.utilisateur.id]|default([]) %}
@@ -234,7 +234,7 @@
                                     <thead>
                                         <tr>
                                             <th scope="col">Tâches</th>
-                                            <th scope="col">Personne associé</th>
+                                            <th scope="col">Personne associée</th>
                                             <th scope="col">Temps de retard</th>
                                         </tr>
                                     </thead>
