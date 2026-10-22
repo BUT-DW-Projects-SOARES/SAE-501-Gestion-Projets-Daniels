@@ -165,16 +165,14 @@ final class NotificationService
     }
 
     /**
-     * Lien relatif vers la carte kanban (route app_kanban_projet + ancre
-     * carte existante), stocké tel quel dans la colonne "lien".
+     * Lien vers la carte kanban (route app_kanban_projet + ancre carte),
+     * généré par le routeur : base path porté en prod, host en CLI (DEFAULT_URI).
      */
     private function lien(Tache $tache): string
     {
-        return sprintf(
-            '/home/kanban/projet-%d#tache-ligne-%d',
-            $tache->getColonne()->getProjet()->getId(),
-            $tache->getId(),
-        );
+        return $this->urlGenerator
+            ->generate('app_kanban_projet', ['id' => $tache->getColonne()->getProjet()->getId()])
+            . '#tache-ligne-' . $tache->getId();
     }
 
     /**
@@ -199,11 +197,14 @@ final class NotificationService
                 })
                 ->from($this->config->effectiveMailFrom())
                 ->to($destinataire->getEmail())
+                // Un seul appel context() : un second appel le remplacerait
+                // (les templates echeance reutilisent titre, projet, lien).
                 ->context([
                     'titre' => $tache->getTitre(),
                     'projet' => $projet->getNom(),
                     'echeance' => null !== $tache->getDateEcheance() ? $tache->getDateEcheance()->format('d/m/Y') : '',
                     'acteur' => ($acteur ?? $tache->getCreateur())->getPrenom().' '.($acteur ?? $tache->getCreateur())->getNom(),
+                    'proche' => Notification::TYPE_ECHEANCE_PROCHE === $type,
                     'lien' => $this->urlGenerator->generate('app_kanban_projet', ['id' => $projet->getId()], UrlGeneratorInterface::ABSOLUTE_URL).'#tache-ligne-'.$tache->getId(),
                 ]);
 
@@ -213,7 +214,6 @@ final class NotificationService
                     ->htmlTemplate('emails/notification_attribution.html.twig');
             } else {
                 $email
-                    ->context(['proche' => Notification::TYPE_ECHEANCE_PROCHE === $type])
                     ->textTemplate('emails/notification_echeance.txt.twig')
                     ->htmlTemplate('emails/notification_echeance.html.twig');
             }
