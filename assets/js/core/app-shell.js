@@ -2,6 +2,8 @@
 // turbo:load plutôt que DOMContentLoaded: avec Turbo, naviguer remplace le
 // <body> sans recharger le document et DOMContentLoaded ne se reproduit pas.
 // Le guard data-sidebar-toggle-bound évite un double-bind (hash d'asset changé).
+// Meme seuil que la media query --ecran-etroit du CSS.
+const ecranEtroitPx = 420;
 document.addEventListener('turbo:load', () => {
 	const appShell = document.body;
 	const menuButton = document.querySelector('.menu-icon');
@@ -11,7 +13,7 @@ document.addEventListener('turbo:load', () => {
 		// Sur écran étroit (≤ 420px), la sidebar est fermée par défaut, et le burger
 		// (passage large ↔ étroit) redéclare l'état à chaque navigation Turbo, le <body> étant remplacé.
 		const applyDefaultState = () => {
-			const isCollapsed = window.matchMedia('(max-width: 420px)').matches;
+			const isCollapsed = window.matchMedia(`(max-width: ${ecranEtroitPx}px)`).matches;
 			appShell.classList.toggle('sidebar-collapsed', isCollapsed);
 			if (menuButton) {
 				menuButton.setAttribute('aria-expanded', String(!isCollapsed));
@@ -24,7 +26,7 @@ document.addEventListener('turbo:load', () => {
 			sidebar.toggleAttribute('inert', isCollapsed);
 		};
 		applyDefaultState();
-		window.matchMedia('(max-width: 420px)').addEventListener('change', applyDefaultState);
+		window.matchMedia(`(max-width: ${ecranEtroitPx}px)`).addEventListener('change', applyDefaultState);
 	}
 
 	if (menuButton && appShell && sidebar && !menuButton.hasAttribute('data-sidebar-toggle-bound')) {

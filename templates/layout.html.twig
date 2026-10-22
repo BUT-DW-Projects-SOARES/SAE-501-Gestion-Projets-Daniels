@@ -126,10 +126,12 @@
 		{% set flash_messages = app.flashes %}
 		{% if flash_messages is not empty %}
 		{# Pas de bottom-0 ici : l'utility Bootstrap est en !important et empcherait le bottom de app.css. #}
+		{# Meme delai que les toasts crees en JS (kanban-dnd.js, sprint-dnd.js). #}
+		{% set delaiToast = 5000 %}
 		<div class="toast-container position-fixed start-50 translate-middle-x p-3" aria-live="polite" aria-atomic="true">
 			{% for label, messages in flash_messages %}
 			{% for message in messages %}
-			<div class="toast flash-message text-bg-{{ label }}" role="status" data-bs-autohide="true" data-bs-delay="5000">
+			<div class="toast flash-message text-bg-{{ label }}" role="status" data-bs-autohide="true" data-bs-delay="{{ delaiToast }}">
 				<div class="d-flex">
 					<div class="toast-body">{{ message }}</div>
 					<button type="button" class="btn-close me-1 m-auto{% if label != 'warning' %} btn-close-white{% endif %}" data-bs-dismiss="toast" aria-label="Fermer"></button>

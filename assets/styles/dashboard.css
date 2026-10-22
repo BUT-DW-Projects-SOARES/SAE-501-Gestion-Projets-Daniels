@@ -37,7 +37,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
 
-    @media (max-width: 420px) {
+    @media (max-width: var(--ecran-etroit)) {
         margin-inline: -20px;
         padding-inline: 20px;
     }
@@ -124,7 +124,7 @@
 .db-btn {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: var(--cible-tactile);
     background: var(--bandeau-fond);
     color: var(--bandeau-texte);
     border: none;
@@ -318,7 +318,7 @@
 }
 
 .admin-badge {
-    color: #fff;
+    color: var(--bs-white);
 }
 
 .admin-badge--cours,
@@ -358,11 +358,11 @@
     background: var(--panneau-profond);
     color: var(--panneau-texte);
     border: none;
-    border-radius: 15px;
+    border-radius: var(--rayon-carte);
     overflow: hidden;
     /* Fond fixe sombre : texte secondaire (form-text, muted) force en clair,
        comme sur .card. */
-    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+    --bs-secondary-color: var(--panneau-texte-secondaire);
     /* Mention "obligatoire" : meme repli que sur .card (2.16:1 en theme
        clair sur ce fond fixe). */
     --surface-texte-attenue: var(--panneau-texte-attenue);
@@ -391,7 +391,7 @@
 }
 
 .modal .modal-footer {
-    border-top-color: rgba(245, 245, 245, 0.15);
+    border-top-color: var(--panneau-bordure);
     padding: 12px 20px;
 }
 
@@ -410,7 +410,7 @@
     flex-shrink: 0;
     width: 42px;
     height: 42px;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--panneau-profond);
     color: var(--panneau-texte);
     font-size: 1.4rem;
@@ -424,7 +424,7 @@
     overflow-y: auto;
     padding: 8px;
     border: 1px solid var(--bordure-grille);
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--surface-elevee);
 }
 
@@ -442,13 +442,13 @@
     transition: background 0.15s ease;
 
     &:hover {
-        background: rgba(128, 128, 128, 0.2);
+        background: var(--surbrillance-neutre);
     }
 }
 
 .icone-picker-item.actif {
     background: var(--couleur-principale, #3246a0);
-    color: #fff;
+    color: var(--bs-white);
 }
 
 /* État vide du dashboard : compte sans projet actif, pas de carte, le bloc est aligné
@@ -494,5 +494,5 @@
 .col-vide {
     margin: auto;
     font-size: 0.9rem;
-    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+    --bs-secondary-color: var(--panneau-texte-secondaire);
 }

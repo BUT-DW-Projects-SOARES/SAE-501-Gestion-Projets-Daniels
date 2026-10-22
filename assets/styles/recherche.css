@@ -19,7 +19,7 @@
     text-align: center;
     /* Modale à fond fixe sombre (les deux thèmes): texte clair fixe, pas de variable
        de surface qui basculerait au thème clair (contraste insuffisant sur #100f0f). */
-    color: rgba(245, 245, 245, 0.72);
+    color: var(--panneau-texte-secondaire);
 
     p {
         margin-bottom: 16px;
@@ -31,12 +31,12 @@
    recherche active: purement visuelle, lisible sur les deux thèmes. */
 .taches-recherche-match {
     background: color-mix(in srgb, var(--bandeau-fond) 12%, var(--surface-elevee));
-    box-shadow: 0 0 0 2px var(--bandeau-fond), 0 1px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--bandeau-fond), var(--ombre-carte-board);
 }
 
 /* Carte qui matche a la fois la recherche active et une notification non
    lue: le signal rouge (notification) prime sur le surlignage de recherche. */
 .taches-recherche-match.taches-notifiee {
     background: color-mix(in srgb, var(--bs-danger) 12%, var(--surface-elevee));
-    box-shadow: 0 0 0 2px var(--bs-danger), 0 1px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--bs-danger), var(--ombre-carte-board);
 }

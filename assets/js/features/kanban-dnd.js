@@ -7,6 +7,12 @@
 // <body> sans recharger le document et DOMContentLoaded ne se reproduit pas.
 // Le guard data-dnd-bound evite un double-bind (hash d'asset change).
 
+// Memes delai et gabarit que le toast du layout et le DnD sprints.
+const delaiToastMs = 5000;
+const animationMs = 150;
+// Jeton CSRF: 18 octets aleatoires, soit 24 caracteres apres btoa.
+const octetsJeton = 18;
+
 function majCompteur(zone) {
     // Le compteur de la colonne est le span .col-count de l'entete de la
     // section qui porte la zone; le DOM est deja a jour (deplacement
@@ -47,7 +53,7 @@ function toast(message, type) {
     toast.className = 'toast flash-message text-bg-' + type;
     toast.setAttribute('role', 'status');
     toast.dataset.bsAutohide = 'true';
-    toast.dataset.bsDelay = '5000';
+    toast.dataset.bsDelay = String(delaiToastMs);
 
     const corps = document.createElement('div');
     corps.className = 'toast-body';
@@ -61,11 +67,11 @@ function toast(message, type) {
             new bootstrap.Toast(toast).show();
         } catch (e) {
             toast.classList.add('show');
-            window.setTimeout(() => toast.remove(), 5000);
+            window.setTimeout(() => toast.remove(), delaiToastMs);
         }
     } else {
         toast.classList.add('show');
-        window.setTimeout(() => toast.remove(), 5000);
+        window.setTimeout(() => toast.remove(), delaiToastMs);
     }
     toast.addEventListener('hidden.bs.toast', () => toast.remove());
 }
@@ -94,10 +100,10 @@ function jetonDoubleSoumis() {
     // csrf-token (comme les formulaires Turbo de la page): sans cet en-tete
     // le POST DnD est refuse apres une premiere soumission de formulaire.
     if (window.crypto && typeof crypto.getRandomValues === 'function') {
-        return btoa(String.fromCharCode.apply(null, crypto.getRandomValues(new Uint8Array(18))));
+        return btoa(String.fromCharCode.apply(null, crypto.getRandomValues(new Uint8Array(octetsJeton))));
     }
     let octets = '';
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < octetsJeton; i++) {
         octets += String.fromCharCode(Math.floor(Math.random() * 256));
     }
     return btoa(octets);
@@ -108,7 +114,7 @@ function lierColonnes(board, urlBase) {
     // (modifier/supprimer) sont exclus du drag pour laisser passer les modales.
     new Sortable(board, {
         group: 'kanban-colonnes',
-        animation: 150,
+        animation: animationMs,
         handle: '.kb-column > header',
         draggable: '.column',
         filter: '.colonne-actions, .col-add-col',
@@ -171,7 +177,7 @@ function lierColonnes(board, urlBase) {
 function lierCartes(zone, urlBase) {
     new Sortable(zone, {
         group: 'kanban',
-        animation: 150,
+        animation: animationMs,
         ghostClass: 'kb-ghost',
         chosenClass: 'kb-chosen',
         filter: '.col-vide',

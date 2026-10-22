@@ -108,7 +108,7 @@
                                                     {% if ligneStats.totalTaches == 0 %}
                                                         <span class="projets-progress text-muted">0 %</span>
                                                     {% else %}
-                                                        <div class="progress projets-progress-bar" role="progressbar" aria-label="Progression des tâches du projet" aria-valuenow="{{ ligneStats.progression }}" aria-valuemin="0" aria-valuemax="100" style="height: 1.5rem;">
+                                                        <div class="progress projets-progress-bar" role="progressbar" aria-label="Progression des tâches du projet" aria-valuenow="{{ ligneStats.progression }}" aria-valuemin="0" aria-valuemax="100">
                                                             <div class="progress-bar bg-success" style="width: {{ ligneStats.progression }}%;">
                                                                 <span class="projets-progress-label">{{ ligneStats.tachesTerminees }}/{{ ligneStats.totalTaches }}</span>
                                                             </div>

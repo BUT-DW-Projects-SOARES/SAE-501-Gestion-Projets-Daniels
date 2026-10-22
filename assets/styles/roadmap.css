@@ -10,7 +10,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
 
-    @media (max-width: 420px) {
+    @media (max-width: var(--ecran-etroit)) {
         margin-inline: -20px;
         padding-inline: 20px;
     }
@@ -92,10 +92,10 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        width: var(--cible-tactile);
+        height: var(--cible-tactile);
         margin: 0;
-        border-radius: 10px;
+        border-radius: var(--rayon);
         background: var(--surface-elevee);
         color: var(--surface-texte);
         font-size: 1.1rem;
@@ -125,8 +125,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        width: var(--cible-tactile);
+        height: var(--cible-tactile);
         border-radius: 9px;
         background: var(--surface-elevee);
         color: var(--surface-texte);
@@ -157,10 +157,10 @@
     .roadmap-nav-auj {
         display: inline-flex;
         align-items: center;
-        min-height: 44px;
+        min-height: var(--cible-tactile);
         margin-left: auto;
         padding: 6px 14px;
-        border-radius: 999px;
+        border-radius: var(--rayon-pastille);
         font-size: 0.8rem;
         font-weight: 600;
         background: var(--surface-elevee);
@@ -190,7 +190,7 @@
     display: flex;
     background: var(--panneau-profond);
     color: var(--panneau-texte);
-    border-radius: 10px;
+    border-radius: var(--rayon);
     padding: 10px 0;
 
     /* Labels à gauche: chaque jour garde son emplacement dans le bandeau. */
@@ -216,7 +216,7 @@
     gap: 2px;
     min-width: 0;
     background: var(--surface-elevee);
-    border-radius: 10px;
+    border-radius: var(--rayon);
     padding: 10px 14px;
 
     h2 {
@@ -297,7 +297,7 @@
 .roadmap-bar-fill {
     position: absolute;
     inset: 0 auto 0 0;
-    background: rgba(255, 255, 255, 0.28);
+    background: var(--barre-progres);
 }
 
 .roadmap-bar-past {
@@ -305,7 +305,7 @@
     inset: 0 auto 0 0;
     background-image: repeating-linear-gradient(
         135deg,
-        rgba(245, 245, 245, 0.42) 0 2px,
+        var(--barre-passe) 0 2px,
         transparent 2px 8px
     );
     pointer-events: none;
@@ -313,7 +313,7 @@
 
 .roadmap-bar-text {
     position: relative;
-    color: #ffffff;
+    color: var(--bs-white);
     font-size: 0.8rem;
     font-weight: 700;
     white-space: nowrap;

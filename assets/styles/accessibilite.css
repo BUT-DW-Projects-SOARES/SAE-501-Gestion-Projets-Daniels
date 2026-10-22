@@ -30,12 +30,12 @@ body[data-bs-theme="dark"] {
     height: auto;
     overflow: visible;
     padding: 10px 18px;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--page-fond);
     color: var(--page-texte);
     font-weight: 600;
     text-decoration: none;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--ombre-lien-evitement);
 }
 
 /* Focus clavier visible sur tous les interactifs (Bootstrap ne couvre
@@ -55,7 +55,7 @@ textarea:focus-visible,
 header a:focus-visible,
 header button:focus-visible,
 footer a:focus-visible {
-    outline-color: #ffffff;
+    outline-color: var(--bs-white);
 }
 
 /* Surfaces sombres fixes (cartes, modales, colonnes de board) et theme
@@ -65,32 +65,32 @@ footer a:focus-visible {
 .modal-content :focus-visible,
 .column :focus-visible,
 [data-bs-theme="dark"] :focus-visible {
-    outline-color: #f5f5f5;
+    outline-color: var(--panneau-texte);
 }
 
 /* Cibles tactiles d'au moins 44 px (WCAG 2.2 SC 2.5.8, pratique courante). */
 .menu-icon,
 .user-menu-toggle {
-    width: 44px;
-    height: 44px;
+    width: var(--cible-tactile);
+    height: var(--cible-tactile);
 }
 
 .log-btn {
-    min-height: 44px;
+    min-height: var(--cible-tactile);
     display: inline-flex;
     align-items: center;
     gap: 8px;
 }
 
 .menu-item {
-    min-height: 44px;
+    min-height: var(--cible-tactile);
 }
 
 /* Boutons icône (actions de tableaux, topbar, modales) : cible tactile
    portée à 44 px de haut et de large, contenu centré. */
 .btn-icone {
-    min-height: 44px;
-    min-width: 44px;
+    min-height: var(--cible-tactile);
+    min-width: var(--cible-tactile);
     display: inline-flex;
     align-items: center;
     justify-content: center;
