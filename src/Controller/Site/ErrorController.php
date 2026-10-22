@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Page d'erreur du site (404, 403, 500...) : le framework appelle cette
+ * Page d'erreur du site (404, 403, 500 et autres) : le framework appelle cette
  * action avec les attributs de la sous-requête d'exception.
  */
 final class ErrorController extends AbstractController

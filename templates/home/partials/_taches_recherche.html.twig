@@ -138,11 +138,8 @@
 
 {% if recherche.active %}
 <script>
-    // ?recherche=1 : la modale s'ouvre toute seule a l'arrivee (data API
-    // Bootstrap, pas de toggle maison). turbo:load plutôt que DOMContentLoaded:
-    // la soumission du formulaire passe par Turbo Drive (swap du body,
-    // DOMContentLoaded ne refait pas). Le garde data-taches-recherche-ouverte
-    // évite qu'un listener d'une page précédente ne rouvre la modale.
+    // ?recherche=1 : la modale s'ouvre toute seule à l'arrivée (data API Bootstrap, pas de toggle maison).
+    // turbo:load plutôt que DOMContentLoaded (la soumission passe par Turbo Drive, swap du body); le garde data-taches-recherche-ouverte évite qu'un listener d'une page précédente rouvre la modale.
     document.addEventListener('turbo:load', function () {
         var modale = document.getElementById('modal-taches-recherche');
         if (typeof bootstrap !== 'undefined' && modale && modale.hasAttribute('data-taches-recherche-ouverte')) {

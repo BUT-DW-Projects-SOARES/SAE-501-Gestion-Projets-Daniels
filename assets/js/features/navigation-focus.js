@@ -1,9 +1,5 @@
-// Focus apres navigation Turbo: l'element qui avait le focus (lien ou bouton
-// clique) est detruit avec l'ancien <body>, le focus retombe sur <body> et
-// l'utilisateur clavier doit retabuler depuis le haut de page. On remet le
-// focus sur le contenu principal. Le premier chargement est saute: sur
-// rechargement complet le module est re-evalue (flag reinitialise), et on ne
-// vole pas le focus de la barre d'URL a l'arrivee sur le site.
+// Focus après navigation Turbo: l'élément cliqué est détruit avec l'ancien <body>, le focus retombe sur <body>, on le remet sur le contenu principal.
+// Premier chargement sauté: sur rechargement complet le module est réévalué (flag réinitialisé), on ne vole pas le focus de la barre d'URL.
 let chargeInitiale = true;
 
 document.addEventListener('turbo:load', () => {

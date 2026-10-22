@@ -6,16 +6,8 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Validation CSRF stateless tolérante au verrou de strategie de session:
- * le gestionnaire refuse une soumission qui n'a plus le mecanisme
- * double-submit utilise dans une requete anterieure, meme si l'origine est
- * validee. Les flux d'arrives par lien e-mail y sont exposes: on releve le
- * verrou et on revalide, l'origine ou le double-submit restent imposes.
- *
- * Le deverrouillage n'est tente que si l'origine est explicitement valide:
- * un refus cross-origin ne doit pas desarmer le mecanisme anti-retrogradation
- * de la session (on ne touche la session que pour une requete legitime de
- * l'app, jamais pour un probe d'un site tiers).
+ * Validation CSRF stateless : le verrou double-submit de la session est levé
+ * et la re-validation faite si l'origine est validée; un refus cross-origin ne le lève jamais (anti-retrogradation).
  */
 trait CsrfSansVerrouTrait
 {
@@ -23,9 +15,8 @@ trait CsrfSansVerrouTrait
     private const CLE_STRATEGIE_CSRF = 'csrf-token';
 
     /**
-     * Validation avec repli: a l'echec, si l'origine est valide, on leve le
-     * verrou de session et on revalide (l'origine ou le double-submit
-     * restent imposes).
+     * Validation avec repli : à l'échec, si l'origine est validée, on lève le
+     * verrou de session et on re-valide.
      */
     private function estCsrfValide(Request $request, string $jeton, string $jetonId = 'submit'): bool
     {
@@ -52,9 +43,8 @@ trait CsrfSansVerrouTrait
     }
 
     /**
-     * Miroir du controle d'origine du gestionnaire (SameOriginCsrfTokenManager):
-     * true seulement si l'origine est explicitement same-origin, false si elle
-     * est cross-origin ou absente.
+     * Miroir du contrôle d'origine du gestionnaire (SameOriginCsrfTokenManager) :
+     * true seulement si l'origine est explicitement same-origin, false sinon.
      */
     private function estOrigineValide(Request $request): bool
     {

@@ -1,9 +1,5 @@
-// Défilement par glissement (maintenir puis glisser) sur les zones
-// [data-scroll-drag] (board Kanban, colonnes du tableau de bord, Roadmap),
-// comme sur Trello; le tactile garde le swipe natif.
-// turbo:load plutôt que DOMContentLoaded: avec Turbo, naviguer remplace le
-// <body> sans recharger le document et DOMContentLoaded ne se reproduit pas.
-// Le guard data-scroll-drag-bound évite un double-bind (hash d'asset changé).
+// Défilement par glissement (maintenir puis glisser) sur les zones [data-scroll-drag] (board kanban, colonnes du dashboard, roadmap), comme sur Trello; le tactile garde le swipe natif.
+// turbo:load plutôt que DOMContentLoaded (le <body> est remplacé sans recharger le document); le guard data-scroll-drag-bound évite un double-bind.
 const DRAG_THRESHOLD_PX = 4;
 
 function bindDragScroll(zone) {

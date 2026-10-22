@@ -1,10 +1,5 @@
-// Restitution du focus pour les menus d'actions (colonnes, sprints,
-// cartes, lignes): une modale ouverte depuis un item du menu rend cet
-// item l'element sur lequel Bootstrap ramenerait le focus a la
-// fermeture, mais l'item est alors masque (menu referme) et le focus
-// retombe sur <body>. On capture le declencheur (relatedTarget du data
-// API, le focus etant deja pris par la modale au moment de shown) et on
-// remet le focus sur le bouton du menu.
+// Restitution du focus pour les menus d'actions (colonnes, sprints, cartes, lignes): la modale ouverte depuis un item du menu masque cet item au retour, le focus retombe sur <body>.
+// On capture le déclencheur (relatedTarget du data API, le focus étant déjà sur la modale à shown) et on le rend au bouton du menu.
 
 const boutonsMenu = new Map();
 

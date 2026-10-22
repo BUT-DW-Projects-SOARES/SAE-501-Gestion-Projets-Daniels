@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 /**
  * Règles du CRUD tâche d'un projet : création ouverte aux membres du projet
  * (tout rôle) et à l'admin, édition et suppression gardées par tâche,
- * notification d'attribution (CAP-7) sur création et modification.
+ * notification d'attribution sur création et modification.
  */
 final class TacheService
 {
@@ -96,7 +96,7 @@ final class TacheService
         $this->entityManager->persist($tache);
         $this->entityManager->flush();
 
-        // Attribution (CAP-7) : responsable posé et différent du créateur
+        // Attribution : responsable posé et différent du créateur
         // (l'auto-assignation ne notifie personne).
         if (null !== $responsable) {
             $this->notificationService->notifierAttribution($tache, $responsable, $createur);
@@ -267,7 +267,7 @@ final class TacheService
         // avant soi-même), les champs sont quand même persistés.
         $this->entityManager->flush();
 
-        // Attribution (CAP-7) : responsable devenu quelqu'un d'autre que le
+        // Attribution : responsable devenu quelqu'un d'autre que le
         // précédent et que l'acteur (le responsable précédent n'est pas notifié).
         if (null !== $responsable
             && $responsable->getId() !== ($responsableAvant?->getId() ?? -1)

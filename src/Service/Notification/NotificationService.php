@@ -16,7 +16,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Point d'entrée unique de création des notifications (CAP-7) : ligne in-app
+ * Point d'entrée unique de création des notifications : ligne in-app
  * + e-mail selon les préférences de l'utilisateur, dédupliquée par
  * (utilisateur, tache, type), échec de transport jamais fatal.
  */

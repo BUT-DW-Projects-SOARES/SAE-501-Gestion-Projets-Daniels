@@ -150,14 +150,8 @@
 
 		{% if modalOuverte is defined and modalOuverte %}
 		<script>
-			// Re-rendu 422 : la modale du formulaire en echec se rouvre toute
-			// seule (erreurs et valeurs saisies sont deja dans le HTML). Le focus
-			// va sur le premier champ invalide (ou l'alerte) : le focus trap de
-			// Bootstrap ne pose que le focus sur la div .modal, les erreurs ne
-			// seraient jamais annoncees. A la fermeture, le focus retourne sur le
-			// bouton declencheur (le re-ouverture programmatique ne l'enregistre
-			// pas, Bootstrap le ferait seulement pour un clic data-bs-toggle).
-			// Guard bootstrap (CDN) et repli sur la fin du chargement.
+			// Re-rendu 422 : la modale en échec se rouvre (erreurs déjà dans le HTML), le focus va sur le premier champ invalide (le focus trap de Bootstrap ne pose que .modal, les erreurs ne seraient jamais lues).
+			// À la fermeture, le focus retourne sur le bouton déclencheur (la réouverture programmatique ne l'enregistre pas, seulement un clic data-bs-toggle). Guard bootstrap (CDN) et repli en fin de chargement.
 			(function () {
 				function rouvrir() {
 					var modal = document.getElementById('modal-{{ modalOuverte }}');

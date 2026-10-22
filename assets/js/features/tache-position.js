@@ -1,10 +1,5 @@
-// Select "Avant la tâche" des modales de tâche (création et édition): les
-// optgroups portent le nom de la colonne (data-colonne). Quand la colonne
-// ciblée change, seuls les optgroups de cette colonne restent visibles, et
-// un point d'insertion d'une autre colonne retombe sur "À la fin". Un appel
-// initial masque les autres groupes dès l'affichage de la page. turbo:load
-// plutot que DOMContentLoaded: avec Turbo, naviguer remplace le <body> sans
-// recharger le document.
+// Select "Avant la tâche" des modales de tâche: les optgroups portent le nom de la colonne (data-colonne), seuls ceux de la colonne ciblée restent visibles, un point d'insertion d'une autre colonne retombe sur "À la fin"; un appel initial masque les autres groupes à l'affichage.
+// turbo:load plutôt que DOMContentLoaded (le <body> est remplacé sans recharger le document).
 
 function synchroniserPositionTache(position) {
     const form = position.closest('form');
