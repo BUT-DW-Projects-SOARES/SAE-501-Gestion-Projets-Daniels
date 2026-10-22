@@ -124,6 +124,9 @@
 }
 
 .db-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     background: var(--bandeau-fond);
     color: var(--bandeau-texte);
     border: none;

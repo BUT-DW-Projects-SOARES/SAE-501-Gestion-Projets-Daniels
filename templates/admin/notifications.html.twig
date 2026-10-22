@@ -43,7 +43,7 @@
             <div class="card admin-card h-100">
                 <div class="card-header fw-semibold"><i class="bi bi-funnel" aria-hidden="true"></i>Filtres</div>
                 <div class="card-body">
-                    <form action="{{ path('app_admin_notifications') }}" method="get" class="row g-3 align-items-end">
+                    <form action="{{ path('app_admin_notifications') }}" method="get" role="search" aria-label="Filtres des notifications" class="row g-3 align-items-end">
                         <div class="col-12 col-md-4">
                             <label for="admin-notif-type" class="form-label">Type</label>
                             <select id="admin-notif-type" name="type" class="form-select">
@@ -80,6 +80,7 @@
                     {% else %}
                         <div class="table-responsive">
                             <table class="table table-striped align-middle admin-notifications-table">
+                                <caption class="visually-hidden">Toutes les notifications</caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Utilisateur</th>

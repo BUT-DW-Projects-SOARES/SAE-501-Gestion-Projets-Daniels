@@ -23,44 +23,50 @@
 			{% endif %}
 
 			<form action="{{ path('app_security_register') }}" method="post" novalidate>
+				<p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
 				<div class="mb-3">
-					<label for="registerEmail" class="form-label">Adresse e-mail</label>
+					<label for="registerEmail" class="form-label">Adresse e-mail <span class="form-label-mention">- obligatoire</span></label>
 					<input type="email" class="form-control {{ form.email.vars.errors|length ? 'is-invalid' : '' }}" id="registerEmail"
-						name="email" value="{{ form.email.vars.value }}" required autofocus autocomplete="email">
+						name="email" value="{{ form.email.vars.value }}" required autofocus autocomplete="email"
+						{% if form.email.vars.errors|length %}aria-invalid="true" aria-describedby="erreur-registerEmail"{% endif %}>
 					{% for error in form.email.vars.errors %}
-						<div class="invalid-feedback d-block">{{ error.message }}</div>
+						<div class="invalid-feedback d-block" id="erreur-registerEmail" role="alert">{{ error.message }}</div>
 					{% endfor %}
 				</div>
 				<div class="mb-3">
-					<label for="registerPrenom" class="form-label">Prénom</label>
+					<label for="registerPrenom" class="form-label">Prénom <span class="form-label-mention">- obligatoire</span></label>
 					<input type="text" class="form-control {{ form.prenom.vars.errors|length ? 'is-invalid' : '' }}" id="registerPrenom"
-						name="prenom" value="{{ form.prenom.vars.value }}" required autocomplete="given-name">
+						name="prenom" value="{{ form.prenom.vars.value }}" required autocomplete="given-name"
+						{% if form.prenom.vars.errors|length %}aria-invalid="true" aria-describedby="erreur-registerPrenom"{% endif %}>
 					{% for error in form.prenom.vars.errors %}
-						<div class="invalid-feedback d-block">{{ error.message }}</div>
+						<div class="invalid-feedback d-block" id="erreur-registerPrenom" role="alert">{{ error.message }}</div>
 					{% endfor %}
 				</div>
 				<div class="mb-3">
-					<label for="registerNom" class="form-label">Nom</label>
+					<label for="registerNom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
 					<input type="text" class="form-control {{ form.nom.vars.errors|length ? 'is-invalid' : '' }}" id="registerNom"
-						name="nom" value="{{ form.nom.vars.value }}" required autocomplete="family-name">
+						name="nom" value="{{ form.nom.vars.value }}" required autocomplete="family-name"
+						{% if form.nom.vars.errors|length %}aria-invalid="true" aria-describedby="erreur-registerNom"{% endif %}>
 					{% for error in form.nom.vars.errors %}
-						<div class="invalid-feedback d-block">{{ error.message }}</div>
+						<div class="invalid-feedback d-block" id="erreur-registerNom" role="alert">{{ error.message }}</div>
 					{% endfor %}
 				</div>
 				<div class="mb-3">
-					<label for="registerPassword" class="form-label">Mot de passe</label>
+					<label for="registerPassword" class="form-label">Mot de passe <span class="form-label-mention">- obligatoire</span></label>
 					<input type="password" class="form-control {{ form.plainPassword.first.vars.errors|length ? 'is-invalid' : '' }}" id="registerPassword"
-						name="plainPassword[first]" required autocomplete="new-password">
+						name="plainPassword[first]" required autocomplete="new-password"
+						{% if form.plainPassword.first.vars.errors|length %}aria-invalid="true" aria-describedby="erreur-registerPassword"{% endif %}>
 					{% for error in form.plainPassword.first.vars.errors %}
-						<div class="invalid-feedback d-block">{{ error.message }}</div>
+						<div class="invalid-feedback d-block" id="erreur-registerPassword" role="alert">{{ error.message }}</div>
 					{% endfor %}
 				</div>
 				<div class="mb-3">
-					<label for="registerPasswordConfirm" class="form-label">Répéter le mot de passe</label>
+					<label for="registerPasswordConfirm" class="form-label">Répéter le mot de passe <span class="form-label-mention">- obligatoire</span></label>
 					<input type="password" class="form-control {{ form.plainPassword.second.vars.errors|length ? 'is-invalid' : '' }}" id="registerPasswordConfirm"
-						name="plainPassword[second]" required autocomplete="new-password">
+						name="plainPassword[second]" required autocomplete="new-password"
+						{% if form.plainPassword.second.vars.errors|length %}aria-invalid="true" aria-describedby="erreur-registerPasswordConfirm"{% endif %}>
 					{% for error in form.plainPassword.second.vars.errors %}
-						<div class="invalid-feedback d-block">{{ error.message }}</div>
+						<div class="invalid-feedback d-block" id="erreur-registerPasswordConfirm" role="alert">{{ error.message }}</div>
 					{% endfor %}
 				</div>
 				<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('submit') }}">

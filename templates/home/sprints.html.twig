@@ -62,7 +62,7 @@
                 <section class="column sprint-col" id="sprint-ligne-{{ idSprint }}" data-sprint-id="{{ idSprint }}">
                     <header class="sprint-col-header">
                         <h2>{{ ligne.sprint.nom }}</h2>
-                        <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}</span>
+                        <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
                         <div class="sprint-col-meta">
                             <span>Du {{ ligne.sprint.dateDebut|date('d/m/Y') }} au {{ ligne.sprint.dateFin|date('d/m/Y') }}</span>
                             {% if ligne.sprint.objectif %}
@@ -123,7 +123,7 @@
             <section class="column sprint-col sprint-col--sans" data-sprint-id="sans-sprint">
                 <header class="sprint-col-header">
                     <h2>Sans sprint</h2>
-                    <span class="col-count">{{ tachesSansSprint|length }}</span>
+                    <span class="col-count">{{ tachesSansSprint|length }}<span class="visually-hidden"> tâches</span></span>
                     <div class="sprint-col-meta">
                         <span>Tâches du projet sans sprint</span>
                     </div>

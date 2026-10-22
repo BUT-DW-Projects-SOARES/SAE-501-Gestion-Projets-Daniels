@@ -25,4 +25,13 @@ final class SiteController extends AbstractController
     {
         return $this->render('site/mentions-legales.html.twig');
     }
+
+    /**
+     * Déclaration d'accessibilité (lien footer).
+     */
+    #[Route('/accessibilite', name: 'app_site_accessibilite')]
+    public function accessibilite(): Response
+    {
+        return $this->render('site/accessibilite.html.twig');
+    }
 }

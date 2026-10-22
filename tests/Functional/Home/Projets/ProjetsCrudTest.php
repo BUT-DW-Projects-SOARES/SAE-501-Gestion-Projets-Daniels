@@ -144,7 +144,7 @@ final class ProjetsCrudTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSame(3, $crawler->filter('.kb-column')->count());
         $this->assertSame(['À faire', 'En cours', 'Terminés'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column header h2'), false)));
-        $this->assertSame(['0', '0', '0'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column .col-count'), false)));
+        $this->assertSame(['0 tâches', '0 tâches', '0 tâches'], array_map(fn ($n) => trim((string) $n->nodeValue), iterator_to_array($crawler->filter('.kb-column .col-count'), false)));
     }
 
     /**

@@ -5,23 +5,23 @@
 {% block site_title %}Administration{% endblock %}
 
 {% block menu %}
-	<a class="menu-item {{ current_route == 'app_admin_dashboard' ? 'active' : '' }}" href="{{ path('app_admin_dashboard') }}">
+	<a class="menu-item {{ current_route == 'app_admin_dashboard' ? 'active' : '' }}" href="{{ path('app_admin_dashboard') }}"{% if current_route == 'app_admin_dashboard' %} aria-current="page"{% endif %}>
 		<i class="bi bi-grid-1x2-fill"></i>
 		<span>Tableau de bord</span>
 	</a>
-	<a class="menu-item {{ current_route == 'app_admin_users' ? 'active' : '' }}" href="{{ path('app_admin_users') }}">
+	<a class="menu-item {{ current_route == 'app_admin_users' ? 'active' : '' }}" href="{{ path('app_admin_users') }}"{% if current_route == 'app_admin_users' %} aria-current="page"{% endif %}>
 		<i class="bi bi-kanban"></i>
 		<span>Gestion des utilisateurs</span>
 	</a>
-	<a class="menu-item {{ current_route == 'app_admin_projects' ? 'active' : '' }}" href="{{ path('app_admin_projects') }}">
+	<a class="menu-item {{ current_route == 'app_admin_projects' ? 'active' : '' }}" href="{{ path('app_admin_projects') }}"{% if current_route == 'app_admin_projects' %} aria-current="page"{% endif %}>
 		<i class="bi bi-check2-square"></i>
 		<span>Gestion des projets</span>
 	</a>
-	<a class="menu-item {{ current_route == 'app_admin_notifications' ? 'active' : '' }}" href="{{ path('app_admin_notifications') }}">
+	<a class="menu-item {{ current_route == 'app_admin_notifications' ? 'active' : '' }}" href="{{ path('app_admin_notifications') }}"{% if current_route == 'app_admin_notifications' %} aria-current="page"{% endif %}>
 		<i class="bi bi-bell"></i>
 		<span>Notifications</span>
 	</a>
-	<a class="menu-item {{ current_route == 'app_admin_config' ? 'active' : '' }}" href="{{ path('app_admin_config') }}">
+	<a class="menu-item {{ current_route == 'app_admin_config' ? 'active' : '' }}" href="{{ path('app_admin_config') }}"{% if current_route == 'app_admin_config' %} aria-current="page"{% endif %}>
 		<i class="bi bi-gear"></i>
 		<span>Configuration</span>
 	</a>

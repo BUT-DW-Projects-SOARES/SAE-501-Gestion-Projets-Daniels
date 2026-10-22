@@ -16,7 +16,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">
-                <form method="get" action="{{ app.request.pathinfo }}" class="taches-recherche-form" id="taches-recherche-form">
+                <form method="get" action="{{ app.request.pathinfo }}" class="taches-recherche-form" id="taches-recherche-form" role="search" aria-label="Recherche de tâches">
                     <input type="hidden" name="recherche" value="1">
                     <div class="row g-2 align-items-end">
                         <div class="col-12 col-md-6">

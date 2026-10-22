@@ -15,8 +15,13 @@ document.addEventListener('turbo:load', () => {
 			appShell.classList.toggle('sidebar-collapsed', isCollapsed);
 			if (menuButton) {
 				menuButton.setAttribute('aria-expanded', String(!isCollapsed));
+				// Le libellé suit l'état : Ouvrir quand le menu est fermé, Fermer sinon.
+				menuButton.setAttribute('aria-label', isCollapsed ? 'Ouvrir le menu' : 'Fermer le menu');
 			}
 			sidebar.setAttribute('aria-hidden', String(isCollapsed));
+			// inert : sans lui, les liens resteraient tabulables dans une
+			// sidebar masquée (aria-hidden seul ne suffit pas).
+			sidebar.toggleAttribute('inert', isCollapsed);
 		};
 		applyDefaultState();
 		window.matchMedia('(max-width: 420px)').addEventListener('change', applyDefaultState);
@@ -27,7 +32,9 @@ document.addEventListener('turbo:load', () => {
 		menuButton.addEventListener('click', () => {
 			const isCollapsed = appShell.classList.toggle('sidebar-collapsed');
 			menuButton.setAttribute('aria-expanded', String(!isCollapsed));
+			menuButton.setAttribute('aria-label', isCollapsed ? 'Ouvrir le menu' : 'Fermer le menu');
 			sidebar.setAttribute('aria-hidden', String(isCollapsed));
+			sidebar.toggleAttribute('inert', isCollapsed);
 		});
 	}
 });
