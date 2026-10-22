@@ -227,7 +227,7 @@
     /* Theme sombre : la carte de connexion est sombre, la couleur
        principale (reglable) n'y a plus de contraste. */
     [data-bs-theme="dark"] & a {
-        color: #8ab4ff;
+        color: var(--panneau-accent-clair);
     }
 }
 

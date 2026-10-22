@@ -90,7 +90,8 @@
     width: 170px;
 }
 
-/* Ligne non lue : point en accent + contenu en gras + trait gauche. */
+/* Ligne non lue : point + gras + trait gauche en teinte claire fixe (la couleur
+   principale ne fait pas 3:1 non-texte sur le fond de carte #100f0f). */
 .notif-point {
     display: inline-block;
     width: 8px;
@@ -101,7 +102,7 @@
 }
 
 .notif-row--nlue .notif-point {
-    background: var(--couleur-principale, #3246a0);
+    background: var(--panneau-accent-clair);
 }
 
 .notif-row--nlue .notif-lien {
@@ -109,5 +110,5 @@
 }
 
 .notif-row--nlue td:first-child {
-    box-shadow: inset 3px 0 0 var(--couleur-principale, #3246a0);
+    box-shadow: inset 3px 0 0 #8ab4ff;
 }

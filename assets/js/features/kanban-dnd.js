@@ -15,7 +15,13 @@ function majCompteur(zone) {
     const section = zone.closest('.column');
     const span = section ? section.querySelector('.col-count') : null;
     if (span) {
-        span.textContent = String(nb);
+        // Seulement le noeud du nombre: le span masque "taches" doit rester,
+        // sinon le lecteur d'ecran n'entend plus que le nombre.
+        if (span.firstChild && span.firstChild.nodeType === Node.TEXT_NODE) {
+            span.firstChild.nodeValue = String(nb);
+        } else {
+            span.textContent = String(nb);
+        }
     }
     // Le placeholder "Aucune tache." ne doit rester visible que si la
     // colonne est vide, comme au rendu serveur.

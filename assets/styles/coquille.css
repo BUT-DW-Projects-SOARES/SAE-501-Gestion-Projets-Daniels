@@ -28,6 +28,8 @@
     --panneau-profond: #100f0f;
     --panneau-texte: #f5f5f5;
     --panneau-texte-attenue: #9aa3b2;
+    /* Accent lisible sur fond de panneau profond (environ 9:1 sur #100f0f). */
+    --panneau-accent-clair: #8ab4ff;
 
     /* Sémantique kanban (fixe) */
     --colonne-todo: #236579;
