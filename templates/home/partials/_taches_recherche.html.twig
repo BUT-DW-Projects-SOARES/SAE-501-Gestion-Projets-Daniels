@@ -1,6 +1,7 @@
 {# Recherche de tâches du board (kanban et sprints): loupe + modale, lecture
-   seule. Le formulaire est un GET vers l'URL du board (recherche=1 + critères);
-   le board (colonnes, compteurs, DnD) n'est jamais filtré par la recherche. #}
+   seule. board_url est passé par le board parent (path(), base path inclus,
+   pas pathinfo). Le formulaire est un GET vers l'URL du board (recherche=1 +
+   critères); le board n'est jamais filtré par la recherche. #}
 
 <div class="taches-recherche">
     <button type="button" class="btn btn-icone btn-primary taches-recherche-btn" data-bs-toggle="modal" data-bs-target="#modal-taches-recherche" title="Rechercher une tâche" aria-label="Rechercher une tâche">
@@ -16,7 +17,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">
-                <form method="get" action="{{ app.request.pathinfo }}" class="taches-recherche-form" id="taches-recherche-form" role="search" aria-label="Recherche de tâches">
+                <form method="get" action="{{ board_url }}" class="taches-recherche-form" id="taches-recherche-form" role="search" aria-label="Recherche de tâches">
                     <input type="hidden" name="recherche" value="1">
                     <div class="row g-2 align-items-end">
                         <div class="col-12 col-md-6">
@@ -93,7 +94,7 @@
                         {# État vide: aucun résultat, réinitialisation vers l'URL du board. #}
                         <div class="taches-recherche-vide" role="status">
                             <p>Aucune tâche ne correspond aux critères.</p>
-                            <a class="btn btn-icone btn-primary taches-recherche-reset" href="{{ app.request.pathinfo }}" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Réinitialiser les filtres</span></a>
+                            <a class="btn btn-icone btn-primary taches-recherche-reset" href="{{ board_url }}" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Réinitialiser les filtres</span></a>
                         </div>
                     {% else %}
                         <div class="table-responsive taches-recherche-table">
@@ -129,7 +130,7 @@
                 {% endif %}
             </div>
             <div class="modal-footer">
-                <a class="btn btn-icone btn-primary taches-recherche-reinitialiser" href="{{ app.request.pathinfo }}" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Réinitialiser</span></a>
+                <a class="btn btn-icone btn-primary taches-recherche-reinitialiser" href="{{ board_url }}" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Réinitialiser</span></a>
             </div>
         </div>
     </div>
