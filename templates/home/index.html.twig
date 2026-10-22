@@ -269,7 +269,7 @@
                             <div class="card db-chart">
                                 <div class="card-header db-chart-title">Diagramme de Burndown</div>
                                 <div class="card-body">
-                                    <svg viewBox="0 -22 560 342" role="img" aria-label="{{ burndown.nbJours > 0 ? 'Diagramme de burndown sur ' ~ burndown.nbJours ~ (burndown.nbJours > 1 ? ' jours' : ' jour') : 'Diagramme de burndown' }}">
+                                    <svg viewBox="0 -22 560 342" role="img" aria-label="Diagramme de burndown sur {{ burndown.nbJours }}{{ burndown.nbJours > 1 ? ' jours' : ' jour' }}">
                                         {# Legende en bande haute (viewBox etendu, pas de
                                            decalement des coordonnees du graphique). #}
                                         <g class="db-burndown-legend">

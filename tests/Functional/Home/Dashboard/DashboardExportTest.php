@@ -186,6 +186,34 @@ final class DashboardExportTest extends WebTestCase
     }
 
     /**
+     * Début du projet dans le futur (fenêtre burndown vide, tâche en colonne
+     * de statut) : le rapport embarque le donut seul (1 image XObject) et
+     * le message du burndown vide.
+     */
+    public function testPdfExportOfAFutureProjectKeepsOnlyTheDonutImage(): void
+    {
+        $this->chef = $this->refind($this->chef);
+        $projet = $this->createProjet('Projet Export PDF Futur '.$this->runId, $this->chef);
+        $projet->setDateDebut(new \DateTimeImmutable('+5 days'));
+        $this->entityManager()->flush();
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $aFaire = $this->createColonne($projet, 'A faire', 1, null, null, Colonne::TYPE_A_FAIRE);
+        $this->createTache($aFaire, 'Tâche pdf futur '.$this->runId, $this->chef, $this->chef);
+        $this->entityManager()->flush();
+        $id = $projet->getId();
+
+        $this->client->request('GET', '/home/dashboard/projet-'.$id.'/export/pdf');
+        $this->assertResponseIsSuccessful();
+
+        $contenu = (string) $this->client->getResponse()->getContent();
+        $this->assertStringStartsWith('%PDF-', $contenu);
+        $texte = $this->texteRapport($contenu);
+        $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
+        $this->assertStringContainsString($message, $texte);
+        $this->assertSame(1, substr_count($contenu, '/Subtype /Image'), 'Le rapport doit embarquer le donut seul, pas de burndown.');
+    }
+
+    /**
      * Un membre simple du projet peut ouvrir les deux exports, un non-membre
      * non-admin est refusé (403) sur les deux.
      */

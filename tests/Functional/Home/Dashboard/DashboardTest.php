@@ -546,7 +546,7 @@ final class DashboardTest extends WebTestCase
         $this->assertSame('img', $svg->attr('role'));
         $aria = $svg->attr('aria-label');
         $this->assertStringContainsString('Répartition des tâches par statut', $aria);
-        foreach (['À faire 1', 'En cours 1', 'Terminées 1', 'En retard 1'] as $partie) {
+        foreach (['À faire 1', 'En cours 1', 'Terminées 1', 'En retard 1', ', total 3 tâches'] as $partie) {
             $this->assertStringContainsString($partie, $aria);
         }
 
@@ -589,6 +589,7 @@ final class DashboardTest extends WebTestCase
         $crawler = $this->client->request('GET', '/home/dashboard/projet-'.$projet->getId());
         $this->assertResponseIsSuccessful();
         $section = $this->dashboardSection($crawler, 'Burndown');
+        $this->assertStringContainsString(', total 4 tâches', $section->filter('.db-donut-card svg')->attr('aria-label'));
         $items = $section->filter('.db-donut-legende-item');
         $this->assertSame(4, $items->count());
         $this->assertSame('À faire', $items->eq(0)->filter('.db-donut-legende-libelle')->text());
@@ -642,13 +643,15 @@ final class DashboardTest extends WebTestCase
         $this->assertSame(0, $section->filter('.db-chart')->count());
         $message = 'Le projet démarre le '.(new \DateTimeImmutable('+5 days'))->format('d/m/Y').' : le diagramme de burndown est vide pour l\'instant.';
         $this->assertSame($message, $section->filter('.db-charts > p.text-muted')->text());
-        // Donut toujours rendu : carte, SVG, le seul segment non nul.
+        // Donut toujours rendu : carte, SVG, le seul segment non nul, total
+        // singulier dans l'aria-label.
         $this->assertSame(1, $section->filter('.db-donut-card')->count());
         $this->assertSame(1, $section->filter('.db-donut-card svg')->count());
         $this->assertSame(1, $section->filter('.db-donut-card svg circle')->count());
+        $this->assertStringContainsString(', total 1 tâche', $section->filter('.db-donut-card svg')->attr('aria-label'));
         // Bloc exports toujours rendu.
         $this->assertSame(1, $section->filter('.db-export')->count());
-        $this->assertSelectorTextContains('.db-export', 'Exporter');
+        $this->assertSame('Exporter', $section->filter('.db-export h3')->text());
     }
 
     /**
