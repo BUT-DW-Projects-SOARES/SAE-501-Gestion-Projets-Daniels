@@ -18,10 +18,10 @@
     width: 100%;
     max-width: 500px;
     background: var(--surface-plateau);
-    border-radius: 15px;
+    border-radius: var(--rayon-carte);
     padding: 40px 32px;
     color: var(--surface-texte);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--ombre-carte);
     text-align: center;
 
     h1 {

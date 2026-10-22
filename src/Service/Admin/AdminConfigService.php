@@ -447,7 +447,7 @@ final class AdminConfigService
                 if (1 !== preg_match('/^#[0-9a-fA-F]{6}$/', $valeur)) {
                     throw new AdminConfigException(sprintf('"%s" n\'est pas une couleur hexadécimale (#rrggbb).', $valeur));
                 }
-                // RGAA 6.3: le texte des bandeaux et des boutons est posé en #f5f5f5 sur cette
+                // RGAA 3.2 / WCAG 1.4.3: le texte des bandeaux et des boutons est posé en #f5f5f5 sur cette
                 // couleur, un contraste < 4.5:1 la rend illisible (le défaut d'origine #0d6efd échouait).
                 if (self::ratioContraste($valeur, '#f5f5f5') < 4.5) {
                     throw new AdminConfigException('Cette couleur est trop claire: le contraste avec le texte des bandeaux et des boutons passe sous 4,5:1. Choisissez une teinte plus foncée (par exemple #3246a0).');

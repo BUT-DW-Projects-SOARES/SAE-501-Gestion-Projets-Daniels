@@ -22,6 +22,12 @@
     line-height: 1.5rem;
 }
 
+/* Barre de progression : meme hauteur que le texte de la cellule voisine. */
+.admin-project-progress-bar,
+.projets-progress-bar {
+    --bs-progress-height: 1.5rem;
+}
+
 /* Toasts flash : en bas de page centrés, juste au-dessus du footer (~60px de haut). */
 .toast-container {
     bottom: 90px;

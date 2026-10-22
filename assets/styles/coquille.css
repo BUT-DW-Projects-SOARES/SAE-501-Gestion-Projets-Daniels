@@ -28,6 +28,8 @@
     --panneau-profond: #100f0f;
     --panneau-texte: #f5f5f5;
     --panneau-texte-attenue: #9aa3b2;
+    /* Accent lisible sur fond de panneau profond (environ 9:1 sur #100f0f). */
+    --panneau-accent-clair: #8ab4ff;
 
     /* Sémantique kanban (fixe) */
     --colonne-todo: #236579;
@@ -44,6 +46,37 @@
     --tag-urgente-texte: #451111;
     --tag-urgente-clair: #ef6f71;
     --tag-urgente-fonce: #ed5e61;
+
+    /* Texte et bordures sur panneaux profonds (fixes, les deux themes). */
+    --panneau-texte-secondaire: rgba(245, 245, 245, 0.72);
+    --panneau-bordure: rgba(245, 245, 245, 0.15);
+    --panneau-surbrillance: rgba(255, 255, 255, 0.1);
+    /* Erreur de validation sur fond profond fixe : le rouge theme clair
+       n'y fait pas 4.5:1, cette teinte en fait 7.5:1. */
+    --panneau-texte-erreur: #ea868f;
+
+    /* Barres roadmap : voile et hachures poses sur la couleur de colonne. */
+    --barre-progres: rgba(255, 255, 255, 0.28);
+    --barre-passe: rgba(245, 245, 245, 0.42);
+
+    /* Surbrillance neutre (hover grille du picker d'icônes, les deux themes). */
+    --surbrillance-neutre: rgba(128, 128, 128, 0.2);
+
+    /* Ombres : nuances de noires, identiques dans les deux themes. */
+    --ombre-header: 0 1px 0 rgba(0, 0, 0, 0.15);
+    --ombre-menu: 0 4px 12px rgba(0, 0, 0, 0.25);
+    --ombre-carte: 0 4px 24px rgba(0, 0, 0, 0.4);
+    --ombre-carte-board: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --ombre-carte-solevee: 0 8px 20px rgba(0, 0, 0, 0.5);
+    --ombre-carte-hover: 0 6px 18px rgba(0, 0, 0, 0.35);
+    --ombre-lien-evitement: 0 2px 12px rgba(0, 0, 0, 0.35);
+
+    /* Geometrie partagee par plusieurs pages. */
+    --rayon: 10px;
+    --rayon-carte: 15px;
+    --rayon-pastille: 999px;
+    --cible-tactile: 44px;
+    --ecran-etroit: 420px;
 }
 
 /* Thème sombre : surcharge des variables "page" et "surface"; bandeaux
@@ -99,7 +132,7 @@ header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+    box-shadow: var(--ombre-header);
 
     div {
         display: flex;
@@ -140,7 +173,7 @@ header {
     width: 40px;
     height: 40px;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--bandeau-texte);
     color: var(--bandeau-texte-inverse);
     font-size: 1.5rem;
@@ -177,7 +210,7 @@ header {
     width: 40px;
     height: 40px;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--bandeau-texte);
     color: var(--bandeau-texte-inverse);
     padding: 0;
@@ -236,7 +269,7 @@ header {
         font-size: 1rem;
     }
 
-    @media (max-width: 420px) {
+    @media (max-width: var(--ecran-etroit)) {
         padding: 10px 20px;
     }
 }
@@ -250,7 +283,7 @@ header {
     /* Filet de securite: un texte ne doit jamais deborder du panneau. */
     overflow: hidden;
 
-    @media (max-width: 420px) {
+    @media (max-width: var(--ecran-etroit)) {
         flex: 0 0 100%;
     }
 }
@@ -260,7 +293,7 @@ header {
        le menu ne se compresse jamais, le contenu principal */
     margin-left: -260px;
 
-    @media (max-width: 420px) {
+    @media (max-width: var(--ecran-etroit)) {
         margin-left: -100%;
     }
 }
@@ -309,11 +342,11 @@ header {
 .card {
     background: var(--panneau-profond);
     border: none;
-    border-radius: 15px;
+    border-radius: var(--rayon-carte);
     overflow: hidden;
     /* Fond fixe sombre : texte secondaire/muet force en clair, lisible
        aussi en theme clair (text-muted, form-text, ...). */
-    --bs-secondary-color: rgba(245, 245, 245, 0.72);
+    --bs-secondary-color: var(--panneau-texte-secondaire);
     /* Mention "obligatoire" : la valeur du theme clair (#4a4a4a) n'y fait
        que 2.16:1 sur ce fond fixe. */
     --surface-texte-attenue: var(--panneau-texte-attenue);
@@ -324,7 +357,7 @@ header {
    teinte bleu clair fixe (9:1 sur #100f0f). */
 .card a,
 a.card {
-    color: #8ab4ff;
+    color: var(--panneau-accent-clair);
 }
 
 .card > .card-header {
@@ -335,7 +368,7 @@ a.card {
     font-size: 1.3rem;
     font-weight: 700;
     /* Bas arondi comme les tetes de colonnes kanban. */
-    border-radius: 0 0 10px 10px;
+    border-radius: 0 0 var(--rayon) var(--rayon);
 }
 
 /* Le contenu est sur le fond de la carte (profond, fixe) : le cadre et le
@@ -402,7 +435,7 @@ a.card {
     background: var(--surface-elevee);
     border: 1px solid var(--surface-bordure);
     color: var(--surface-texte);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--ombre-menu);
 }
 
 .project-dropdown .dropdown-item {

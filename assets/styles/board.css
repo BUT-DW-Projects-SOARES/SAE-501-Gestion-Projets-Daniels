@@ -40,14 +40,14 @@
     min-width: 260px;
     height: 60vh;
     min-height: 350px;
-    border-radius: 15px;
+    border-radius: var(--rayon-carte);
     background: var(--panneau-profond);
 
     header {
         align-items: center;
         gap: 10px;
         padding: 12px;
-        border-radius: 10px;
+        border-radius: var(--rayon);
         margin-bottom: 20px;
         background: var(--bandeau-fond);
         color: var(--bandeau-texte);
@@ -75,7 +75,7 @@
         .col-count {
             flex-shrink: 0;
             padding: 2px 10px;
-            border-radius: 999px;
+            border-radius: var(--rayon-pastille);
             background: color-mix(in srgb, currentColor 18%, transparent);
             font-size: 1.3rem;
             font-weight: 700;
@@ -98,9 +98,9 @@
 .col-card {
     position: relative;
     background: var(--surface-elevee);
-    border-radius: 10px;
+    border-radius: var(--rayon);
     padding: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--ombre-carte-board);
 
     h3 {
         margin: 0 0 14px;
@@ -128,7 +128,7 @@
    l'utilisateur, meme signal rouge que le badge de la cloche). */
 .taches-notifiee {
     background: color-mix(in srgb, var(--bs-danger) 12%, var(--surface-elevee));
-    box-shadow: 0 0 0 2px var(--bs-danger), 0 1px 3px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2px var(--bs-danger), var(--ombre-carte-board);
 }
 
 /* Drag-and-drop (SortableJS) : ghost = espace de dépôt, chosen = carte
@@ -141,7 +141,7 @@
 }
 
 .kb-chosen {
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--ombre-carte-solevee);
 }
 
 .tag {
@@ -183,14 +183,14 @@
     padding: 14px;
     background: var(--panneau-profond);
     border: 2px solid var(--panneau-texte);
-    border-radius: 10px;
+    border-radius: var(--rayon);
     color: var(--panneau-texte);
     font-size: 1.5rem;
     line-height: 1;
     transition: background 0.2s ease;
 
     &:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--panneau-surbrillance);
     }
 }
 
@@ -210,7 +210,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
 
-    @media (max-width: 420px) {
+    @media (max-width: var(--ecran-etroit)) {
         margin-inline: -20px;
         padding-inline: 20px;
     }
@@ -382,7 +382,7 @@
     justify-content: center;
     padding: 12px;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     /* Gris visible : la couleur du panneau est presque noire, on eclaire le
        mix pour que le bandeau se distingue du fond de page. */
     background: color-mix(in srgb, var(--panneau-profond) 68%, white 32%);
