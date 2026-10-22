@@ -160,9 +160,12 @@ final class AdminUserService
     {
         $token = bin2hex(random_bytes(32));
 
+        // Expiration evaluee sur l'horloge de la base, comme maintenantBase() :
+        // l'app est en UTC, la session MySQL en CEST, un DATETIME sans fuseau
+        // evalue par l'horloge PHP serait decale de 2 h et toujours "expire".
         $user
             ->setTokenReinitialisation($token)
-            ->setDateReinitialisationExpiration(new \DateTimeImmutable(self::TOKEN_DUREE));
+            ->setDateReinitialisationExpiration($this->maintenantBase()->modify(self::TOKEN_DUREE));
 
         $this->entityManager->flush();
 
