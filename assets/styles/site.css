@@ -23,38 +23,38 @@
     }
 }
 
-/* Grille des sections (mentions légales, accessibilité). */
+/* Grille des sections (mentions légales, accessibilité) : les cartes
+   d'une même ligne sont à hauteur égale. */
 .site-cards {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 18px;
-    align-items: start;
 
     @media (max-width: 760px) {
         grid-template-columns: 1fr;
     }
 }
 
-.site-card-large {
-    grid-column: 1 / -1;
-}
-
 .site-cards .card {
     margin: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .site-cards .card-header {
+    flex-shrink: 0;
     font-size: 1.05rem;
     font-weight: 700;
 }
 
 .site-cards .card-body {
-    padding: 16px 20px;
+    flex-grow: 1;
+    padding: 18px 22px;
 
     p {
         margin: 0 0 10px;
-        font-size: 0.95rem;
-        line-height: 1.6;
+        font-size: 1rem;
+        line-height: 1.7;
     }
 
     p:last-child {
@@ -65,19 +65,19 @@
         margin: 0;
         padding-left: 20px;
         list-style: disc;
-        font-size: 0.95rem;
+        font-size: 1rem;
         line-height: 1.8;
     }
 
     h3 {
-        margin: 12px 0 4px;
-        font-size: 0.95rem;
+        margin: 14px 0 6px;
+        font-size: 1rem;
         font-weight: 700;
     }
 
     address {
         font-style: normal;
-        font-size: 0.95rem;
+        font-size: 1rem;
     }
 
     a {
