@@ -127,14 +127,15 @@ final class AdminUsersTest extends WebTestCase
             $this->assertStringContainsString($user->getPrenom().' '.$user->getNom(), $ligne->filter('.admin-user-name')->text());
             $this->assertSame($user->getEmail(), $ligne->filter('.admin-user-email')->text());
             $this->assertSame($user->getDateInscription()->format('d/m/Y'), $ligne->filter('.admin-user-date')->text());
-            $this->assertSame('', $ligne->filter('.admin-user-status')->text());
+            $this->assertSame('Actif', $ligne->filter('.admin-user-status')->text());
             $this->assertSame(0, $ligne->filter('.admin-user-bloque')->count());
             $this->assertSame(1, $ligne->filter('form.admin-user-toggle-form')->count());
-            $this->assertSame(1, $ligne->filter('form.admin-user-delete-form')->count());
             $this->assertSame(1, $ligne->filter('form.admin-user-reset-form')->count());
             // La suppression est confirmée dans une modale (pas de case en ligne).
             $this->assertSame(1, $ligne->filter('.admin-user-delete-btn[data-bs-toggle="modal"]')->count());
-            $this->assertSame(1, $ligne->filter('.admin-user-delete-modal')->count());
+            // La modale vit hors du tableau : on la cherche sur toute la page.
+            $this->assertSame(1, $crawler->filter('form#admin-user-'.$user->getId().'-delete')->count());
+            $this->assertSame(1, $crawler->filter('#modal-supprimer-'.$user->getId())->count());
         }
 
         $this->assertSame(1, $this->userRow($crawler, $userA->getEmail())->filter('.admin-user-role-membre')->count());
@@ -279,8 +280,9 @@ final class AdminUsersTest extends WebTestCase
         $this->assertStringContainsString('Bloqué', $ligne->filter('.admin-user-status')->text());
 
         // Ligne anonymisée : plus aucune action (ni formulaire, ni bouton,
-        // ni modale).
-        $this->assertSame(0, $ligne->filter('form.admin-user-toggle-form, form.admin-user-delete-form, form.admin-user-reset-form, .admin-user-delete-btn, .admin-user-delete-modal')->count());
+        // ni modale). La modale vit hors du tableau : on la cherche par id.
+        $this->assertSame(0, $ligne->filter('form.admin-user-toggle-form, form.admin-user-reset-form, .admin-user-delete-btn')->count());
+        $this->assertSame(0, $crawler->filter('#modal-supprimer-'.$user->getId())->count());
 
         $this->logout();
         $this->login($emailAvant, self::PASSWORD, refuse: true);
