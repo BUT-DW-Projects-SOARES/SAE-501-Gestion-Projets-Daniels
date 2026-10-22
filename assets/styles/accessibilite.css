@@ -77,11 +77,13 @@ footer a:focus-visible {
 }
 
 /* Boutons icône (actions de tableaux, topbar, modales) : cible tactile
-   portée à 44 px, contenu centré verticalement. */
+   portée à 44 px de haut et de large, contenu centré. */
 .btn-icone {
     min-height: 44px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
 }
 
 /* Mouvement réduit : on supprime transitions et animations. */

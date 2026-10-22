@@ -55,7 +55,7 @@
                                                 {% if utilisateur.bloque %}
                                                     <span class="badge text-bg-danger admin-user-bloque">Bloqué</span>
                                                 {% else %}
-                                                    <span class="text-muted"></span>
+                                                    <span class="text-muted">Actif</span>
                                                 {% endif %}
                                             </td>
                                             <td class="admin-user-actions text-center">
@@ -96,8 +96,15 @@
                                                         {% endfor %}
                                                     {% endfor %}
 
-                                                    {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
-                                                       le formulaire de suppression vit dedans. #}
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+
+                                        {# Modale hors de la table : un lecteur d'écran ne doit pas
+                                           croiser un formulaire masqué au milieu des colonnes. #}
+                                        {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
+                                            {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
+                                               le formulaire de suppression vit dedans. #}
                                                     <div class="modal fade admin-user-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
                                                         <div class="modal-dialog modal-dialog-centered">
                                                             <div class="modal-content">
@@ -117,11 +124,7 @@
                                                             </div>
                                                         </div>
                                                     </div>
-                                                {% else %}
-                                                    <span class="text-muted"></span>
-                                                {% endif %}
-                                            </td>
-                                        </tr>
+                                            {% endif %}
                                     {% endfor %}
                                 </tbody>
                             </table>

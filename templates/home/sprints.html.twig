@@ -85,6 +85,10 @@
                     <div class="col-cards" data-sprint-id="{{ idSprint }}">
                         {% for tache in tachesParSprint[idSprint]|default([]) %}
                             <article class="col-card{{ tache.id in recherche.ids ? ' taches-recherche-match' : '' }}" id="tache-sprint-{{ tache.id }}" data-tache-id="{{ tache.id }}">
+                                {# L'encart de recherche est une couleur seule : texte masqué en complément. #}
+                                {% if tache.id in recherche.ids %}
+                                    <span class="visually-hidden">Correspond aux critères de recherche. </span>
+                                {% endif %}
                                 <h3>{{ tache.titre }}</h3>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
@@ -132,6 +136,10 @@
                 <div class="col-cards" data-sprint-id="sans-sprint">
                     {% for tache in tachesSansSprint %}
                         <article class="col-card{{ tache.id in recherche.ids ? ' taches-recherche-match' : '' }}" id="tache-sprint-{{ tache.id }}" data-tache-id="{{ tache.id }}">
+                            {# L'encart de recherche est une couleur seule : texte masqué en complément. #}
+                            {% if tache.id in recherche.ids %}
+                                <span class="visually-hidden">Correspond aux critères de recherche. </span>
+                            {% endif %}
                             <h3>{{ tache.titre }}</h3>
                             <div>
                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>

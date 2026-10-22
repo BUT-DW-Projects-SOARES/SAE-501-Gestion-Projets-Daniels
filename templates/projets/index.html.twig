@@ -151,6 +151,13 @@
                                                             {% endfor %}
                                                         {% endfor %}
 
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+
+                                            {# Modales hors de la table : un lecteur décran ne doit pas
+                                                croiser des formulaires masqés au milieu des colonnes. #}
+                                                    {% if id in gerables %}
                                                         {# Modale d'édition: mêmes champs que la création. #}
                                                         <div class="modal fade projets-modifier-modal" id="modal-modifier-{{ id }}" tabindex="-1" aria-hidden="true">
                                                             <div class="modal-dialog modal-dialog-centered">
@@ -399,8 +406,6 @@
                                                             </div>
                                                         </div>
                                                     {% endif %}
-                                                </td>
-                                            </tr>
                                         {% endfor %}
                                     </tbody>
                                 </table>

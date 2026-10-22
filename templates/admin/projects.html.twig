@@ -84,6 +84,11 @@
                                                     {% endfor %}
                                                 {% endfor %}
 
+                                            </td>
+                                        </tr>
+
+                                        {# Modales hors de la table : un lecteur décran ne doit pas
+                                            croiser des formulaires masqés au milieu des colonnes. #}
                                                 {# Modale d'édition: mêmes champs que la page "Gérer mes projets". #}
                                                 <div class="modal fade admin-project-modifier-modal" id="modal-modifier-{{ id }}" tabindex="-1" aria-hidden="true">
                                                     <div class="modal-dialog modal-dialog-centered">
@@ -276,8 +281,6 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </td>
-                                        </tr>
                                     {% endfor %}
                                 </tbody>
                             </table>
