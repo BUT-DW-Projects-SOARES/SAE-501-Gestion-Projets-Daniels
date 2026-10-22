@@ -17,7 +17,9 @@
 .taches-recherche-vide {
     padding: 28px 16px;
     text-align: center;
-    color: var(--surface-texte-attenue);
+    /* Modale à fond fixe sombre (les deux thèmes): texte clair fixe, pas de variable
+       de surface qui basculerait au thème clair (contraste insuffisant sur #100f0f). */
+    color: rgba(245, 245, 245, 0.72);
 
     p {
         margin-bottom: 16px;

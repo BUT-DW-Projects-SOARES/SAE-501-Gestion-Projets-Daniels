@@ -234,7 +234,7 @@ final class AdminUsersTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/users');
         $modale = $crawler->filter('#modal-supprimer-'.$user->getId());
         $this->assertSame(1, $modale->count());
-        $this->assertSelectorTextContains('.modal-title', 'Supprimer ?');
+        $this->assertSelectorTextContains('.modal-title', 'Supprimer le compte');
         $this->assertStringContainsString('Anon Users', $modale->filter('.modal-body')->text());
         // Le X de la modale suffit pour annuler: pas de bouton "Non".
         $this->assertSame(0, $modale->filter('.admin-user-delete-cancel')->count());

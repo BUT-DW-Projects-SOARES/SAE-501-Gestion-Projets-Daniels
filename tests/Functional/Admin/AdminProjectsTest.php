@@ -254,7 +254,8 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $modale = $crawler->filter('#modal-supprimer-'.$projet->getId());
         $this->assertSame(1, $modale->count());
-        $this->assertStringContainsString('Supprimer ?', $modale->filter('.modal-title')->text());
+        // Le titre de la modale identifie la cible (accessibilite, RGAA 9.4).
+        $this->assertStringContainsString('Supprimer le projet Fixtures Vide '.$this->runId, $modale->filter('.modal-title')->text());
         $this->assertStringContainsString('Fixtures Vide '.$this->runId, $modale->filter('.modal-body')->text());
         // Le X de la modale suffit pour annuler: pas de bouton "Non".
         $this->assertSame(0, $modale->filter('.admin-project-delete-cancel')->count());
@@ -661,15 +662,17 @@ final class AdminProjectsTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/projects');
         $this->assertResponseIsSuccessful();
-        $modale = $crawler->filter('#modal-membre-'.$idMembre.'-retirer-'.$id);
-        $this->assertSame(1, $modale->count());
-        $this->assertStringContainsString('Luc Projects'.$this->runId, $modale->filter('.modal-body')->text());
-        $this->assertStringContainsString('Fixtures Retrait '.$this->runId, $modale->filter('.modal-body')->text());
-        // Le X de la modale suffit pour annuler: pas de bouton "Non".
-        $this->assertSame(0, $modale->filter('.admin-project-membre-retirer-cancel')->count());
-        $this->assertSame(1, $modale->filter('.admin-project-membre-retirer-confirm')->count());
+        // Confirmation inline dans la modale membres (les modales imbriquees ne
+        // sont pas supportees par Bootstrap: ouvrir la confirmation refermerait
+        // la modale membres et perdrait le contexte).
+        $zone = $crawler->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-retirer-zone');
+        $this->assertSame(1, $zone->count());
+        $this->assertStringContainsString('Luc Projects'.$this->runId, $zone->text());
+        // Le bouton Annuler referme la confirmation sans soumettre.
+        $this->assertSame(1, $zone->filter('.admin-project-membre-retirer-annuler')->count());
+        $this->assertSame(1, $zone->filter('.admin-project-membre-retirer-confirm')->count());
 
-        $form = $modale->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-retirer')->form();
+        $form = $zone->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-retirer')->form();
         $this->client->submit($form);
         $this->assertResponseRedirects('/admin/projects');
 
@@ -711,8 +714,8 @@ final class AdminProjectsTest extends WebTestCase
         $this->client->request('POST', '/admin/projects', $valeurs);
         $this->assertResponseIsSuccessful();
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
-        $ligne = $this->client->getCrawler()->filter('#admin-project-'.$id);
-        $this->assertStringContainsString('Compte introuvable.', $ligne->filter('.admin-project-action-error')->text());
+        // Erreur de champ rendue dans la modale membres (form ajouter), pas sur la ligne.
+        $this->assertSelectorTextContains('#admin-project-'.$id.'-membre-ajouter', 'Compte introuvable.');
         $this->assertSelectorTextContains('.flash-message', 'Compte introuvable.');
 
         $this->admin = $this->refind($this->admin);
@@ -728,8 +731,7 @@ final class AdminProjectsTest extends WebTestCase
         $this->client->request('POST', '/admin/projects', $valeurs);
         $this->assertResponseIsSuccessful();
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
-        $ligne = $this->client->getCrawler()->filter('#admin-project-'.$id);
-        $this->assertStringContainsString('Chloé Projects'.$this->runId.' est déjà membre du projet.', $ligne->filter('.admin-project-action-error')->text());
+        $this->assertSelectorTextContains('#admin-project-'.$id.'-membre-ajouter', 'Chloé Projects'.$this->runId.' est déjà membre du projet.');
         $this->assertSelectorTextContains('.flash-message', 'Chloé Projects'.$this->runId.' est déjà membre du projet.');
 
         $this->admin = $this->refind($this->admin);
@@ -761,8 +763,8 @@ final class AdminProjectsTest extends WebTestCase
         $this->client->request('POST', '/admin/projects', $valeurs);
         $this->assertResponseIsSuccessful();
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
-        $ligne = $this->client->getCrawler()->filter('#admin-project-'.$id);
-        $this->assertStringContainsString('Compte introuvable.', $ligne->filter('.admin-project-action-error')->text());
+        // Erreur de champ rendue dans la modale membres (form ajouter), pas sur la ligne.
+        $this->assertSelectorTextContains('#admin-project-'.$id.'-membre-ajouter', 'Compte introuvable.');
         $this->assertSelectorTextContains('.flash-message', 'Compte introuvable.');
 
         $this->admin = $this->refind($this->admin);

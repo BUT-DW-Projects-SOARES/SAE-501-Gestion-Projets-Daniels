@@ -4,6 +4,11 @@ import './features/board-menus.js';
 import './features/drag-scroll.js';
 import './features/icon-picker.js';
 import './features/kanban-dnd.js';
+import './features/membre-retirer.js';
+import './features/navigation-focus.js';
+// Apres navigation-focus : sur un re-rendu 422, le focus de la premiere
+// erreur doit gagner sur celui du contenu principal (dernier enregistre gagne).
+import './features/erreurs-soumissions.js';
 import './features/sprint-dnd.js';
 import './features/tache-position.js';
 /*

@@ -280,7 +280,6 @@
     flex-direction: column;
     gap: 2px;
     font-size: 0.85rem;
-    opacity: 0.85;
 
     .sprint-col-objectif {
         font-style: italic;
@@ -288,12 +287,11 @@
 }
 
 /* Menu d'actions: un seul bouton ouvre les actions (en-têtes de colonne,
-   cartes de tache, lignes de tableaux); position: relative ancre le
-   dropdown au bouton. */
+   cartes de tache); position: relative ancre le dropdown au bouton.
+   Les lignes de tableaux gardent des boutons dépliés, pas de menu. */
 .colonne-actions,
 .sprint-col-actions,
-.tache-actions,
-.actions-menu {
+.tache-actions {
     position: relative;
 
     /* Puce fondée en permanence (22% de la couleur du texte) pour rester

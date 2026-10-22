@@ -1,8 +1,8 @@
 /* Thème des formulaires : la couleur principale est réglée dans /admin/config et injectée en variable CSS
-   "--couleur-principale" par layout.html.twig (repli #0d6efd hors du layout), elle pilote boutons, liens, accents des champs et bandeaux de marque. */
+   "--couleur-principale" par layout.html.twig (repli #3246a0 hors du layout), elle pilote boutons, liens, accents des champs et bandeaux de marque. */
 .btn-primary {
-    background-color: var(--couleur-principale, #0d6efd);
-    border-color: var(--couleur-principale, #0d6efd);
+    background-color: var(--couleur-principale, #3246a0);
+    border-color: var(--couleur-principale, #3246a0);
 }
 
 .btn-primary:hover,
@@ -10,21 +10,21 @@
 .btn-primary:active {
     background-color: color-mix(
         in srgb,
-        var(--couleur-principale, #0d6efd) 85%,
+        var(--couleur-principale, #3246a0) 85%,
         black
     );
     border-color: color-mix(
         in srgb,
-        var(--couleur-principale, #0d6efd) 85%,
+        var(--couleur-principale, #3246a0) 85%,
         black
     );
 }
 
 .form-control:focus,
 .form-select:focus {
-    border-color: var(--couleur-principale, #0d6efd);
+    border-color: var(--couleur-principale, #3246a0);
     box-shadow: 0 0 0 0.25rem
-        color-mix(in srgb, var(--couleur-principale, #0d6efd) 25%, transparent);
+        color-mix(in srgb, var(--couleur-principale, #3246a0) 25%, transparent);
 }
 
 .login-btn {
@@ -54,5 +54,13 @@
 .form-label-mention {
     font-weight: normal;
     color: var(--surface-texte-attenue);
+}
+
+/* Erreurs de validation sur les surfaces sombres fixes (cartes, modales) :
+   le rouge du theme clair fait 2.95:1 sur #100f0f, cette teinte en fait
+   7.5:1 dans les deux themes. */
+.card .invalid-feedback,
+.modal .invalid-feedback {
+    color: #ea868f;
 }
 

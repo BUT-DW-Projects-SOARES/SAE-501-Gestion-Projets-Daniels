@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Tests\Functional\Home\Dashboard;
+namespace App\Tests\Unit\Dashboard;
 
 use App\Service\Dashboard\BurndownChartImage;
 use PHPUnit\Framework\TestCase;

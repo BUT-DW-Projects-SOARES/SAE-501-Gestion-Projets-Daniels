@@ -161,7 +161,7 @@ final class AdminConfigTest extends WebTestCase
         // Repli sur l'env MAILER_DSN (null://null en test), apparence par défaut, mot de passe SMTP masqué "••••".
         $this->assertFalse($config->connexionSmtpEnregistree());
         $this->assertSame('null://null', $config->effectiveMailerDsn());
-        $this->assertSame('#0d6efd', $config->effectiveCouleur());
+        $this->assertSame('#3246a0', $config->effectiveCouleur());
         $this->assertSame('images/logo.png', $config->effectiveLogo());
         $this->assertSame('Bonjour,', $config->effectiveAccueil());
         $this->assertSame('L\'équipe SAE501', $config->effectiveSignature());
@@ -673,6 +673,20 @@ final class AdminConfigTest extends WebTestCase
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_COULEUR));
         $this->assertNull($this->valeurParametre(AdminConfigService::CLE_LOGO));
 
+        // Couleur trop claire : refusée (contraste < 4,5:1 avec le texte des bandeaux et des boutons).
+        $crawler = $this->client->request('GET', '/admin/config');
+        $this->submitConfigForm($crawler, 'admin-config-theme-form', [
+            'config_appearance' => [
+                'theme' => 'clair',
+                'mail_couleur' => '#ffffff',
+                'mail_logo' => 'images/logo-perso.png',
+            ],
+        ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.admin-config-form-error', 'trop claire');
+        $this->assertNull($this->valeurParametre(AdminConfigService::CLE_COULEUR));
+        $this->assertNull($this->valeurParametre(AdminConfigService::CLE_LOGO));
+
         $crawler = $this->client->request('GET', '/admin/config');
         $this->submitConfigForm($crawler, 'admin-config-mail-form', [
             'config_mail' => [
@@ -689,12 +703,12 @@ final class AdminConfigTest extends WebTestCase
         $this->submitConfigForm($crawler, 'admin-config-theme-form', [
             'config_appearance' => [
                 'theme' => 'clair',
-                'mail_couleur' => '#a1b2c3',
+                'mail_couleur' => '#3246a0',
                 'mail_logo' => 'images/logo-perso.png',
             ],
         ]);
         $this->assertResponseRedirects('/admin/config');
-        $this->assertSame('#a1b2c3', $this->valeurParametre(AdminConfigService::CLE_COULEUR));
+        $this->assertSame('#3246a0', $this->valeurParametre(AdminConfigService::CLE_COULEUR));
         $this->assertSame('images/logo-perso.png', $this->valeurParametre(AdminConfigService::CLE_LOGO));
 
         $crawler = $this->client->request('GET', '/admin/config');
@@ -710,7 +724,7 @@ final class AdminConfigTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/config');
         $this->assertResponseIsSuccessful();
-        $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
+        $this->assertStringContainsString('--couleur-principale: #3246a0', (string) $this->client->getResponse()->getContent());
         $this->assertStringContainsString('logo-perso.png', (string) $crawler->filter('.topbar-logo')->attr('src'));
 
         $user = $this->createUser('Apparence', 'Config'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
@@ -725,7 +739,7 @@ final class AdminConfigTest extends WebTestCase
         $mail = self::getMailerMessage(0);
         self::assertEmailTextBodyContains($mail, 'Bienvenue à bord,');
         self::assertEmailTextBodyContains($mail, 'L\'équipe Essai');
-        self::assertEmailHtmlBodyContains($mail, '#a1b2c3');
+        self::assertEmailHtmlBodyContains($mail, '#3246a0');
         self::assertEmailHtmlBodyContains($mail, 'logo-perso.png');
 
         // L'e-mail de validation de compte suit la même config (c'est le seul e-mail du POST d'inscription qu'on lit ici).
@@ -743,7 +757,7 @@ final class AdminConfigTest extends WebTestCase
         $mail = self::getMailerMessage(0);
         self::assertEmailTextBodyContains($mail, 'Bienvenue à bord,');
         self::assertEmailTextBodyContains($mail, 'L\'équipe Essai');
-        self::assertEmailHtmlBodyContains($mail, '#a1b2c3');
+        self::assertEmailHtmlBodyContains($mail, '#3246a0');
         self::assertEmailHtmlBodyContains($mail, 'logo-perso.png');
     }
 
@@ -757,7 +771,7 @@ final class AdminConfigTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/config');
         $valeurs = $crawler->filter('#admin-config-theme-form')->form()->getPhpValues();
         $valeurs['config_appearance']['theme'] = 'neon';
-        $valeurs['config_appearance']['mail_couleur'] = '#a1b2c3';
+        $valeurs['config_appearance']['mail_couleur'] = '#3246a0';
         $valeurs['config_appearance']['mail_logo'] = 'images/logo-perso.png';
 
         $this->client->request('POST', '/admin/config', $valeurs);
@@ -771,7 +785,7 @@ final class AdminConfigTest extends WebTestCase
         $this->submitConfigForm($crawler, 'admin-config-theme-form', [
             'config_appearance' => [
                 'theme' => 'sombre',
-                'mail_couleur' => '#a1b2c3',
+                'mail_couleur' => '#3246a0',
                 'mail_logo' => 'images/logo-perso.png',
             ],
         ]);
@@ -795,7 +809,7 @@ final class AdminConfigTest extends WebTestCase
             }
             $this->assertResponseIsSuccessful();
             $this->assertSame('dark', $crawler->filter('body')->attr('data-bs-theme'), $chemin);
-            $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
+            $this->assertStringContainsString('--couleur-principale: #3246a0', (string) $this->client->getResponse()->getContent());
         }
 
         // Anonyme (page publique) : le thème est un réglage global.
@@ -803,7 +817,7 @@ final class AdminConfigTest extends WebTestCase
         $crawler = $this->client->request('GET', '/connexion');
         $this->assertResponseIsSuccessful();
         $this->assertSame('dark', $crawler->filter('body')->attr('data-bs-theme'));
-        $this->assertStringContainsString('--couleur-principale: #a1b2c3', (string) $this->client->getResponse()->getContent());
+        $this->assertStringContainsString('--couleur-principale: #3246a0', (string) $this->client->getResponse()->getContent());
     }
 
     // Helpers

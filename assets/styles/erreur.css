@@ -64,6 +64,16 @@
     color: var(--surface-texte-attenue);
 }
 
+/* Theme sombre : la couleur du bandeau (principale) fait moins de 3:1 sur
+   le fond de carte sombre, le code et le lien passent en clair. */
+[data-bs-theme="dark"] .error-code {
+    color: var(--page-texte);
+}
+
+[data-bs-theme="dark"] .error-card .login-alt a {
+    color: var(--bs-link-color);
+}
+
 .error-actions {
     display: flex;
     flex-direction: column;

@@ -25,7 +25,7 @@
 
         {# Cible du POST déplacement (drag-and-drop) et jeton CSRF submit :
            l'endpoint est dérivé de l'URL du board (tache-{id}/deplacer). #}
-        <div class="kanban-board" data-scroll-drag data-url-base="{{ path('app_kanban_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
+        <div class="kanban-board" data-scroll-drag tabindex="0" aria-label="Board kanban, défilement horizontal" data-url-base="{{ path('app_kanban_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
             {% for colonne in colonnes %}
                 {% set idColonne = colonne.id %}
                 {% set tete = colonnesTetes[idColonne] %}
@@ -358,7 +358,7 @@
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h2 class="modal-title" id="modal-tache-{{ tache.id }}-supprimer-titre">Supprimer ?</h2>
+                            <h2 class="modal-title" id="modal-tache-{{ tache.id }}-supprimer-titre">Supprimer la tâche {{ tache.titre }} ?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">

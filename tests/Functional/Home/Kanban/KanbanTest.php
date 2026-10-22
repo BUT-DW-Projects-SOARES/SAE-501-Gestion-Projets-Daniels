@@ -926,8 +926,9 @@ final class KanbanTest extends WebTestCase
         // Icône et couleur de la colonne dans la tête kanban.
         $this->assertStringContainsString('bi-bucket', $nouvelle->filter('header i')->attr('class'));
         $this->assertStringContainsString('#3498db', (string) $nouvelle->filter('header')->attr('style'));
-        // Luminance sous le seuil : texte d'en-tête blanc.
-        $this->assertStringContainsString('color: #fff', (string) $nouvelle->filter('header')->attr('style'));
+        // Bleu de luminance moyenne : texte sombre, meilleur contraste que
+        // le blanc (5,99:1 contre 3,15:1).
+        $this->assertStringContainsString('color: #111', (string) $nouvelle->filter('header')->attr('style'));
         // Colonne claire (luminance au-dessus du seuil) : texte sombre.
         $projet = $this->refind($projet);
         $this->createColonne($projet, 'Colonne Claire '.$this->runId, 4, '#ffffcc');

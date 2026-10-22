@@ -63,7 +63,7 @@ final class AdminConfigService
     private const PORT_DEFAUT = 587;
     private const PORT_TLS_IMPLICITE = 465;
 
-    private const COULEUR_DEFAUT = '#0d6efd';
+    private const COULEUR_DEFAUT = '#3246a0';
     private const LOGO_DEFAUT = 'images/logo.png';
     private const ACCUEIL_DEFAUT = 'Bonjour,';
 
@@ -447,6 +447,17 @@ final class AdminConfigService
                 if (1 !== preg_match('/^#[0-9a-fA-F]{6}$/', $valeur)) {
                     throw new AdminConfigException(sprintf('"%s" n\'est pas une couleur hexadécimale (#rrggbb).', $valeur));
                 }
+                // RGAA 6.3: le texte des bandeaux et des boutons est posé en #f5f5f5 sur cette
+                // couleur, un contraste < 4.5:1 la rend illisible (le défaut d'origine #0d6efd échouait).
+                if (self::ratioContraste($valeur, '#f5f5f5') < 4.5) {
+                    throw new AdminConfigException('Cette couleur est trop claire: le contraste avec le texte des bandeaux et des boutons passe sous 4,5:1. Choisissez une teinte plus foncée (par exemple #3246a0).');
+                }
+                // En thème sombre les liens sont éclaircis de 40 % de blanc,
+                // le contraste avec le fond de page #1b222e doit rester lisible.
+                $lienSombre = self::melangeHex($valeur, '#ffffff', 0.4);
+                if (self::ratioContraste($lienSombre, '#1b222e') < 4.5) {
+                    throw new AdminConfigException('Cette couleur est trop foncée: les liens du thème sombre passeraient sous 4,5:1 sur le fond de page. Choisissez une teinte plus claire.');
+                }
                 break;
 
             case self::CLE_LOGO:
@@ -471,5 +482,47 @@ final class AdminConfigService
         if (mb_strlen($valeur) > self::VALEUR_MAX) {
             throw new AdminConfigException(sprintf('La valeur du réglage ne peut pas dépasser %d caractères.', self::VALEUR_MAX));
         }
+    }
+
+    /**
+     * Mélange de deux couleurs hexadécimales: partB de B, le reste de A (sRGB,
+     * comme color-mix du CSS du thème sombre).
+     */
+    private static function melangeHex(string $couleurA, string $couleurB, float $partB): string
+    {
+        $hex = '';
+        for ($i = 0; $i < 3; $i++) {
+            $canal = (1 - $partB) * hexdec(substr($couleurA, 1 + 2 * $i, 2)) + $partB * hexdec(substr($couleurB, 1 + 2 * $i, 2));
+            $hex .= strtoupper(str_pad(dechex(round($canal)), 2, '0', STR_PAD_LEFT));
+        }
+
+        return '#' . $hex;
+    }
+
+    /**
+     * Ratio de contraste WCAG 2.x entre deux couleurs hexadécimales (#rrggbb).
+     */
+    private static function ratioContraste(string $couleurA, string $couleurB): float
+    {
+        $luminanceA = self::luminanceRelative($couleurA);
+        $luminanceB = self::luminanceRelative($couleurB);
+
+        return (max($luminanceA, $luminanceB) + 0.05) / (min($luminanceA, $luminanceB) + 0.05);
+    }
+
+    /**
+     * Luminance relative WCAG 2.x d'une couleur hexadécimale.
+     */
+    private static function luminanceRelative(string $couleur): float
+    {
+        $luminance = 0.0;
+        $poids = [0.2126, 0.7152, 0.0722];
+        for ($i = 0; $i < 3; $i++) {
+            $canal = hexdec(substr($couleur, 1 + 2 * $i, 2)) / 255;
+            $canal = $canal <= 0.04045 ? $canal / 12.92 : (($canal + 0.055) / 1.055) ** 2.4;
+            $luminance += $poids[$i] * $canal;
+        }
+
+        return $luminance;
     }
 }

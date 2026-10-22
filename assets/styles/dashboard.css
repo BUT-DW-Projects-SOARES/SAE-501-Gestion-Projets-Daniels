@@ -101,13 +101,13 @@
     font-size: 11px;
 }
 
-/* Exports en bas de la carte burndown, alignes a gauche. */
-.dashboard-export {
+/* Exports sous les graphiques : titre et boutons centres. */
+.db-export {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 12px;
-    margin-top: 12px;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 20px;
 
     h3 {
         margin: 0;
@@ -138,6 +138,84 @@
     &:hover {
         background: var(--bandeau-fond-sombre);
     }
+}
+
+/* Burndown et donut côte à côte : diagramme à gauche, donut à droite,
+   empilement sur petite largeur. */
+.db-charts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: stretch;
+}
+
+.db-charts .db-chart {
+    flex: 2 1 440px;
+}
+
+.db-charts .db-donut-card {
+    flex: 1 1 300px;
+    max-width: 420px;
+}
+
+/* Donut de répartition des tâches par statut : SVG responsive comme le
+   burndown, légende à côté (lisible sans couleur), total au centre. */
+.db-donut {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.db-donut-graph {
+    display: block;
+    flex: 1 1 220px;
+    min-width: 180px;
+    max-width: 300px;
+    height: auto;
+}
+
+.db-donut-total {
+    fill: var(--panneau-texte);
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.db-donut-soustitre {
+    fill: var(--surface-texte-attenue);
+    font-size: 12px;
+}
+
+.db-donut-legende {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.db-donut-legende-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+}
+
+.db-donut-legende-swatch {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+
+.db-donut-legende-libelle {
+    font-weight: 600;
+}
+
+.db-donut-legende-valeur {
+    color: var(--surface-texte-attenue);
 }
 
 /* Compteurs réels du dashboard (rangée tâches, puis rangée sprints),
@@ -175,7 +253,7 @@
 
 .dashboard-counter--taches .card-header,
 .dashboard-counter--sprints .card-header {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
 }
 
 .dashboard-counter--afaire .card-header {
@@ -211,7 +289,7 @@
 }
 
 .sprint-counter--total .card-header {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
 }
 
 /* Dashboard admin : headers des cartes avec icône, même rendu que les
@@ -258,7 +336,7 @@
 }
 
 .admin-badge--total {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
 }
 
 .admin-badge--retard {
@@ -285,6 +363,9 @@
     /* Fond fixe sombre : texte secondaire (form-text, muted) force en clair,
        comme sur .card. */
     --bs-secondary-color: rgba(245, 245, 245, 0.72);
+    /* Mention "obligatoire" : meme repli que sur .card (2.16:1 en theme
+       clair sur ce fond fixe). */
+    --surface-texte-attenue: var(--panneau-texte-attenue);
 }
 
 /* Les modales gardent plus de marges que les cartes : leurs formulaires
@@ -366,7 +447,7 @@
 }
 
 .icone-picker-item.actif {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
     color: #fff;
 }
 

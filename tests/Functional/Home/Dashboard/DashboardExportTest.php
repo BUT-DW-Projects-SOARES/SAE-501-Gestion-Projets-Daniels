@@ -130,9 +130,12 @@ final class DashboardExportTest extends WebTestCase
         $this->assertStringContainsString('Projet Export PDF '.$this->runId, $texte);
         $this->assertStringContainsString('Membre Export'.$this->runId, $texte);
         $this->assertStringContainsString('Retard cumulé : 72h', $texte);
-        // Le burndown est embarqué comme image XObject (PNG, dompdf ne rend
-        // pas le SVG).
-        $this->assertSame(1, substr_count($contenu, '/Subtype /Image'), 'Le rapport doit embarquer le graphique du burndown.');
+        // Burndown et donut embarqués comme images XObject (PNG, dompdf ne
+        // rend pas le SVG), légende de la répartition dans le corps.
+        $this->assertSame(2, substr_count($contenu, '/Subtype /Image'), 'Le rapport doit embarquer le burndown et le donut.');
+        $this->assertStringContainsString('Répartition des tâches par statut', $texte);
+        $this->assertStringContainsString('À faire : 1 (33.3%)', $texte);
+        $this->assertStringContainsString('En retard : 1 (33.3%)', $texte);
     }
 
     /**
