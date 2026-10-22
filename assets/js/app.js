@@ -4,6 +4,7 @@ import './features/board-menus.js';
 import './features/drag-scroll.js';
 import './features/icon-picker.js';
 import './features/kanban-dnd.js';
+import './features/navigation-focus.js';
 import './features/sprint-dnd.js';
 import './features/tache-position.js';
 /*

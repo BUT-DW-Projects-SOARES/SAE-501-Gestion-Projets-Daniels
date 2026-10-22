@@ -46,7 +46,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-    outline: 3px solid var(--couleur-principale, #0d6efd);
+    outline: 3px solid var(--couleur-principale, #3246a0);
     outline-offset: 2px;
 }
 

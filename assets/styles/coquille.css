@@ -58,6 +58,14 @@
     --surface-inverse-texte: #1b222e;
     --surface-bordure: rgba(245, 245, 245, 0.35);
     --bordure-grille: #3c4658;
+
+    /* Liens : la couleur principale est validée contre les fonds clairs, sur le
+       fond sombre #1b222e on l'éclaircit pour garder un contraste lisible. */
+    --bs-link-color: color-mix(
+        in srgb,
+        var(--couleur-principale, #3246a0) 60%,
+        white 40%
+    );
 }
 
 /* Général */

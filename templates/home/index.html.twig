@@ -115,7 +115,7 @@
                 {% if colonnes|length == 0 %}
                     <p class="text-muted">Aucune colonne sur ce projet.</p>
                 {% else %}
-                    <div class="dashboard-progress" data-scroll-drag>
+                    <div class="dashboard-progress" data-scroll-drag tabindex="0" aria-label="Avancement global, défilement horizontal">
                         {% for colonne in colonnes %}
                             {% set tete = tetes[colonne.nom] ?? null %}
                             <section class="column db-column">
@@ -149,7 +149,7 @@
                 {% if sprints|length == 0 %}
                     <p class="text-muted">Aucun sprint planifié.</p>
                 {% else %}
-                    <div class="dashboard-sprints" data-scroll-drag>
+                    <div class="dashboard-sprints" data-scroll-drag tabindex="0" aria-label="Sprints, défilement horizontal">
                         {% for sprint in sprints %}
                             {% set idSprint = sprint.id %}
                             <section class="column sprint-col db-column">
@@ -187,7 +187,7 @@
                 {% if membres|length == 0 %}
                     <p class="text-muted">Aucun membre sur ce projet.</p>
                 {% else %}
-                    <div class="dashboard-members" data-scroll-drag>
+                    <div class="dashboard-members" data-scroll-drag tabindex="0" aria-label="Répartition des tâches par membres, défilement horizontal">
                         {% for membre in membres %}
                             <section class="column db-column">
                                 <header>

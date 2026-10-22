@@ -122,54 +122,24 @@
                                                        un POST d'un autre rôle est refusé en 403 par le controller. #}
                                                     {% if id in gerables %}
                                                         {# Ordre: Modifier → Membres → Archiver/Déarchiver → Supprimer
-                                                           (Supprimer ouvre la modale de confirmation). #}
-                                                        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 actions-menu">
-                                                            <button type="button" class="btn dropdown-toggle projets-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions du projet: {{ projet.nom }}">
-                                                                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-                                                            </button>
-                                                            <ul class="dropdown-menu dropdown-menu-end">
-                                                                <li>
-                                                                    <button type="button" class="dropdown-item projets-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-modifier-{{ id }}">
-                                                                        <i class="bi bi-pencil" aria-hidden="true"></i>
-                                                                        Modifier le projet
-                                                                    </button>
-                                                                </li>
+                                                           (Supprimer ouvre la modale de confirmation). Les actions
+                                                           restent dépliées dans le tableau, sans menu intermédiaire. #}
+                                                        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+                                                            <button type="button" class="btn btn-icone btn-sm btn-primary projets-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-modifier-{{ id }}" title="Modifier" aria-label="Modifier"><i class="bi bi-pencil" aria-hidden="true"></i><span class="btn-label">Modifier</span></button>
 
-                                                                <li>
-                                                                    <button type="button" class="dropdown-item projets-membres-btn" data-bs-toggle="modal" data-bs-target="#modal-membres-{{ id }}">
-                                                                        <i class="bi bi-people" aria-hidden="true"></i>
-                                                                        Gérer les membres
-                                                                    </button>
-                                                                </li>
-                                                                <li>
-                                                                    {% if section.nom == 'Archivés' %}
-                                                                        <button type="submit" class="dropdown-item projets-unarchive-btn" form="projet-{{ id }}-archive">
-                                                                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                                                                            Restaurer le projet
-                                                                        </button>
-                                                                    {% else %}
-                                                                        <button type="submit" class="dropdown-item projets-archive-btn" form="projet-{{ id }}-archive">
-                                                                            <i class="bi bi-archive" aria-hidden="true"></i>
-                                                                            Archiver le projet
-                                                                        </button>
-                                                                    {% endif %}
-                                                                </li>
-                                                                <li>
-                                                                    <button type="button" class="dropdown-item text-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}">
-                                                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                                                        Supprimer le projet
-                                                                    </button>
-                                                                </li>
-                                                            </ul>
+                                                            <button type="button" class="btn btn-icone btn-sm btn-secondary projets-membres-btn" data-bs-toggle="modal" data-bs-target="#modal-membres-{{ id }}" title="Membres" aria-label="Membres"><i class="bi bi-people" aria-hidden="true"></i><span class="btn-label">Membres</span></button>
+
+                                                            <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-archive-form m-0" id="projet-{{ id }}-archive">
+                                                                {{ form_widget(forms[id].archive._csrf_token) }}
+                                                                {% if section.nom == 'Archivés' %}
+                                                                    <button type="submit" class="btn btn-icone btn-sm btn-success projets-unarchive-btn" title="Restaurer" aria-label="Restaurer"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Restaurer</span></button>
+                                                                {% else %}
+                                                                    <button type="submit" class="btn btn-icone btn-sm btn-warning projets-archive-btn" title="Archiver" aria-label="Archiver"><i class="bi bi-archive" aria-hidden="true"></i><span class="btn-label">Archiver</span></button>
+                                                                {% endif %}
+                                                            </form>
+
+                                                            <button type="button" class="btn btn-icone btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                         </div>
-
-                                                        {# Le formulaire garde un bouton caché: le bouton visible
-                                                           vit dans le menu (attribut form), et la soumission a
-                                                           besoin d'un submit dans le formulaire. #}
-                                                        <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-archive-form d-none" id="projet-{{ id }}-archive">
-                                                            {{ form_widget(forms[id].archive._csrf_token) }}
-                                                            <button type="submit" class="d-none"></button>
-                                                        </form>
                                                         {# Erreurs de la ligne (formulaires et champs, jeton CSRF invalide); un POST périmé (ligne supprimée) est ignoré silencieusement. #}
                                                         {% for formLigne in forms[id] %}
                                                             {% for error in formLigne.vars.errors %}

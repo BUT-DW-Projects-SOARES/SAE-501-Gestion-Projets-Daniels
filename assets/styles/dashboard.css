@@ -175,7 +175,7 @@
 
 .dashboard-counter--taches .card-header,
 .dashboard-counter--sprints .card-header {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
 }
 
 .dashboard-counter--afaire .card-header {
@@ -211,7 +211,7 @@
 }
 
 .sprint-counter--total .card-header {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
 }
 
 /* Dashboard admin : headers des cartes avec icône, même rendu que les
@@ -258,7 +258,7 @@
 }
 
 .admin-badge--total {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
 }
 
 .admin-badge--retard {
@@ -366,7 +366,7 @@
 }
 
 .icone-picker-item.actif {
-    background: var(--couleur-principale, #0d6efd);
+    background: var(--couleur-principale, #3246a0);
     color: #fff;
 }
 
