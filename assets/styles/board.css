@@ -46,7 +46,7 @@
     header {
         align-items: center;
         gap: 10px;
-        padding: 10px 20px;
+        padding: 12px;
         border-radius: 10px;
         margin-bottom: 20px;
         background: var(--bandeau-fond);
@@ -96,9 +96,10 @@
 }
 
 .col-card {
+    position: relative;
     background: var(--surface-elevee);
     border-radius: 10px;
-    padding: 14px 20px;
+    padding: 12px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 
     h3 {
@@ -106,6 +107,9 @@
         font-size: 1rem;
         font-weight: 700;
         color: var(--surface-texte);
+        /* Garde la première ligne claire pour le menu d'actions en haut
+           à droite. */
+        padding-right: 44px;
     }
 
     div {
@@ -264,6 +268,9 @@
     h2 {
         width: auto;
         flex: 1;
+        /* Titre compresse: le compteur et le menu d'actions restent sur la
+           même ligne. */
+        font-size: 1.15rem;
     }
 }
 
@@ -280,18 +287,59 @@
     }
 }
 
-/* Actions du header: boutons d'action du site (secondary/danger), icônes
-   seules, redimensionnés pour l'échelle du bandeau. */
-.sprint-col-actions {
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
+/* Menu d'actions: un seul bouton ouvre les actions (en-têtes de colonne,
+   cartes de tache, lignes de tableaux); position: relative ancre le
+   dropdown au bouton. */
+.colonne-actions,
+.sprint-col-actions,
+.tache-actions,
+.actions-menu {
+    position: relative;
 
-    .btn {
-        padding: 1px 6px;
-        font-size: 0.78rem;
+    /* Puce fondée en permanence (22% de la couleur du texte) pour rester
+       lisible dans le bandeau comme sur la carte; compacte au niveau du
+       titre. */
+    .dropdown-toggle {
+        min-width: 34px;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 8px;
+        border: 0;
+        border-radius: 8px;
+        background: color-mix(in srgb, currentColor 22%, transparent);
+        color: inherit;
+        font-size: 1.05rem;
+        line-height: 1;
+
+        &:hover,
+        &:focus-visible,
+        &.show {
+            background: color-mix(in srgb, currentColor 32%, transparent);
+        }
+
+        /* L'icône suffit, le chevron du dropdown est redondant. */
+        &::after {
+            display: none;
+        }
     }
+
+    .dropdown-menu {
+        min-width: 180px;
+        font-size: 0.9rem;
+    }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+}
+
+.sprint-col-actions {
+    flex-shrink: 0;
 }
 
 /* Kanban: échéance et actions des cartes, bloc d'ajout de colonne. */
@@ -307,31 +355,20 @@
     display: block;
 }
 
-/* Actions de carte: boutons d'action du site (secondary/danger), icônes
-   seules, groupées à droite, redimensionnés pour l'échelle de la carte. */
+/* Actions de carte: posées en haut à droite, alignées sur la première
+   ligne du titre (le bouton est stylé dans le bloc "Menu d'actions"). */
 .col-card .tache-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-    margin-top: 10px;
-
-    .btn {
-        padding: 1px 6px;
-        font-size: 0.78rem;
-    }
+    position: absolute;
+    top: 7px;
+    right: 12px;
+    margin: 0;
 }
 
-/* Actions de l'en-tête de colonne: boutons d'action du site
-   (warning/danger), icônes seules, comme les actions des sprints. */
+/* Actions de l'en-tête de colonne: garde sa place dans la flex row du
+   bandeau, le titre (flex: 1) ne doit pas pousser le bouton hors du
+   bandeau. */
 .colonne-actions {
-    display: flex;
     flex-shrink: 0;
-    gap: 4px;
-
-    .btn {
-        padding: 1px 6px;
-        font-size: 0.78rem;
-    }
 }
 
 /* Ajouter une colonne ou un sprint: bandeau gris, largeur d'une colonne,
@@ -345,7 +382,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 20px;
+    padding: 12px;
     border: none;
     border-radius: 10px;
     /* Gris visible : la couleur du panneau est presque noire, on eclaire le

@@ -64,23 +64,35 @@
                     <header class="sprint-col-header">
                         <h2>{{ ligne.sprint.nom }}</h2>
                         <span class="col-count">{{ tachesParSprint[idSprint]|default([])|length }}<span class="visually-hidden"> tâches</span></span>
+                        {% if peutGerer %}
+                            {# Un seul bouton ouvre les deux actions, à côté
+                               du compteur: le bandeau est étroit. #}
+                            <div class="sprint-col-actions">
+                                <button type="button" class="btn dropdown-toggle sprint-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions du sprint: {{ ligne.sprint.nom }}">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <button type="button" class="dropdown-item sprint-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-modifier">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            Modifier le sprint
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item text-danger sprint-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-supprimer">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                            Supprimer le sprint
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        {% endif %}
                         <div class="sprint-col-meta">
                             <span>Du {{ ligne.sprint.dateDebut|date('d/m/Y') }} au {{ ligne.sprint.dateFin|date('d/m/Y') }}</span>
                             {% if ligne.sprint.objectif %}
                                 <span class="sprint-col-objectif">Objectif: {{ ligne.sprint.objectif }}</span>
                             {% endif %}
                         </div>
-                        {% if peutGerer %}
-                            {# Actions en icônes, boutons d'action du site. #}
-                            <div class="sprint-col-actions">
-                                <button type="button" class="btn btn-icone btn-sm btn-primary sprint-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-modifier" title="Modifier le sprint {{ ligne.sprint.nom }}" aria-label="Modifier le sprint {{ ligne.sprint.nom }}">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" class="btn btn-icone btn-sm btn-danger sprint-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-sprint-{{ idSprint }}-supprimer" title="Supprimer le sprint {{ ligne.sprint.nom }}" aria-label="Supprimer le sprint {{ ligne.sprint.nom }}">
-                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                        {% endif %}
                     </header>
                     <div class="col-cards" data-sprint-id="{{ idSprint }}">
                         {% for tache in tachesParSprint[idSprint]|default([]) %}
@@ -90,26 +102,41 @@
                                     <span class="visually-hidden">Correspond aux critères de recherche. </span>
                                 {% endif %}
                                 <h3>{{ tache.titre }}</h3>
+                                {# Le menu d'actions suit le titre, comme le
+                                   compteur suit le titre du bandeau. #}
+                                <div class="tache-actions">
+                                    <button type="button" class="btn dropdown-toggle tache-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions de la tâche: {{ tache.titre }}">
+                                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        {% if tache.id in peutModifier %}
+                                            <li>
+                                                <button type="button" class="dropdown-item tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    Modifier la tâche
+                                                </button>
+                                            </li>
+                                        {% else %}
+                                            <li>
+                                                <button type="button" class="dropdown-item tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier">
+                                                    <i class="bi bi-arrows-move" aria-hidden="true"></i>
+                                                    Déplacer la tâche
+                                                </button>
+                                            </li>
+                                        {% endif %}
+                                        {% if tache.id in peutSupprimer %}
+                                            <li>
+                                                <button type="button" class="dropdown-item text-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    Supprimer la tâche
+                                                </button>
+                                            </li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
                                 <div>
                                     <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
                                     <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
-                                </div>
-                                {# Actions en icônes, mêmes gardes et style que les cartes du kanban: "Éditer" si habilité, sinon "Déplacer" (modale réduite). #}
-                                <div class="tache-actions">
-                                    {% if tache.id in peutModifier %}
-                                        <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
-                                            <i class="bi bi-pencil" aria-hidden="true"></i>
-                                        </button>
-                                    {% else %}
-                                        <button type="button" class="btn btn-icone btn-sm btn-warning tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Déplacer la tâche {{ tache.titre }}" aria-label="Déplacer la tâche {{ tache.titre }}">
-                                            <i class="bi bi-arrows-move" aria-hidden="true"></i>
-                                        </button>
-                                    {% endif %}
-                                    {% if tache.id in peutSupprimer %}
-                                        <button type="button" class="btn btn-icone btn-sm btn-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer" title="Supprimer la tâche {{ tache.titre }}" aria-label="Supprimer la tâche {{ tache.titre }}">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
-                                        </button>
-                                    {% endif %}
                                 </div>
                             </article>
                         {% else %}
@@ -141,26 +168,41 @@
                                 <span class="visually-hidden">Correspond aux critères de recherche. </span>
                             {% endif %}
                             <h3>{{ tache.titre }}</h3>
+                            {# Le menu d'actions suit le titre, comme le
+                               compteur suit le titre du bandeau. #}
+                            <div class="tache-actions">
+                                <button type="button" class="btn dropdown-toggle tache-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions de la tâche: {{ tache.titre }}">
+                                    <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    {% if tache.id in peutModifier %}
+                                        <li>
+                                            <button type="button" class="dropdown-item tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                Modifier la tâche
+                                            </button>
+                                        </li>
+                                    {% else %}
+                                        <li>
+                                            <button type="button" class="dropdown-item tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier">
+                                                <i class="bi bi-arrows-move" aria-hidden="true"></i>
+                                                Déplacer la tâche
+                                            </button>
+                                        </li>
+                                    {% endif %}
+                                    {% if tache.id in peutSupprimer %}
+                                        <li>
+                                            <button type="button" class="dropdown-item text-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                Supprimer la tâche
+                                            </button>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
                             <div>
                                 <span class="assignee">{{ tache.responsable ? tache.responsable.prenom ~ ' ' ~ tache.responsable.nom : 'Non assignée' }}</span>
                                 <span class="tag tag--{{ tache.priorite }}">{{ tache.priorite|capitalize }}</span>
-                            </div>
-                            {# Actions en icônes, mêmes gardes et style que les cartes du kanban: "Éditer" si habilité, sinon "Déplacer" (modale réduite). #}
-                            <div class="tache-actions">
-                                {% if tache.id in peutModifier %}
-                                    <button type="button" class="btn btn-icone btn-sm btn-primary tache-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Modifier la tâche {{ tache.titre }}" aria-label="Modifier la tâche {{ tache.titre }}">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i>
-                                    </button>
-                                {% else %}
-                                    <button type="button" class="btn btn-icone btn-sm btn-warning tache-deplacer-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-modifier" title="Déplacer la tâche {{ tache.titre }}" aria-label="Déplacer la tâche {{ tache.titre }}">
-                                        <i class="bi bi-arrows-move" aria-hidden="true"></i>
-                                    </button>
-                                {% endif %}
-                                {% if tache.id in peutSupprimer %}
-                                    <button type="button" class="btn btn-icone btn-sm btn-danger tache-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-tache-{{ tache.id }}-supprimer" title="Supprimer la tâche {{ tache.titre }}" aria-label="Supprimer la tâche {{ tache.titre }}">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                    </button>
-                                {% endif %}
                             </div>
                         </article>
                     {% else %}

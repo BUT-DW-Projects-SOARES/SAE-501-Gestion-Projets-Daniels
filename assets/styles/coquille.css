@@ -319,7 +319,7 @@ a.card {
     background: var(--bandeau-fond);
     color: var(--bandeau-texte);
     border: none;
-    padding: 12px 20px;
+    padding: 12px 12px;
     font-size: 1.3rem;
     font-weight: 700;
     /* Bas arondi comme les tetes de colonnes kanban. */
@@ -330,7 +330,7 @@ a.card {
    rayon restent visibles, comme sur les colonnes kanban. */
 .card > .card-body {
     color: var(--panneau-texte);
-    padding: 14px 20px;
+    padding: 12px;
 }
 
 /* Table dans une carte : le fond profond est fixe, les couleurs du

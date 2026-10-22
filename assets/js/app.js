@@ -1,5 +1,6 @@
 import './core/stimulus_bootstrap.js';
 import './core/app-shell.js';
+import './features/board-menus.js';
 import './features/drag-scroll.js';
 import './features/icon-picker.js';
 import './features/kanban-dnd.js';
