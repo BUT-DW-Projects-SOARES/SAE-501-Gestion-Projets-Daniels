@@ -1,0 +1,113 @@
+/* Accessibilité : liaison d'évitement, focus clavier, préférences de
+   mouvement, mode contraste forcé, cibles tactiles. Chargée en dernier
+   pour primer les autres feuilles. */
+
+/* color-scheme : les contrôles natifs (scrollbars, selects) suivent le thème. */
+:root {
+    color-scheme: light;
+}
+
+body[data-bs-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* Liaison d'évitement : invisible tant qu'elle n'est pas focusée
+   (première touche Tab). */
+.lien-evitement {
+    position: absolute;
+    left: -9999px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    z-index: 1000;
+}
+
+.lien-evitement:focus {
+    left: 12px;
+    top: 12px;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: var(--page-fond);
+    color: var(--page-texte);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Focus clavier visible sur tous les interactifs (Bootstrap ne couvre
+   que ses propres composants, le reste est ici). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid var(--couleur-principale, #0d6efd);
+    outline-offset: 2px;
+}
+
+/* Bandeaux de marque (fond = couleur principale) : la pastille de focus
+   passe en blanc pour rester lisible. */
+header a:focus-visible,
+header button:focus-visible,
+footer a:focus-visible {
+    outline-color: #ffffff;
+}
+
+/* Cibles tactiles d'au moins 44 px (RGAA critère 9.2). */
+.menu-icon,
+.user-menu-toggle {
+    width: 44px;
+    height: 44px;
+}
+
+.log-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.menu-item {
+    min-height: 44px;
+}
+
+/* Mouvement réduit : on supprime transitions et animations. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Contraste forcé (Windows) : les couleurs du système reprenent la main. */
+@media (forced-colors: active) {
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+        outline-color: Highlight;
+    }
+
+    .lien-evitement:focus {
+        background: Canvas;
+        color: CanvasText;
+        box-shadow: none;
+        border: 2px solid Highlight;
+    }
+
+    .card,
+    .project-dropdown {
+        border: 1px solid ButtonBorder;
+    }
+}

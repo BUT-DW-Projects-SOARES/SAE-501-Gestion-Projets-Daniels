@@ -1,26 +1,89 @@
-/* Pages du site (plan du site, mentions légales) */
+/* Pages du site (plan du site, mentions légales, accessibilité) :
+   mêmes cartes sombres à en-tête bandeau que le reste de l'application. */
 .site-page {
-    max-width: 760px;
-    padding-top: 12px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
 
-    h1 {
-        margin: 0 0 18px;
-        font-size: clamp(2.2rem, 4vw, 4rem);
-        font-weight: 800;
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-inverse-fond) 12%, transparent);
+    color: var(--page-texte);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        background: color-mix(in srgb, var(--surface-inverse-fond) 22%, transparent);
+    }
+}
+
+/* Grille des sections (mentions légales, accessibilité). */
+.site-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: start;
+
+    @media (max-width: 760px) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.site-card-large {
+    grid-column: 1 / -1;
+}
+
+.site-cards .card {
+    margin: 0;
+}
+
+.site-cards .card-header {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.site-cards .card-body {
+    padding: 16px 20px;
+
+    p {
+        margin: 0 0 10px;
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    p:last-child {
+        margin-bottom: 0;
     }
 
     ul {
         margin: 0;
-        padding-left: 22px;
+        padding-left: 20px;
         list-style: disc;
-        line-height: 1.9;
-        font-size: 1.05rem;
+        font-size: 0.95rem;
+        line-height: 1.8;
     }
 
-    a:not(.back-link) {
-        color: var(--page-texte);
-        text-decoration: none;
+    h3 {
+        margin: 12px 0 4px;
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+
+    address {
+        font-style: normal;
+        font-size: 0.95rem;
+    }
+
+    a {
+        color: var(--panneau-texte);
         font-weight: 600;
+        text-decoration: none;
 
         &:hover {
             text-decoration: underline;
@@ -28,22 +91,67 @@
     }
 }
 
-.legal-page {
-    section {
-        margin-bottom: 26px;
+/* Plan du site : grille de cartes cliquables, icône en pastille bandeau. */
+.site-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 18px;
+}
+
+.site-grille-titre {
+    grid-column: 1 / -1;
+    margin: 14px 0 0;
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--surface-texte-attenue);
+
+    &:first-child {
+        margin-top: 0;
+    }
+}
+
+.site-card {
+    display: block;
+    text-decoration: none;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-body {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
     }
 
     h2 {
-        margin: 0 0 10px;
-        font-size: 1.25rem;
+        margin: 2px 0 4px;
+        font-size: 1.05rem;
         font-weight: 700;
     }
 
     p {
-        margin: 0 0 10px;
-        font-size: 1rem;
-        line-height: 1.6;
+        margin: 0;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--bs-secondary-color);
     }
+}
+
+.site-card-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bandeau-fond);
+    color: var(--bandeau-texte);
+    font-size: 1.25rem;
 }
 
 /* Page de connexion */

@@ -1,0 +1,135 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accessibilité{% endblock %}
+
+{% block body %}
+    <div class="site-page">
+        <a class="back-link" href="{{ path('app_dashboard') }}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Retour à l'accueil</span>
+        </a>
+        <h1>Déclaration d'accessibilité</h1>
+        <p class="page-subtitle">
+            Le groupe 1 du BUT MMI s'efforce de rendre l'application accessible à tous.
+            Cette déclaration présente l'état des vérifications réalisées à ce jour.
+        </p>
+
+        <div class="site-cards">
+            <div class="card">
+                <div class="card-header">État de conformité</div>
+                <div class="card-body">
+                    <p>
+                        Le niveau de conformité de l'application au Référentiel général d'amélioration
+                        de l'accessibilité (RGAA) n'a pas été évalué : aucun audit de conformité n'a
+                        été réalisé à ce jour.
+                    </p>
+                    <p>
+                        Les pages ont été vérifiées manuellement lors du développement : navigation
+                        au clavier, contrastes de couleurs, compatibilité avec un lecteur d'écran,
+                        taille des cibles tactiles et gestion de la préférence de mouvement réduit.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Résultats des tests</div>
+                <div class="card-body">
+                    <p>Aucun audit formel de conformité n'a été réalisé. Les vérifications manuelles ont porté sur :</p>
+                    <ul>
+                        <li>navigation complète au clavier (lien d'évitement, focus visible, menu latéral, modales)</li>
+                        <li>contrastes de texte dans les thèmes clair et sombre</li>
+                        <li>formulaires : labels, mentions de champs obligatoires, association des erreurs</li>
+                        <li>annonces lecteur d'écran : notifications, messages de confirmation, compteurs</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Contenus non accessibles</div>
+                <div class="card-body">
+                    <p>
+                        En l'absence d'audit, aucune liste fiable et exhaustive de non-conformités
+                        ne peut être établie. Cela ne signifie pas que l'application ne comporte
+                        pas de défauts d'accessibilité.
+                    </p>
+                    <h3>Dérogations pour charge disproportionnée</h3>
+                    <p>Aucune dérogation n'a été établie.</p>
+                    <h3>Contenus non soumis à l'obligation d'accessibilité</h3>
+                    <p>Aucun contenu exempt n'a été formellement recensé à ce jour.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Établissement de cette déclaration</div>
+                <div class="card-body">
+                    <p>Cette déclaration a été établie le <time datetime="2026-10-22">22 octobre 2026</time>.</p>
+                    <h3>Technologies utilisées</h3>
+                    <ul>
+                        <li>PHP 8.3, Symfony 7</li>
+                        <li>Twig</li>
+                        <li>Bootstrap 5</li>
+                        <li>JavaScript</li>
+                        <li>MariaDB</li>
+                    </ul>
+                    <h3>Environnement de test</h3>
+                    <p>
+                        Vérifications manuelles sur navigateur récent, en navigation clavier et avec un
+                        lecteur d'écran ; aucun test formel n'a été réalisé.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Retour d'information et contact</div>
+                <div class="card-body">
+                    <p>
+                        Si vous rencontrez une difficulté pour accéder à un contenu ou utiliser une
+                        fonctionnalité, vous pouvez la signaler au groupe. Précisez si possible la
+                        page concernée et les étapes qui posent problème.
+                    </p>
+                    <p>
+                        <a href="{{ path('app_site_mentions') }}">
+                            Accéder à la section Contact des mentions légales
+                        </a>
+                    </p>
+                    <p>
+                        <strong>Responsable de l'application :</strong> groupe 1 de la SAE 501
+                        (Florian SEITZ, Daniels SOARES), BUT MMI, Université de Strasbourg.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Voies de recours</div>
+                <div class="card-body">
+                    <p>
+                        Si vous avez signalé au responsable de l'application un défaut
+                        d'accessibilité qui vous empêche d'accéder à un contenu ou à un service et
+                        que vous n'avez pas obtenu de réponse satisfaisante, vous pouvez contacter
+                        le Défenseur des droits :
+                    </p>
+                    <ul>
+                        <li>
+                            <a href="https://www.defenseurdesdroits.fr/nous-contacter-355" target="_blank" rel="noopener noreferrer">
+                                Écrire un message au Défenseur des droits<span class="visually-hidden"> (lien externe)</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.defenseurdesdroits.fr/carte-des-delegues" target="_blank" rel="noopener noreferrer">
+                                Contacter le délégué du Défenseur des droits près de chez vous<span class="visually-hidden"> (lien externe)</span>
+                            </a>
+                        </li>
+                        <li>
+                            Envoyer un courrier (gratuit, sans timbre) :
+                            <address>
+                                Défenseur des droits<br>
+                                Libre réponse 71120<br>
+                                75342 Paris CEDEX 07
+                            </address>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

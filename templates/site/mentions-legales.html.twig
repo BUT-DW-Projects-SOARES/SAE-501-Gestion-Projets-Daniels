@@ -3,66 +3,83 @@
 {% block title %}Mentions légales{% endblock %}
 
 {% block body %}
-    <div class="site-page legal-page">
+    <div class="site-page">
         <a class="back-link" href="{{ path('app_dashboard') }}">
-            <i class="bi bi-arrow-left"></i>
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
             <span>Retour à l'accueil</span>
         </a>
         <h1>Mentions légales</h1>
+        <p class="page-subtitle">Éditeur, hébergement, propriété intellectuelle et données personnelles.</p>
 
-        <section>
-            <h2>Éditeur du site</h2>
-            <p>
-                Ce site a été réalisé dans le cadre de la <strong>SAE 501 "Développer pour le web"</strong>,
-                BUT MMI 3<sup>e</sup> année, parcours Développement web et dispositifs interactifs,
-                <strong>Université de Strasbourg</strong> (année universitaire 2026-2027).
-            </p>
-            <p>Groupe 1:</p>
-            <ul>
-                <li>Florian SEITZ</li>
-                <li>Daniels SOARES</li>
-            </ul>
-            <p>Tuteur pédagogique: R. Allègre.</p>
-        </section>
+        <div class="site-cards">
+            <div class="card">
+                <div class="card-header">Éditeur du site</div>
+                <div class="card-body">
+                    <p>
+                        Ce site a été réalisé dans le cadre de la SAE 501 "Développer pour le web",
+                        BUT MMI 3<sup>e</sup> année, parcours Développement web et dispositifs interactifs,
+                        <strong>Université de Strasbourg</strong> (année universitaire 2026-2027).
+                    </p>
+                    <p><strong>Groupe 1 :</strong></p>
+                    <ul>
+                        <li>Florian SEITZ</li>
+                        <li>Daniels SOARES</li>
+                    </ul>
+                    <p><strong>Tuteur pédagogique :</strong> R. Allègre.</p>
+                </div>
+            </div>
 
-        <section>
-            <h2>Contact</h2>
-            <p><strong>(à compléter par le groupe)</strong></p>
-        </section>
+            <div class="card">
+                <div class="card-header">Contact</div>
+                <div class="card-body">
+                    <p><strong>(à compléter par le groupe)</strong></p>
+                    <p>
+                        Toute demande peut être adressée au groupe 1 de la SAE 501,
+                        via l'enseignant de la spécialité ou le service MMI de l'Université de Strasbourg.
+                    </p>
+                </div>
+            </div>
 
-        <section>
-            <h2>Hébergement</h2>
-            <p>
-                L'application est hébergée par l'Université de Strasbourg sur le serveur Plesk du département MMI.
-            </p>
-            <p>
-                <strong>Adresse du site:</strong>
-                https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/
-            </p>
-        </section>
+            <div class="card">
+                <div class="card-header">Hébergement</div>
+                <div class="card-body">
+                    <p>L'application est hébergée par l'Université de Strasbourg sur le serveur Plesk du département MMI.</p>
+                    <p>
+                        <strong>Adresse du site :</strong>
+                        <a href="https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/">soares.etu.mmi-unistra.fr/SAE-501-Groupe-1</a>
+                    </p>
+                </div>
+            </div>
 
-        <section>
-            <h2>Propriété intellectuelle</h2>
-            <p>
-                Le contenu et le design de ce site (code, pages, fichiers) sont la propriété du groupe SAE 501.
-                Il s'agit d'un travail étudiant réalisé dans le cadre de la SAE 501, non distribué.
-            </p>
-        </section>
+            <div class="card">
+                <div class="card-header">Propriété intellectuelle</div>
+                <div class="card-body">
+                    <p>
+                        Le contenu et le design de ce site (code, pages, fichiers) sont la propriété du groupe SAE 501.
+                        Il s'agit d'un travail étudiant réalisé dans le cadre de la SAE 501, non distribué.
+                    </p>
+                </div>
+            </div>
 
-        <section>
-            <h2>Données personnelles</h2>
-            <p>
-                L'application ne collecte que les données strictement nécessaires à son fonctionnement
-                (compte: adresse e-mail, nom, prénom, mot de passe haché). Conformément au RGPD,
-                chaque utilisateur dispose d'un droit d'accès, de rectification et de suppression de ses
-                données personnelles; une demande de suppression conduit à l'anonymisation du compte
-                (les données relatives aux projets auxquels il a participé sont conservées).
-            </p>
-        </section>
+            <div class="card site-card-large">
+                <div class="card-header">Données personnelles</div>
+                <div class="card-body">
+                    <p>
+                        L'application ne collecte que les données strictement nécessaires à son fonctionnement
+                        (compte : adresse e-mail, nom, prénom, mot de passe haché). Conformément au RGPD,
+                        chaque utilisateur dispose d'un droit d'accès, de rectification et de suppression de ses
+                        données personnelles ; une demande de suppression conduit à l'anonymisation du compte
+                        (les données relatives aux projets auxquels il a participé sont conservées).
+                    </p>
+                </div>
+            </div>
 
-        <section>
-            <h2>Droit applicable</h2>
-            <p>Le présent site est soumis au droit français.</p>
-        </section>
+            <div class="card">
+                <div class="card-header">Droit applicable</div>
+                <div class="card-body">
+                    <p>Le présent site est soumis au droit français.</p>
+                </div>
+            </div>
+        </div>
     </div>
 {% endblock %}

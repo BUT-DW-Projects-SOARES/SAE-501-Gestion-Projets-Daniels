@@ -5,6 +5,7 @@
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta name="description" content="Application de gestion de projets collaboratifs : tableaux de bord, kanban, sprints, roadmap et notifications.">
 		<title>
 			{% block title %}Gestion de projet{% endblock %} | {{ platform_name() }}
 		</title>
@@ -35,6 +36,7 @@
 	</head>
 
 	<body class="app-shell" data-bs-theme="{{ platform_theme() == 'sombre' ? 'dark' : 'light' }}">
+		<a href="#contenu-principal" class="lien-evitement">Aller au contenu principal</a>
 		{% set current_route = app.request.attributes.get('_route') %}
 		<header class="topbar">
 			<div>
@@ -52,10 +54,12 @@
 			<div class="user-actions">
 				{% if app.user %}
 					{# Cloche + badge non-lus : élément de plateforme, posé au début de
-					   .user-actions, avant le bloc identité (nom + déconnexion + avatar). #}
-					<a href="{{ path('app_notifications') }}" class="notif-cloche btn-icone" title="Notifications" aria-label="Notifications">
+					   .user-actions, avant le bloc identité (nom + déconnexion + avatar).
+					   Le nombre de non-lues est répété dans l'aria-label, le badge
+					   visible restant masqué aux lecteurs d'écran. #}
+					{% set nonLues = notification_badge() %}
+					<a href="{{ path('app_notifications') }}" class="notif-cloche btn-icone" title="Notifications" aria-label="{{ nonLues > 0 ? 'Notifications, ' ~ nonLues ~ (nonLues > 1 ? ' non-lues' : ' non-lue') : 'Notifications' }}">
 						<i class="bi bi-bell" aria-hidden="true"></i>
-						{% set nonLues = notification_badge() %}
 						{% if nonLues > 0 %}
 							<span class="notif-badge" aria-hidden="true">{{ nonLues > 99 ? '99+' : nonLues }}</span>
 						{% endif %}
@@ -68,10 +72,10 @@
 						</form>
 					</div>
 					<div class="dropdown user-dropdown">
-						<button type="button" class="user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ouvrir le menu utilisateur">
+						<button type="button" class="user-menu-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="menu-utilisateur" aria-label="Ouvrir le menu utilisateur">
 							<i class="bi bi-person-circle" aria-hidden="true"></i>
 						</button>
-						<div class="dropdown-menu dropdown-menu-end">
+						<div class="dropdown-menu dropdown-menu-end" id="menu-utilisateur">
 							<span class="dropdown-item-text user-name">{{ app.user.prenom }} {{ app.user.nom }}</span>
 							<form action="{{ path('app_security_logout') }}" method="post">
 								<input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
@@ -96,7 +100,7 @@
 			</aside>
 			{% endif %}
 
-			<main class="content-panel">
+			<main class="content-panel" id="contenu-principal" tabindex="-1">
 				{% block body %}{% endblock %}
 			</main>
 		</div>
@@ -105,6 +109,7 @@
 			<span>© 2026 SAE501 - Gestion de projet</span>
 			<div>
 				<a href="{{ path('app_site_sitemap') }}">Plan du site</a>
+				<a href="{{ path('app_site_accessibilite') }}">Accessibilité</a>
 				<a href="{{ path('app_site_mentions') }}">Mentions légales</a>
 			</div>
 		</footer>

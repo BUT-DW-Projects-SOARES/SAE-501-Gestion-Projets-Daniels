@@ -5,43 +5,110 @@
 {% block body %}
     <div class="site-page">
         <a class="back-link" href="{{ path('app_dashboard') }}">
-            <i class="bi bi-arrow-left"></i>
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
             <span>Retour à l'accueil</span>
         </a>
         <h1>Plan du site</h1>
-        <ul>
-            <li>
-                <a href="{{ path('app_dashboard') }}">Tableau de bord</a>
-                : accueil de l'application
-            </li>
-            <li>
-                <a href="{{ path('app_kanban') }}">Kanban</a>
-                : tableau des tâches du projet
-            </li>
-            <li>
-                <a href="{{ path('app_sprints') }}">Sprints</a>
-                : planning des sprints
-            </li>
-            <li>
-                <a href="{{ path('app_roadmap_index') }}">Roadmap</a>
-                : feuille de route du projet
-            </li>
-            <li>
-                <a href="{{ path('app_admin_dashboard') }}">Administration</a>
-                : gestion des utilisateurs et des projets
-            </li>
-            <li>
-                <a href="{{ path('app_site_mentions') }}">Mentions légales</a>
-                : éditeur, hébergement, données personnelles
-            </li>
-            <li>
-                <a href="{{ path('app_security_login') }}">Connexion</a>
-                : accès à l'espace de gestion de projets
-            </li>
-            <li>
-                <a href="{{ path('app_security_register') }}">Inscription</a>
-                : création de compte
-            </li>
-        </ul>
+        <p class="page-subtitle">Toutes les pages de l'application, regroupées par thème.</p>
+
+        <div class="site-grid">
+            <h2 class="site-grille-titre">L'application</h2>
+            <a class="card site-card" href="{{ path('app_dashboard') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-grid-1x2-fill" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Tableau de bord</h2>
+                        <p>Vue d'ensemble du projet : tâches, sprints, burndown et exports.</p>
+                    </div>
+                </div>
+            </a>
+            <a class="card site-card" href="{{ path('app_kanban') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-kanban" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Kanban</h2>
+                        <p>Tableau des tâches du projet, déplacement par glisser-déposer.</p>
+                    </div>
+                </div>
+            </a>
+            <a class="card site-card" href="{{ path('app_sprints') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-check2-square" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Sprints</h2>
+                        <p>Planning des sprints et suivi des jalons.</p>
+                    </div>
+                </div>
+            </a>
+            <a class="card site-card" href="{{ path('app_roadmap_index') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-map" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Roadmap</h2>
+                        <p>Feuille de route du projet.</p>
+                    </div>
+                </div>
+            </a>
+
+            <h2 class="site-grille-titre">Comptes</h2>
+            <a class="card site-card" href="{{ path('app_security_login') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Connexion</h2>
+                        <p>Accès à l'espace de gestion de projets.</p>
+                    </div>
+                </div>
+            </a>
+            <a class="card site-card" href="{{ path('app_security_register') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Inscription</h2>
+                        <p>Création de compte.</p>
+                    </div>
+                </div>
+            </a>
+
+            <h2 class="site-grille-titre">Administration</h2>
+            <a class="card site-card" href="{{ path('app_admin_dashboard') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-person-gear" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Administration</h2>
+                        <p>Gestion des utilisateurs, des projets et de la configuration.</p>
+                    </div>
+                </div>
+            </a>
+
+            <h2 class="site-grille-titre">Informations</h2>
+            <a class="card site-card" href="{{ path('app_site_sitemap') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-list-ul" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Plan du site</h2>
+                        <p>Cette page : la carte de navigation de l'application.</p>
+                    </div>
+                </div>
+            </a>
+            <a class="card site-card" href="{{ path('app_site_mentions') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-journal-text" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Mentions légales</h2>
+                        <p>Éditeur, hébergement, données personnelles.</p>
+                    </div>
+                </div>
+            </a>
+            <a class="card site-card" href="{{ path('app_site_accessibilite') }}">
+                <div class="card-body">
+                    <span class="site-card-icone"><i class="bi bi-universal-access" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Accessibilité</h2>
+                        <p>Déclaration d'accessibilité et voies de recours.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
     </div>
 {% endblock %}
