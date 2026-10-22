@@ -70,6 +70,8 @@
                 </div>
             </a>
 
+            {# La section administration n'apparait que pour les admins, comme dans le menu. #}
+            {% if is_granted('ROLE_ADMIN') %}
             <h2 class="site-grille-titre">Administration</h2>
             <a class="card site-card" href="{{ path('app_admin_dashboard') }}">
                 <div class="card-body">
@@ -80,6 +82,7 @@
                     </div>
                 </div>
             </a>
+            {% endif %}
 
             <h2 class="site-grille-titre">Informations</h2>
             <a class="card site-card" href="{{ path('app_site_sitemap') }}">
