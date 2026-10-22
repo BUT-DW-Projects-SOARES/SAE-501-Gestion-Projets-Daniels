@@ -22,9 +22,7 @@
     }
 }
 
-/* Colonnes d'avancement, de répartition et de sprints : mêmes structures que
-   le Kanban (`.column` / `.col-card`) mais hauteur automatique, le tableau de
-   bord empile plusieurs sections, les colonnes ne doivent pas faire 64vh. */
+/* Rails de colonnes du tableau de bord, même défilement horizontal que Kanban. */
 .dashboard-progress,
 .dashboard-members,
 .dashboard-sprints {
@@ -46,8 +44,8 @@
 }
 
 .db-column {
-    height: auto;
-    min-height: 0;
+    height: 60vh;
+    min-height: 350px;
 }
 
 /* Les colonnes d'avancement, de membres et de sprints tiennent rarement à
@@ -410,4 +408,3 @@
     font-size: 0.9rem;
     --bs-secondary-color: rgba(245, 245, 245, 0.72);
 }
-
