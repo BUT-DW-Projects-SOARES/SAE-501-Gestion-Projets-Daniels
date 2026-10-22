@@ -56,3 +56,11 @@
     color: var(--surface-texte-attenue);
 }
 
+/* Erreurs de validation sur les surfaces sombres fixes (cartes, modales) :
+   le rouge du theme clair fait 2.95:1 sur #100f0f, cette teinte en fait
+   7.5:1 dans les deux themes. */
+.card .invalid-feedback,
+.modal .invalid-feedback {
+    color: #ea868f;
+}
+

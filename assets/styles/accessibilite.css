@@ -58,6 +58,16 @@ footer a:focus-visible {
     outline-color: #ffffff;
 }
 
+/* Surfaces sombres fixes (cartes, modales, colonnes de board) et theme
+   sombre (tous les fonds sont sombres) : la teinte principale y fait
+   moins de 3:1 (WCAG 1.4.11), le focus passe en clair. */
+.card :focus-visible,
+.modal-content :focus-visible,
+.column :focus-visible,
+[data-bs-theme="dark"] :focus-visible {
+    outline-color: #f5f5f5;
+}
+
 /* Cibles tactiles d'au moins 44 px (WCAG 2.2 SC 2.5.8, pratique courante). */
 .menu-icon,
 .user-menu-toggle {

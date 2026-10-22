@@ -70,18 +70,18 @@
                                                         <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-toggle-form m-0" id="admin-user-{{ id }}-toggle">
                                                             {{ form_widget(forms[id].toggle._csrf_token) }}
                                                             {% if utilisateur.bloque %}
-                                                                <button type="submit" class="btn btn-icone btn-sm btn-success admin-user-unblock-btn" title="Débloquer" aria-label="Débloquer"><i class="bi bi-person-check" aria-hidden="true"></i><span class="btn-label">Débloquer</span></button>
+                                                                <button type="submit" class="btn btn-icone btn-sm btn-success admin-user-unblock-btn" title="Débloquer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}" aria-label="Débloquer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}"><i class="bi bi-person-check" aria-hidden="true"></i><span class="btn-label">Débloquer</span></button>
                                                             {% else %}
-                                                                <button type="submit" class="btn btn-icone btn-sm btn-warning admin-user-block-btn" title="Bloquer" aria-label="Bloquer"><i class="bi bi-person-slash" aria-hidden="true"></i><span class="btn-label">Bloquer</span></button>
+                                                                <button type="submit" class="btn btn-icone btn-sm btn-warning admin-user-block-btn" title="Bloquer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}" aria-label="Bloquer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}"><i class="bi bi-person-slash" aria-hidden="true"></i><span class="btn-label">Bloquer</span></button>
                                                             {% endif %}
                                                         </form>
 
                                                         <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-reset-form m-0" id="admin-user-{{ id }}-reset">
                                                             {{ form_widget(forms[id].reinitialiser._csrf_token) }}
-                                                            <button type="submit" class="btn btn-icone btn-sm btn-secondary admin-user-reset-btn" title="Réinitialiser le mot de passe" aria-label="Réinitialiser le mot de passe"><i class="bi bi-key" aria-hidden="true"></i><span class="btn-label">Réinitialiser le mot de passe</span></button>
+                                                            <button type="submit" class="btn btn-icone btn-sm btn-secondary admin-user-reset-btn" title="Réinitialiser le mot de passe de {{ utilisateur.prenom }} {{ utilisateur.nom }}" aria-label="Réinitialiser le mot de passe de {{ utilisateur.prenom }} {{ utilisateur.nom }}"><i class="bi bi-key" aria-hidden="true"></i><span class="btn-label">Réinitialiser le mot de passe</span></button>
                                                         </form>
 
-                                                        <button type="button" class="btn btn-icone btn-sm btn-danger admin-user-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
+                                                        <button type="button" class="btn btn-icone btn-sm btn-danger admin-user-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}" aria-label="Supprimer le compte {{ utilisateur.prenom }} {{ utilisateur.nom }}"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                     </div>
                                                     {# Erreurs des 3 formulaires de la ligne : garde du service
                                                        (action sur soi, dernier admin, compte bloqué, déjà anonymisé). #}

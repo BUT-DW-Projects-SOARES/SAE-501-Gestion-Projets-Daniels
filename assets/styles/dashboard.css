@@ -285,6 +285,9 @@
     /* Fond fixe sombre : texte secondaire (form-text, muted) force en clair,
        comme sur .card. */
     --bs-secondary-color: rgba(245, 245, 245, 0.72);
+    /* Mention "obligatoire" : meme repli que sur .card (2.16:1 en theme
+       clair sur ce fond fixe). */
+    --surface-texte-attenue: var(--panneau-texte-attenue);
 }
 
 /* Les modales gardent plus de marges que les cartes : leurs formulaires

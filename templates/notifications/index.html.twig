@@ -93,7 +93,7 @@
                                             {% if not notification.lue %}
                                             <form action="{{ path('app_notifications') }}" method="post" novalidate class="d-inline m-0">
                                                 {{ form_widget(forms.lue[notification.id]._csrf_token) }}
-                                                <button type="submit" class="btn btn-icone btn-sm btn-outline-light" title="Marquer lu" aria-label="Marquer lu"><i class="bi bi-check2" aria-hidden="true"></i><span class="btn-label">Marquer lu</span></button>
+                                                <button type="submit" class="btn btn-icone btn-sm btn-outline-light" title="Marquer lu : {{ notification.contenu }}" aria-label="Marquer lu : {{ notification.contenu }}"><i class="bi bi-check2" aria-hidden="true"></i><span class="btn-label">Marquer lu</span></button>
                                             </form>
                                             {% endif %}
                                         </td>

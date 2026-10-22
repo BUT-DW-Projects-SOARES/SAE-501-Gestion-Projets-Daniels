@@ -125,20 +125,20 @@
                                                            (Supprimer ouvre la modale de confirmation). Les actions
                                                            restent dépliées dans le tableau, sans menu intermédiaire. #}
                                                         <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
-                                                            <button type="button" class="btn btn-icone btn-sm btn-primary projets-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-modifier-{{ id }}" title="Modifier" aria-label="Modifier"><i class="bi bi-pencil" aria-hidden="true"></i><span class="btn-label">Modifier</span></button>
+                                                            <button type="button" class="btn btn-icone btn-sm btn-primary projets-modifier-btn" data-bs-toggle="modal" data-bs-target="#modal-modifier-{{ id }}" title="Modifier le projet {{ projet.nom }}" aria-label="Modifier le projet {{ projet.nom }}"><i class="bi bi-pencil" aria-hidden="true"></i><span class="btn-label">Modifier</span></button>
 
-                                                            <button type="button" class="btn btn-icone btn-sm btn-secondary projets-membres-btn" data-bs-toggle="modal" data-bs-target="#modal-membres-{{ id }}" title="Membres" aria-label="Membres"><i class="bi bi-people" aria-hidden="true"></i><span class="btn-label">Membres</span></button>
+                                                            <button type="button" class="btn btn-icone btn-sm btn-secondary projets-membres-btn" data-bs-toggle="modal" data-bs-target="#modal-membres-{{ id }}" title="Membres du projet {{ projet.nom }}" aria-label="Membres du projet {{ projet.nom }}"><i class="bi bi-people" aria-hidden="true"></i><span class="btn-label">Membres</span></button>
 
                                                             <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-archive-form m-0" id="projet-{{ id }}-archive">
                                                                 {{ form_widget(forms[id].archive._csrf_token) }}
                                                                 {% if section.nom == 'Archivés' %}
-                                                                    <button type="submit" class="btn btn-icone btn-sm btn-success projets-unarchive-btn" title="Restaurer" aria-label="Restaurer"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Restaurer</span></button>
+                                                                    <button type="submit" class="btn btn-icone btn-sm btn-success projets-unarchive-btn" title="Restaurer le projet {{ projet.nom }}" aria-label="Restaurer le projet {{ projet.nom }}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="btn-label">Restaurer</span></button>
                                                                 {% else %}
-                                                                    <button type="submit" class="btn btn-icone btn-sm btn-warning projets-archive-btn" title="Archiver" aria-label="Archiver"><i class="bi bi-archive" aria-hidden="true"></i><span class="btn-label">Archiver</span></button>
+                                                                    <button type="submit" class="btn btn-icone btn-sm btn-warning projets-archive-btn" title="Archiver le projet {{ projet.nom }}" aria-label="Archiver le projet {{ projet.nom }}"><i class="bi bi-archive" aria-hidden="true"></i><span class="btn-label">Archiver</span></button>
                                                                 {% endif %}
                                                             </form>
 
-                                                            <button type="button" class="btn btn-icone btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer" aria-label="Supprimer"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
+                                                            <button type="button" class="btn btn-icone btn-sm btn-danger projets-delete-btn" data-bs-toggle="modal" data-bs-target="#modal-supprimer-{{ id }}" title="Supprimer le projet {{ projet.nom }}" aria-label="Supprimer le projet {{ projet.nom }}"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer</span></button>
                                                         </div>
                                                         {# Erreurs de la ligne (formulaires et champs, jeton CSRF invalide); un POST périmé (ligne supprimée) est ignoré silencieusement. #}
                                                         {% for cle, formLigne in forms[id] %}

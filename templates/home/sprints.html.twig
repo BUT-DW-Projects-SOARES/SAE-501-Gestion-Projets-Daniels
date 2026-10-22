@@ -57,7 +57,7 @@
             <p class="page-subtitle">Aucun sprint sur ce projet.</p>
         {% endif %}
 
-        <div class="sprint-board" data-url-base="{{ path('app_sprints_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
+        <div class="sprint-board" tabindex="0" aria-label="Board des sprints, défilement horizontal" data-url-base="{{ path('app_sprints_projet', {id: projet.id}) }}" data-csrf-token="{{ csrf_token('submit') }}">
             {% for ligne in lignes %}
                 {% set idSprint = ligne.sprint.id %}
                 <section class="column sprint-col" id="sprint-ligne-{{ idSprint }}" data-sprint-id="{{ idSprint }}">
