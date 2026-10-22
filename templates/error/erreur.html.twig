@@ -1,10 +1,14 @@
-{% extends 'layout.html.twig' %}
+{% extends 'base.html.twig' %}
 
 {% block title %}
     {% if statut == 404 %}Page introuvable
     {% elseif statut == 403 %}Accès refusé
     {% else %}Une erreur est survenue{% endif %} | {{ platform_name() }}
 {% endblock %}
+
+{% block menu_button %}{% endblock %}
+
+{% block sidebar %}{% endblock %}
 
 {% block body %}
     <div class="error-page">
@@ -33,7 +37,7 @@
                 {% endif %}
             </p>
             <div class="error-actions">
-                <a class="login-btn" href="{{ path('app_dashboard') }}">
+                <a class="log-btn btn-icone" href="{{ path('app_dashboard') }}">
                     <i class="bi bi-house-door" aria-hidden="true"></i>
                     Retour au tableau de bord
                 </a>
