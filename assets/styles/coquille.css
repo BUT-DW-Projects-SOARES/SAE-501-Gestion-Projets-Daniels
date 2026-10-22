@@ -34,13 +34,13 @@
     --colonne-done: #0a6505;
 
     /* Priorités (fixes) */
-    --tag-basse-texte: #0d5a0d;
+    --tag-basse-texte: #0a4d0a;
     --tag-basse-clair: #75f275;
     --tag-basse-fonce: #63d263;
-    --tag-moyenne-texte: #7c520e;
+    --tag-moyenne-texte: #3d2803;
     --tag-moyenne-clair: #eeb862;
     --tag-moyenne-fonce: #be924f;
-    --tag-urgente-texte: #742020;
+    --tag-urgente-texte: #451111;
     --tag-urgente-clair: #ef6f71;
     --tag-urgente-fonce: #ed5e61;
 }
@@ -305,6 +305,14 @@ header {
     /* Fond fixe sombre : texte secondaire/muet force en clair, lisible
        aussi en theme clair (text-muted, form-text, ...). */
     --bs-secondary-color: rgba(245, 245, 245, 0.72);
+}
+
+/* Liens dans une carte ou carte-lien (fond sombre fixe, les deux themes).
+   La couleur principale est reglable, sans contraste garanti sur ce fond :
+   teinte bleu clair fixe (9:1 sur #100f0f). */
+.card a,
+a.card {
+    color: #8ab4ff;
 }
 
 .card > .card-header {

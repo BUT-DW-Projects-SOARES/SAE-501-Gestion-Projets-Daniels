@@ -174,7 +174,9 @@ final class SeedDemoCommand extends Command
             [$aFaire, 'Application mobile : écrans panier', "Écrans panier et confirmation adaptés à l'application mobile.", 'moyenne', -10, 12, null, $florian, $daniels, $sprint3],
             [$aFaire, "E-mail de confirmation de commande", "Modèle et envoi de l'e-mail de confirmation après paiement.", 'moyenne', -9, 7, null, $daniels, $daniels, $sprint3],
             [$aFaire, 'Accessibilité AA des fiches produits', "Audit et corrections d'accessibilité (contrastes, attributs ARIA) des fiches.", 'urgente', -8, -3, null, $florian, $daniels, null],
-            [$aFaire, "Documentation : guide d'installation", "Guide d'installation et de configuration pour l'équipe d'exploitation.", 'basse', -7, null, null, $admin, $daniels, null],
+            // Responsable = membre du projet (l'admin n'est pas membre, le
+            // selecteur de tache ne le propose pas).
+            [$aFaire, "Documentation : guide d'installation", "Guide d'installation et de configuration pour l'équipe d'exploitation.", 'basse', -7, null, null, $daniels, $daniels, null],
         ];
 
         foreach ($taches as $i => [$colonne, $titre, $description, $priorite, $creationJ, $echeanceJ, $terminaisonJ, $responsable, $createur, $sprint]) {

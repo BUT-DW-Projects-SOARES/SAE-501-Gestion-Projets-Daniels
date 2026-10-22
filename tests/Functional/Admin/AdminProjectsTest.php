@@ -173,10 +173,13 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame('', $ligneC->filter('.admin-project-fin')->text());
 
         foreach ([$ligneA, $ligneB, $ligneC] as $ligne) {
+            // L'id de la ligne est "admin-project-{id}", on en retire le préfixe.
+            $idLigne = substr($ligne->attr('id'), strlen('admin-project-'));
             $this->assertSame(1, $ligne->filter('form.admin-project-toggle-form')->count());
-            $this->assertSame(1, $ligne->filter('form.admin-project-delete-form')->count());
             $this->assertSame(1, $ligne->filter('.admin-project-delete-btn[data-bs-toggle="modal"]')->count());
-            $this->assertSame(1, $ligne->filter('.admin-project-delete-modal')->count());
+            // Les modales vivent hors du tableau : on les cherche sur toute la page.
+            $this->assertSame(1, $crawler->filter('form#admin-project-'.$idLigne.'-delete')->count());
+            $this->assertSame(1, $crawler->filter('#modal-supprimer-'.$idLigne)->count());
         }
 
         // Tri dateCreation DESC, id DESC : C précède B, B précède A.
@@ -543,11 +546,12 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSame(1, $ligne->filter('button.admin-project-membres-btn')->count());
 
         // La modale d'édition est pré-remplie avec les valeurs courantes (dates et description nulles).
-        $this->assertSame('Fixtures Edit '.$this->runId, $ligne->filter('#admin-project-'.$id.'-modifier-nom')->attr('value'));
-        $this->assertSame('', $ligne->filter('#admin-project-'.$id.'-modifier-description')->text());
-        $this->assertSame('', $ligne->filter('#admin-project-'.$id.'-modifier-date-debut')->attr('value'));
+        // Elle vit hors du tableau : on la cherche sur toute la page.
+        $this->assertSame('Fixtures Edit '.$this->runId, $crawler->filter('#admin-project-'.$id.'-modifier-nom')->attr('value'));
+        $this->assertSame('', $crawler->filter('#admin-project-'.$id.'-modifier-description')->text());
+        $this->assertSame('', $crawler->filter('#admin-project-'.$id.'-modifier-date-debut')->attr('value'));
 
-        $form = $ligne->filter('#admin-project-'.$id.'-modifier')->form();
+        $form = $crawler->filter('#admin-project-'.$id.'-modifier')->form();
         $this->client->submit($form, [
             'projet_'.$id.'_modifier[nom]' => 'Projet Edité '.$this->runId,
             'projet_'.$id.'_modifier[description]' => 'Description de test',
@@ -562,10 +566,10 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSelectorTextContains('.flash-message', 'Le projet Projet Edité '.$this->runId.' a été modifié.');
         $ligne = $crawler->filter('#admin-project-'.$id);
         $this->assertStringContainsString('Projet Edité '.$this->runId, $ligne->filter('td:first-child')->text());
-        $this->assertSame('Projet Edité '.$this->runId, $ligne->filter('#admin-project-'.$id.'-modifier-nom')->attr('value'));
-        $this->assertSame('Description de test', $ligne->filter('#admin-project-'.$id.'-modifier-description')->text());
-        $this->assertSame('2026-11-02', $ligne->filter('#admin-project-'.$id.'-modifier-date-debut')->attr('value'));
-        $this->assertSame('2026-12-01', $ligne->filter('#admin-project-'.$id.'-modifier-date-fin')->attr('value'));
+        $this->assertSame('Projet Edité '.$this->runId, $crawler->filter('#admin-project-'.$id.'-modifier-nom')->attr('value'));
+        $this->assertSame('Description de test', $crawler->filter('#admin-project-'.$id.'-modifier-description')->text());
+        $this->assertSame('2026-11-02', $crawler->filter('#admin-project-'.$id.'-modifier-date-debut')->attr('value'));
+        $this->assertSame('2026-12-01', $crawler->filter('#admin-project-'.$id.'-modifier-date-fin')->attr('value'));
 
         // F5 : le flash est consommé, il n'apparaît pas deux fois.
         $crawler = $this->client->request('GET', '/admin/projects');
@@ -614,13 +618,13 @@ final class AdminProjectsTest extends WebTestCase
         $this->admin = $this->refind($this->admin);
         $ligne = $crawler->filter('#admin-project-'.$id);
         $this->assertSame('1', $ligne->filter('.admin-project-members')->text());
-        $ligneMembre = $ligne->filter('#modal-membres-'.$id.' tr.admin-project-membre-row');
+        $ligneMembre = $crawler->filter('#modal-membres-'.$id.' tr.admin-project-membre-row');
         $this->assertSame(1, $ligneMembre->count());
         $this->assertStringContainsString('Marie Projects'.$this->runId, $ligneMembre->filter('.admin-project-membre-nom')->text());
         $this->assertSame('Membre', $ligneMembre->filter('.admin-project-membre-badge')->text());
 
         // Promotion chef de projet via le formulaire de rôle de la ligne.
-        $form = $ligne->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-role')->form();
+        $form = $crawler->filter('#admin-project-'.$id.'-membre-'.$idMembre.'-role')->form();
         $this->client->submit($form, [
             'projet_'.$id.'_membre_'.$idMembre.'_role[role]' => 'chef_projet',
         ]);
@@ -631,7 +635,7 @@ final class AdminProjectsTest extends WebTestCase
         $this->assertSelectorTextContains('.flash-message', 'Marie Projects'.$this->runId.' est maintenant chef de projet de Fixtures Membres '.$this->runId.'.');
 
         $this->admin = $this->refind($this->admin);
-        $ligneMembre = $crawler->filter('#admin-project-'.$id.' #modal-membres-'.$id.' tr.admin-project-membre-row');
+        $ligneMembre = $crawler->filter('#modal-membres-'.$id.' tr.admin-project-membre-row');
         $this->assertSame('Chef de projet', $ligneMembre->filter('.admin-project-membre-badge')->text());
 
         // La base : le rôle est bien chef_projet sur la ligne membre_projet.
@@ -675,8 +679,8 @@ final class AdminProjectsTest extends WebTestCase
 
         $this->admin = $this->refind($this->admin);
         $ligne = $crawler->filter('#admin-project-'.$id);
-        $this->assertSame(0, $ligne->filter('#modal-membres-'.$id.' tr.admin-project-membre-row')->count());
-        $this->assertStringContainsString('Aucun membre.', $ligne->filter('#modal-membres-'.$id.' .modal-body')->text());
+        $this->assertSame(0, $crawler->filter('#modal-membres-'.$id.' tr.admin-project-membre-row')->count());
+        $this->assertStringContainsString('Aucun membre.', $crawler->filter('#modal-membres-'.$id.' .modal-body')->text());
         $this->assertSame('0', $ligne->filter('.admin-project-members')->text());
 
         $this->assertSame(0, (int) $this->entityManager()

@@ -434,6 +434,7 @@ final class SecurityController extends AbstractController
                 'token' => $token,
                 'form' => $form->createView(),
                 'tokenInvalide' => false,
+                'minLength' => $config->effectivePasswordMinLength(),
             ]);
             $reponse->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
 
@@ -444,6 +445,7 @@ final class SecurityController extends AbstractController
             'token' => $token,
             'form' => $form->createView(),
             'tokenInvalide' => false,
+            'minLength' => $config->effectivePasswordMinLength(),
         ]);
     }
 

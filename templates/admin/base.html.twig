@@ -6,27 +6,27 @@
 
 {% block menu %}
 	<a class="menu-item {{ current_route == 'app_admin_dashboard' ? 'active' : '' }}" href="{{ path('app_admin_dashboard') }}"{% if current_route == 'app_admin_dashboard' %} aria-current="page"{% endif %}>
-		<i class="bi bi-grid-1x2-fill"></i>
+		<i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
 		<span>Tableau de bord</span>
 	</a>
 	<a class="menu-item {{ current_route == 'app_admin_users' ? 'active' : '' }}" href="{{ path('app_admin_users') }}"{% if current_route == 'app_admin_users' %} aria-current="page"{% endif %}>
-		<i class="bi bi-kanban"></i>
+		<i class="bi bi-kanban" aria-hidden="true"></i>
 		<span>Gestion des utilisateurs</span>
 	</a>
 	<a class="menu-item {{ current_route == 'app_admin_projects' ? 'active' : '' }}" href="{{ path('app_admin_projects') }}"{% if current_route == 'app_admin_projects' %} aria-current="page"{% endif %}>
-		<i class="bi bi-check2-square"></i>
+		<i class="bi bi-check2-square" aria-hidden="true"></i>
 		<span>Gestion des projets</span>
 	</a>
 	<a class="menu-item {{ current_route == 'app_admin_notifications' ? 'active' : '' }}" href="{{ path('app_admin_notifications') }}"{% if current_route == 'app_admin_notifications' %} aria-current="page"{% endif %}>
-		<i class="bi bi-bell"></i>
+		<i class="bi bi-bell" aria-hidden="true"></i>
 		<span>Notifications</span>
 	</a>
 	<a class="menu-item {{ current_route == 'app_admin_config' ? 'active' : '' }}" href="{{ path('app_admin_config') }}"{% if current_route == 'app_admin_config' %} aria-current="page"{% endif %}>
-		<i class="bi bi-gear"></i>
+		<i class="bi bi-gear" aria-hidden="true"></i>
 		<span>Configuration</span>
 	</a>
 	<a class="menu-item retour-accueil" href="{{ path('app_dashboard') }}">
-		<i class="bi bi-house-door"></i>
+		<i class="bi bi-house-door" aria-hidden="true"></i>
 		<span>Retour à l'accueil</span>
 	</a>
 {% endblock %}

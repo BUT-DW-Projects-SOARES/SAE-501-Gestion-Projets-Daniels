@@ -45,7 +45,7 @@
 
     header {
         align-items: center;
-        gap: 20px;
+        gap: 10px;
         padding: 10px 20px;
         border-radius: 10px;
         margin-bottom: 20px;
@@ -55,17 +55,28 @@
         /* Icône de colonne uniquement: sans le >, la règle attrape aussi
            les icônes des boutons d'action et les gonfle. */
         > i {
+            flex-shrink: 0;
             font-size: 1.3rem;
         }
 
+        /* Le titre prend le reste de l'espace; un mot trop long casse sa
+           ligne au lieu de pousser le compteur et les actions hors du bandeau. */
         h2 {
-            width: 100%;
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
             margin: 0;
             font-size: 1.3rem;
             font-weight: 700;
         }
 
+        /* Puce fondée: le compteur garde un net avec le titre même quand
+           celui-ci remplit sa zone (mot cassé, titre long). */
         .col-count {
+            flex-shrink: 0;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: color-mix(in srgb, currentColor 18%, transparent);
             font-size: 1.3rem;
             font-weight: 700;
         }
@@ -314,6 +325,7 @@
    (warning/danger), icônes seules, comme les actions des sprints. */
 .colonne-actions {
     display: flex;
+    flex-shrink: 0;
     gap: 4px;
 
     .btn {

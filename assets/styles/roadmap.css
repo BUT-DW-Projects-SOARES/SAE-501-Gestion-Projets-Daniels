@@ -92,10 +92,10 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 34px;
-        height: 34px;
+        width: 44px;
+        height: 44px;
         margin: 0;
-        border-radius: 9px;
+        border-radius: 10px;
         background: var(--surface-elevee);
         color: var(--surface-texte);
         font-size: 1.1rem;
@@ -319,6 +319,12 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* La teinte "en retard" est claire : le blanc passe a 2,9:1.
+   On repasse sur le texte foncu du tag urgente (4,7:1 sur #ed5e61). */
+.roadmap-bar--retard .roadmap-bar-text {
+    color: var(--tag-urgente-texte);
 }
 
 .roadmap-today {

@@ -229,6 +229,38 @@ final class KanbanTest extends WebTestCase
     }
 
     /**
+     * Attribution d'une tâche: la notification du responsable porte le
+     * lien généré par le routeur (route kanban + ancre carte).
+     */
+    public function testAttributionNotificationStoresRouterGeneratedLink(): void
+    {
+        $projet = $this->createProjet('Projet Lien Notif '.$this->runId, $this->chef);
+        $this->createMembreProjet($this->chef, $projet, 'chef_projet');
+        $membre = $this->createUser('Membre', 'LienNotif'.$this->runId, [Utilisateur::ROLE_MEMBRE]);
+        $this->createMembreProjet($membre, $projet, 'membre');
+        $colonne = $this->createColonne($projet, 'A faire', 1);
+        $id = $projet->getId();
+
+        $crawler = $this->client->request('GET', '/home/kanban/projet-'.$id);
+        $this->assertResponseIsSuccessful();
+        $valeurs = $crawler->filter('#tache-creer-colonne-'.$colonne->getId())->form()->getPhpValues();
+        $valeurs['tache_creer_colonne_'.$colonne->getId()]['titre'] = 'Tache Lien '.$this->runId;
+        $valeurs['tache_creer_colonne_'.$colonne->getId()]['responsable'] = (string) $membre->getId();
+
+        $this->client->request('POST', '/home/kanban/projet-'.$id, $valeurs);
+        $this->assertResponseRedirects('/home/kanban/projet-'.$id);
+
+        $tache = $this->tacheParTitre('Tache Lien '.$this->runId);
+        $this->assertNotNull($tache);
+        $notification = $this->entityManager()->createQuery('SELECT n FROM App\Entity\Notification n WHERE n.tache = :tache AND n.utilisateur = :utilisateur')
+            ->setParameter('tache', $tache)
+            ->setParameter('utilisateur', $membre)
+            ->getOneOrNullResult();
+        $this->assertNotNull($notification, 'Le responsable est notifié de l\'attribution.');
+        $this->assertSame('/home/kanban/projet-'.$id.'#tache-ligne-'.$tache->getId(), $notification->getLien());
+    }
+
+    /**
      * Titre vide, re-rendu 422 avec l'erreur du champ,
      * aucune tâche créée.
      */

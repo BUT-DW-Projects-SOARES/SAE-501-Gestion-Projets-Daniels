@@ -58,7 +58,7 @@
 					   Le nombre de non-lues est répété dans l'aria-label, le badge
 					   visible restant masqué aux lecteurs d'écran. #}
 					{% set nonLues = notification_badge() %}
-					<a href="{{ path('app_notifications') }}" class="notif-cloche btn-icone" title="Notifications" aria-label="{{ nonLues > 0 ? 'Notifications, ' ~ nonLues ~ (nonLues > 1 ? ' non-lues' : ' non-lue') : 'Notifications' }}">
+					<a href="{{ path('app_notifications') }}" class="notif-cloche btn-icone" aria-label="{{ nonLues > 0 ? 'Notifications, ' ~ nonLues ~ (nonLues > 1 ? ' non-lues' : ' non-lue') : 'Notifications' }}">
 						<i class="bi bi-bell" aria-hidden="true"></i>
 						{% if nonLues > 0 %}
 							<span class="notif-badge" aria-hidden="true">{{ nonLues > 99 ? '99+' : nonLues }}</span>
@@ -108,9 +108,9 @@
 		<footer>
 			<span>© 2026 SAE501 - Gestion de projet</span>
 			<nav aria-label="Pied de page">
-				<a href="{{ path('app_site_sitemap') }}">Plan du site</a>
-				<a href="{{ path('app_site_accessibilite') }}">Accessibilité</a>
-				<a href="{{ path('app_site_mentions') }}">Mentions légales</a>
+				<a href="{{ path('app_site_sitemap') }}"{{ current_route == 'app_site_sitemap' ? ' aria-current="page"' : '' }}>Plan du site</a>
+				<a href="{{ path('app_site_accessibilite') }}"{{ current_route == 'app_site_accessibilite' ? ' aria-current="page"' : '' }}>Accessibilité</a>
+				<a href="{{ path('app_site_mentions') }}"{{ current_route == 'app_site_mentions' ? ' aria-current="page"' : '' }}>Mentions légales</a>
 			</nav>
 		</footer>
 

@@ -27,23 +27,23 @@
 	{% endif %}
 	{% set idProjetCourant = projetAffiche ? projetAffiche.id : null %}
 	<a class="menu-item {{ current_route in ['app_dashboard', 'app_dashboard_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_dashboard_projet', {id : idProjetCourant}) : path('app_dashboard') }}"{{ current_route in ['app_dashboard', 'app_dashboard_projet'] ? ' aria-current="page"' : '' }}>
-		<i class="bi bi-grid-1x2-fill"></i>
+		<i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
 		<span>Tableau de bord</span>
 	</a>
 	<a class="menu-item {{ current_route in ['app_kanban', 'app_kanban_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_kanban_projet', {id : idProjetCourant}) : path('app_kanban') }}"{{ current_route in ['app_kanban', 'app_kanban_projet'] ? ' aria-current="page"' : '' }}>
-		<i class="bi bi-kanban"></i>
+		<i class="bi bi-kanban" aria-hidden="true"></i>
 		<span>Kanban</span>
 	</a>
 	<a class="menu-item {{ current_route in ['app_sprints', 'app_sprints_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_sprints_projet', {id : idProjetCourant}) : path('app_sprints') }}"{{ current_route in ['app_sprints', 'app_sprints_projet'] ? ' aria-current="page"' : '' }}>
-		<i class="bi bi-check2-square"></i>
+		<i class="bi bi-check2-square" aria-hidden="true"></i>
 		<span>Sprints</span>
 	</a>
 	<a class="menu-item {{ current_route in ['app_roadmap_index', 'app_roadmap_projet'] ? 'active' : '' }}" href="{{ idProjetCourant ? path('app_roadmap_projet', {id : idProjetCourant}) : path('app_roadmap_index') }}"{{ current_route in ['app_roadmap_index', 'app_roadmap_projet'] ? ' aria-current="page"' : '' }}>
-		<i class="bi bi-map"></i>
+		<i class="bi bi-map" aria-hidden="true"></i>
 		<span>Roadmap</span>
 	</a>
 		<a class="menu-item notif-menu {{ current_route == 'app_notifications' ? 'active' : '' }}" href="{{ path('app_notifications') }}"{{ current_route == 'app_notifications' ? ' aria-current="page"' : '' }}>
-			<i class="bi bi-bell"></i>
+			<i class="bi bi-bell" aria-hidden="true"></i>
 			<span>Notifications</span>
 			{# Badge non-lus : le même compteur que la cloche du topbar, masqué à 0.
 			   Le nombre est répété en texte masqué pour les lecteurs d'écran. #}
@@ -56,7 +56,7 @@
 	{# Sélecteur : projets actifs réels du compte (admin : tous),
 	   aucun projet ne figure ici tant qu'il n'est pas créé. #}
 		<a class="menu-item projet-gestion {{ current_route == 'app_gestion_projets' ? 'active' : '' }}" href="{{ path('app_gestion_projets') }}"{{ current_route == 'app_gestion_projets' ? ' aria-current="page"' : '' }}>
-			<i class="bi bi-folder-plus"></i>
+			<i class="bi bi-folder-plus" aria-hidden="true"></i>
 			<span>Gérer mes projets</span>
 		</a>
 		<div class="dropdown project-selector">
@@ -86,7 +86,7 @@
 {% block sidebar_extra %}
 	{% if is_granted('ROLE_ADMIN') %}
 		<a class="menu-item {{ current_route starts with 'app_admin_' ? 'active' : '' }}" href="{{ path('app_admin_dashboard') }}"{{ current_route starts with 'app_admin_' ? ' aria-current="page"' : '' }}>
-			<i class="bi bi-person-gear"></i>
+			<i class="bi bi-person-gear" aria-hidden="true"></i>
 			<span>Admin</span>
 		</a>
 	{% endif %}

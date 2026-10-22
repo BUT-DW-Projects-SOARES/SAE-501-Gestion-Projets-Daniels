@@ -12,6 +12,10 @@ APP=$VHOST/app-sae501
 LOG=$APP/echeances.log
 export PATH=$VHOST/.phpenv/shims:/usr/local/bin:/usr/bin:/bin
 
+# Base publique de l'app (host + sous-dossier) : contexte de generation des
+# URLs en CLI (routeur sans requete web), liens des notifications.
+export DEFAULT_URI='https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1'
+
 cd "$APP"
 
 {

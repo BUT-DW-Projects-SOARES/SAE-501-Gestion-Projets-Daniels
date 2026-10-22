@@ -151,260 +151,269 @@
                                                             {% endfor %}
                                                         {% endfor %}
 
-                                                        {# Modale d'édition: mêmes champs que la création. #}
-                                                        <div class="modal fade projets-modifier-modal" id="modal-modifier-{{ id }}" tabindex="-1" aria-hidden="true">
-                                                            <div class="modal-dialog modal-dialog-centered">
-                                                                <div class="modal-content">
-                                                                    <div class="modal-header">
-                                                                        <h5 class="modal-title">Modifier le projet</h5>
-                                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                                                                    </div>
-                                                                    <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-modifier-form m-0" id="projet-{{ id }}-modifier">
-                                                                        {{ form_widget(forms[id].modifier._csrf_token) }}
-                                                                        <div class="modal-body">
-                                                                            <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
-                                                                            <div class="mb-3">
-                                                                                <label for="projet-{{ id }}-modifier-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
-                                                                                <input type="text" class="form-control {{ forms[id].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-nom"
-                                                                                    name="projet_{{ id }}_modifier[nom]" value="{{ forms[id].modifier.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms[id].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-nom-erreur"{% endif %}>
-                                                                                {% for error in forms[id].modifier.nom.vars.errors %}
-                                                                                    <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-nom-erreur" role="alert">{{ error.message }}</div>
-                                                                                {% endfor %}
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label for="projet-{{ id }}-modifier-couleur" class="form-label">Couleur</label>
-                                                                                <input type="color" class="form-control form-control-color {{ forms[id].modifier.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-couleur"
-                                                                                    name="projet_{{ id }}_modifier[couleur]" value="{{ forms[id].modifier.couleur.vars.value ?: platform_color() }}"{% if forms[id].modifier.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-couleur-erreur"{% endif %}>
-                                                                                <div class="form-text">Couleur hexadécimale (#rrggbb) du projet.</div>
-                                                                                {% for error in forms[id].modifier.couleur.vars.errors %}
-                                                                                    <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-couleur-erreur" role="alert">{{ error.message }}</div>
-                                                                                {% endfor %}
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label for="projet-{{ id }}-modifier-description" class="form-label">Description</label>
-                                                                                <textarea class="form-control" id="projet-{{ id }}-modifier-description" name="projet_{{ id }}_modifier[description]">{{ forms[id].modifier.description.vars.value }}</textarea>
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label for="projet-{{ id }}-modifier-date-debut" class="form-label">Date de début</label>
-                                                                                <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-debut" name="projet_{{ id }}_modifier[dateDebut]" value="{{ forms[id].modifier.dateDebut.vars.value }}">
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label for="projet-{{ id }}-modifier-date-fin" class="form-label">Date de fin prévue</label>
-                                                                                <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-fin" name="projet_{{ id }}_modifier[dateFinPrevue]" value="{{ forms[id].modifier.dateFinPrevue.vars.value }}">
-                                                                             </div>
-                                                                             <div class="mb-3">
-                                                                                 <label for="projet-{{ id }}-modifier-fenetre" class="form-label">Fenêtre d'alerte échéance (heures) <span class="form-label-mention">- obligatoire</span></label>
-                                                                                 <input type="number" min="1" max="720" step="1" class="form-control {{ forms[id].modifier.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-fenetre"
-                                                                                     name="projet_{{ id }}_modifier[fenetre]" value="{{ forms[id].modifier.fenetre.vars.value }}" required{% if forms[id].modifier.fenetre.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-fenetre-erreur"{% endif %}>
-                                                                                 <div class="form-text">Heures avant l'échéance auxquelles le responsable est alerté (1 à 720).</div>
-                                                                                 {% for error in forms[id].modifier.fenetre.vars.errors %}
-                                                                                     <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-fenetre-erreur" role="alert">{{ error.message }}</div>
-                                                                                 {% endfor %}
-                                                                            </div>
-                                                                        </div>
-                                                                        <div class="modal-footer">
-                                                                            <button type="button" class="btn btn-icone btn-sm btn-secondary projets-modifier-cancel" data-bs-dismiss="modal" title="Annuler" aria-label="Annuler"><i class="bi bi-x-circle" aria-hidden="true"></i><span class="btn-label">Annuler</span></button>
-                                                                            <button type="submit" class="btn btn-icone btn-sm btn-primary projets-modifier-submit" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
-                                                                        </div>
-                                                                    </form>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        {# Modale membres: comme celle de l'admin (liste, rôle, retrait, ajout) + invitation par e-mail et invitations en attente (lecture seule). #}
-                                                        <div class="modal fade projets-membres-modal" id="modal-membres-{{ id }}" tabindex="-1" aria-hidden="true">
-                                                            <div class="modal-dialog modal-dialog-centered modal-lg">
-                                                                <div class="modal-content">
-                                                                    <div class="modal-header">
-                                                                        <h5 class="modal-title">Membres du projet</h5>
-                                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                                                                    </div>
-                                                                    <div class="modal-body">
-                                                                        {% if membres[id]|length == 0 %}
-                                                                            <p class="text-muted mb-3 projets-membres-empty">Aucun membre.</p>
-                                                                        {% else %}
-                                                                            <table class="table table-sm align-middle projets-membres-table mb-3">
-                                                                                <caption class="visually-hidden">Membres du projet</caption>
-                                                                                <thead>
-                                                                                    <tr>
-                                                                                        <th scope="col">Membre</th>
-                                                                                        <th scope="col" class="text-center">Rôle</th>
-                                                                                        <th scope="col" class="text-center">Actions</th>
-                                                                                    </tr>
-                                                                                </thead>
-                                                                                <tbody>
-                                                                                    {% for membre in membres[id] %}
-                                                                                        {% set idUtilisateur = membre.utilisateur.id %}
-                                                                                        <tr class="projets-membre-row">
-                                                                                            <td class="projets-membre-nom">{{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}</td>
-                                                                                            <td class="text-center">
-                                                                                                {% if membre.role == 'chef_projet' %}
-                                                                                                    <span class="badge text-bg-info projets-membre-badge">Chef de projet</span>
-                                                                                                {% else %}
-                                                                                                    <span class="badge text-bg-secondary projets-membre-badge">Membre</span>
-                                                                                                {% endif %}
-                                                                                            </td>
-                                                                                            <td class="text-center">
-                                                                                                <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
-                                                                                                    <form action="{{ path('app_gestion_projets') }}" method="post" class="d-flex align-items-center gap-2 m-0 projets-membre-role-form" id="projet-{{ id }}-membre-{{ idUtilisateur }}-role">
-                                                                                                        {{ form_widget(forms[id]['membre_'~idUtilisateur~'_role']._csrf_token) }}
-                                                                                                        <select class="form-select form-select-sm projets-membre-role-select" name="projet_{{ id }}_membre_{{ idUtilisateur }}_role[role]" aria-label="Rôle de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}">
-                                                                                                            {% for choix in forms[id]['membre_'~idUtilisateur~'_role'].role.vars.choices %}
-                                                                                                                <option value="{{ choix.value }}" {{ forms[id]['membre_'~idUtilisateur~'_role'].role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
-                                                                                                            {% endfor %}
-                                                                                                        </select>
-                                                                                                        <button type="submit" class="btn btn-icone btn-sm btn-primary projets-membre-role-submit" title="Changer le rôle" aria-label="Changer le rôle"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>
-                                                                                                    </form>
-                                                                                                    <button type="button" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-btn" data-bs-toggle="modal" data-bs-target="#modal-membre-{{ idUtilisateur }}-retirer-{{ id }}" title="Retirer" aria-label="Retirer"><i class="bi bi-person-slash" aria-hidden="true"></i></button>
-                                                                                                </div>
-                                                                                            </td>
-                                                                                        </tr>
-                                                                                    {% endfor %}
-                                                                                </tbody>
-                                                                            </table>
-                                                                        {% endif %}
-                                                                        {% if forms[id].membre_ajouter.utilisateur.vars.choices|length > 0 %}
-                                                                            <p class="text-muted fw-semibold mb-2 projets-membre-add-title">Ajouter un membre</p>
-                                                                            <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-membre-ajouter-form" id="projet-{{ id }}-membre-ajouter">
-                                                                                {{ form_widget(forms[id].membre_ajouter._csrf_token) }}
-                                                                                <div class="d-flex flex-wrap align-items-end justify-content-center gap-2">
-                                                                                    <div>
-                                                                                        <label for="projet-{{ id }}-membre-ajouter-utilisateur" class="form-label d-block">Compte</label>
-                                                                                        <select class="form-select {{ forms[id].membre_ajouter.utilisateur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-utilisateur" name="projet_{{ id }}_membre_ajouter[utilisateur]"{% if forms[id].membre_ajouter.utilisateur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-membre-ajouter-utilisateur-erreur"{% endif %}>
-                                                                                            {% for choix in forms[id].membre_ajouter.utilisateur.vars.choices %}
-                                                                                                <option value="{{ choix.value }}" {{ forms[id].membre_ajouter.utilisateur.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
-                                                                                            {% endfor %}
-                                                                                        </select>
-                                                                                        {% for error in forms[id].membre_ajouter.utilisateur.vars.errors %}
-                                                                                            <div class="invalid-feedback d-block" id="projet-{{ id }}-membre-ajouter-utilisateur-erreur" role="alert">{{ error.message }}</div>
-                                                                                        {% endfor %}
-                                                                                    </div>
-                                                                                    <div>
-                                                                                        <label for="projet-{{ id }}-membre-ajouter-role" class="form-label d-block">Rôle</label>
-                                                                                        <select class="form-select {{ forms[id].membre_ajouter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-role" name="projet_{{ id }}_membre_ajouter[role]"{% if forms[id].membre_ajouter.role.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-membre-ajouter-role-erreur"{% endif %}>
-                                                                                            {% for choix in forms[id].membre_ajouter.role.vars.choices %}
-                                                                                                <option value="{{ choix.value }}" {{ forms[id].membre_ajouter.role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
-                                                                                            {% endfor %}
-                                                                                        </select>
-                                                                                        {% for error in forms[id].membre_ajouter.role.vars.errors %}
-                                                                                            <div class="invalid-feedback d-block" id="projet-{{ id }}-membre-ajouter-role-erreur" role="alert">{{ error.message }}</div>
-                                                                                        {% endfor %}
-                                                                                    </div>
-                                                                                    <button type="submit" class="btn btn-icone btn-primary projets-membre-ajouter-submit" title="Ajouter" aria-label="Ajouter"><i class="bi bi-person-plus" aria-hidden="true"></i><span class="btn-label">Ajouter</span></button>
-                                                                                </div>
-                                                                            </form>
-                                                                        {% else %}
-                                                                            <p class="text-muted mb-0 projets-membres-tous">Tous les comptes sont déjà membres du projet.</p>
-                                                                        {% endif %}
-
-                                                                        {# Invitation par e-mail: le gestionnaire choisit l'adresse et le rôle invité. #}
-                                                                        <p class="text-muted fw-semibold mt-4 mb-2 projets-inviter-title">Inviter par e-mail</p>
-                                                                        <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-inviter-form" id="projet-{{ id }}-inviter">
-                                                                                <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
-                                                                            {{ form_widget(forms[id].inviter._csrf_token) }}
-                                                                             {# Même agencement centré que le groupe "Ajouter un membre" (form flex, gap-2 sans marge). #}
-                                                                             <div class="d-flex flex-wrap align-items-end justify-content-center gap-2">
-                                                                                <div>
-                                                                                    <label for="projet-{{ id }}-inviter-email" class="form-label d-block">Adresse e-mail <span class="form-label-mention">- obligatoire</span></label>
-                                                                                    <input type="email" class="form-control {{ forms[id].inviter.email.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-email"
-                                                                                        name="projet_{{ id }}_inviter[email]" value="{{ forms[id].inviter.email.vars.value }}" required autocomplete="off"{% if forms[id].inviter.email.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-email-erreur"{% endif %}>
-                                                                                    {% for error in forms[id].inviter.email.vars.errors %}
-                                                                                        <div class="invalid-feedback d-block" id="projet-{{ id }}-inviter-email-erreur" role="alert">{{ error.message }}</div>
-                                                                                    {% endfor %}
-                                                                                </div>
-                                                                                <div>
-                                                                                    <label for="projet-{{ id }}-inviter-role" class="form-label d-block">Rôle</label>
-                                                                                    <select class="form-select {{ forms[id].inviter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-role" name="projet_{{ id }}_inviter[role]"{% if forms[id].inviter.role.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-role-erreur"{% endif %}>
-                                                                                        {% for choix in forms[id].inviter.role.vars.choices %}
-                                                                                            <option value="{{ choix.value }}" {{ forms[id].inviter.role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
-                                                                                        {% endfor %}
-                                                                                    </select>
-                                                                                    {% for error in forms[id].inviter.role.vars.errors %}
-                                                                                        <div class="invalid-feedback d-block" id="projet-{{ id }}-inviter-role-erreur" role="alert">{{ error.message }}</div>
-                                                                                    {% endfor %}
-                                                                                </div>
-                                                                                <button type="submit" class="btn btn-icone btn-primary projets-inviter-submit" title="Inviter" aria-label="Inviter"><i class="bi bi-envelope" aria-hidden="true"></i><span class="btn-label">Inviter</span></button>
-                                                                            </div>
-                                                                        </form>
-
-                                                                        {# Invitations en attente : lecture seule, pas de
-                                                                           révocation (e-mail, rôle, échéance). #}
-                                                                        <p class="text-muted fw-semibold mt-4 mb-2 projets-invitations-title">Invitations en attente</p>
-                                                                        {% if invitations[id]|length == 0 %}
-                                                                            <p class="text-muted mb-0 projets-invitations-vide">Aucune invitation en attente.</p>
-                                                                        {% else %}
-                                                                            <ul class="list-group list-group-flush projets-invitations-list">
-                                                                                {% for invitation in invitations[id] %}
-                                                                                    <li class="list-group-item d-flex justify-content-between align-items-center projets-invitation-ligne">
-                                                                                        <span class="projets-invitation-email">{{ invitation.emailInvite }} · <em>{{ invitation.role == 'chef_projet' ? 'chef de projet' : 'membre' }}</em></span>
-                                                                                        <span class="text-muted projets-invitation-duree">{{ invitation.dateExpiration|date('U') < 'now'|date('U') ? 'Expirée' : "Valide jusqu'au " ~ invitation.dateExpiration|date('d/m/Y') }}</span>
-                                                                                    </li>
-                                                                                {% endfor %}
-                                                                            </ul>
-                                                                        {% endif %}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        {# Modales de confirmation de retrait, une par membre (sœurs de la modale membres). #}
-                                                        {% for membre in membres[id] %}
-                                                            {% set idUtilisateur = membre.utilisateur.id %}
-                                                            <div class="modal fade projets-membre-retirer-modal" id="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}" tabindex="-1" aria-hidden="true">
-                                                                <div class="modal-dialog modal-dialog-centered">
-                                                                    <div class="modal-content">
-                                                                        <div class="modal-header">
-                                                                            <h5 class="modal-title">Retirer le membre ?</h5>
-                                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                                                                        </div>
-                                                                        <div class="modal-body">
-                                                                            <p class="mb-0">Retirer <strong>{{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}</strong> du projet <strong>{{ projet.nom }}</strong> ?</p>
-                                                                        </div>
-                                                                        <div class="modal-footer">
-                                                                            <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-membre-retirer-form m-0" id="projet-{{ id }}-membre-{{ idUtilisateur }}-retirer">
-                                                                                {{ form_widget(forms[id]['membre_'~idUtilisateur~'_retirer']._csrf_token) }}
-                                                                                <button type="submit" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-confirm" title="Retirer" aria-label="Retirer"><i class="bi bi-person-slash" aria-hidden="true"></i><span class="btn-label">Retirer</span></button>
-                                                                            </form>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        {% endfor %}
-
-                                                        {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
-                                                           le formulaire de suppression vit dedans, le projet part avec ses tâches (décision groupe 25/09). #}
-                                                        <div class="modal fade projets-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
-                                                            <div class="modal-dialog modal-dialog-centered">
-                                                                <div class="modal-content">
-                                                                    <div class="modal-header">
-                                                                        <h5 class="modal-title">Supprimer ?</h5>
-                                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                                                                    </div>
-                                                                    <div class="modal-body">
-                                                                        {% if ligneStats.totalTaches == 0 %}
-                                                                            <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong> ? Cette action est irréversible.</p>
-                                                                        {% elseif ligneStats.totalTaches == 1 %}
-                                                                            <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que sa tâche ? Cette action est irréversible.</p>
-                                                                        {% else %}
-                                                                            <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que ses {{ ligneStats.totalTaches }} tâches ? Cette action est irréversible.</p>
-                                                                        {% endif %}
-                                                                    </div>
-                                                                    <div class="modal-footer">
-                                                                        <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-delete-form m-0" id="projet-{{ id }}-delete">
-                                                                            {{ form_widget(forms[id].supprimer._csrf_token) }}
-                                                                            <button type="submit" class="btn btn-icone btn-sm btn-danger projets-delete-confirm" title="Supprimer le projet" aria-label="Supprimer le projet"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le projet</span></button>
-                                                                        </form>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
                                                     {% endif %}
                                                 </td>
                                             </tr>
-                                        {% endfor %}
+
+                            {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
+                            {% for projet in section.projets %}
+                                {% set id = projet.id %}
+                                {% set ligneStats = stats[id] ?? { 'createur': '', 'nbMembres': 0, 'totalTaches': 0, 'tachesTerminees': 0, 'progression': 0 } %}
+                                {# Modales hors de la table : un lecteur d'écran ne doit pas
+                                    croiser des formulaires masqués au milieu des colonnes. #}
+                                        {% if id in gerables %}
+                                            {# Modale d'édition: mêmes champs que la création. #}
+                                            <div class="modal fade projets-modifier-modal" id="modal-modifier-{{ id }}" tabindex="-1" aria-hidden="true" aria-labelledby="modal-modifier-{{ id }}-titre">
+                                                <div class="modal-dialog modal-dialog-centered">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h2 class="modal-title" id="modal-modifier-{{ id }}-titre">Modifier le projet</h2>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                        </div>
+                                                        <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-modifier-form m-0" id="projet-{{ id }}-modifier">
+                                                            {{ form_widget(forms[id].modifier._csrf_token) }}
+                                                            <div class="modal-body">
+                                                                <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
+                                                                <div class="mb-3">
+                                                                    <label for="projet-{{ id }}-modifier-nom" class="form-label">Nom <span class="form-label-mention">- obligatoire</span></label>
+                                                                    <input type="text" class="form-control {{ forms[id].modifier.nom.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-nom"
+                                                                        name="projet_{{ id }}_modifier[nom]" value="{{ forms[id].modifier.nom.vars.value }}" required maxlength="150" autocomplete="off"{% if forms[id].modifier.nom.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-nom-erreur"{% endif %}>
+                                                                    {% for error in forms[id].modifier.nom.vars.errors %}
+                                                                        <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-nom-erreur" role="alert">{{ error.message }}</div>
+                                                                    {% endfor %}
+                                                                </div>
+                                                                <div class="mb-3">
+                                                                    <label for="projet-{{ id }}-modifier-couleur" class="form-label">Couleur</label>
+                                                                    <input type="color" class="form-control form-control-color {{ forms[id].modifier.couleur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-couleur"
+                                                                        name="projet_{{ id }}_modifier[couleur]" value="{{ forms[id].modifier.couleur.vars.value ?: platform_color() }}"{% if forms[id].modifier.couleur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-couleur-erreur"{% endif %}>
+                                                                    <div class="form-text">Couleur hexadécimale (#rrggbb) du projet.</div>
+                                                                    {% for error in forms[id].modifier.couleur.vars.errors %}
+                                                                        <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-couleur-erreur" role="alert">{{ error.message }}</div>
+                                                                    {% endfor %}
+                                                                </div>
+                                                                <div class="mb-3">
+                                                                    <label for="projet-{{ id }}-modifier-description" class="form-label">Description</label>
+                                                                    <textarea class="form-control" id="projet-{{ id }}-modifier-description" name="projet_{{ id }}_modifier[description]">{{ forms[id].modifier.description.vars.value }}</textarea>
+                                                                </div>
+                                                                <div class="mb-3">
+                                                                    <label for="projet-{{ id }}-modifier-date-debut" class="form-label">Date de début</label>
+                                                                    <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-debut" name="projet_{{ id }}_modifier[dateDebut]" value="{{ forms[id].modifier.dateDebut.vars.value }}">
+                                                                </div>
+                                                                <div class="mb-3">
+                                                                    <label for="projet-{{ id }}-modifier-date-fin" class="form-label">Date de fin prévue</label>
+                                                                    <input type="date" class="form-control" id="projet-{{ id }}-modifier-date-fin" name="projet_{{ id }}_modifier[dateFinPrevue]" value="{{ forms[id].modifier.dateFinPrevue.vars.value }}">
+                                                                 </div>
+                                                                 <div class="mb-3">
+                                                                     <label for="projet-{{ id }}-modifier-fenetre" class="form-label">Fenêtre d'alerte échéance (heures) <span class="form-label-mention">- obligatoire</span></label>
+                                                                     <input type="number" min="1" max="720" step="1" class="form-control {{ forms[id].modifier.fenetre.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-modifier-fenetre"
+                                                                         name="projet_{{ id }}_modifier[fenetre]" value="{{ forms[id].modifier.fenetre.vars.value }}" required{% if forms[id].modifier.fenetre.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-modifier-fenetre-erreur"{% endif %}>
+                                                                     <div class="form-text">Heures avant l'échéance auxquelles le responsable est alerté (1 à 720).</div>
+                                                                     {% for error in forms[id].modifier.fenetre.vars.errors %}
+                                                                         <div class="invalid-feedback d-block" id="projet-{{ id }}-modifier-fenetre-erreur" role="alert">{{ error.message }}</div>
+                                                                     {% endfor %}
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-icone btn-sm btn-secondary projets-modifier-cancel" data-bs-dismiss="modal" title="Annuler" aria-label="Annuler"><i class="bi bi-x-circle" aria-hidden="true"></i><span class="btn-label">Annuler</span></button>
+                                                                <button type="submit" class="btn btn-icone btn-sm btn-primary projets-modifier-submit" title="Enregistrer" aria-label="Enregistrer"><i class="bi bi-save" aria-hidden="true"></i><span class="btn-label">Enregistrer</span></button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {# Modale membres: comme celle de l'admin (liste, rôle, retrait, ajout) + invitation par e-mail et invitations en attente (lecture seule). #}
+                                            <div class="modal fade projets-membres-modal" id="modal-membres-{{ id }}" tabindex="-1" aria-hidden="true" aria-labelledby="modal-membres-{{ id }}-titre">
+                                                <div class="modal-dialog modal-dialog-centered modal-lg">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h2 class="modal-title" id="modal-membres-{{ id }}-titre">Membres du projet</h2>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            {% if membres[id]|length == 0 %}
+                                                                <p class="text-muted mb-3 projets-membres-empty">Aucun membre.</p>
+                                                            {% else %}
+                                                                <table class="table table-sm align-middle projets-membres-table mb-3">
+                                                                    <caption class="visually-hidden">Membres du projet</caption>
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th scope="col">Membre</th>
+                                                                            <th scope="col" class="text-center">Rôle</th>
+                                                                            <th scope="col" class="text-center">Actions</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        {% for membre in membres[id] %}
+                                                                            {% set idUtilisateur = membre.utilisateur.id %}
+                                                                            <tr class="projets-membre-row">
+                                                                                <td class="projets-membre-nom">{{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}</td>
+                                                                                <td class="text-center">
+                                                                                    {% if membre.role == 'chef_projet' %}
+                                                                                        <span class="badge text-bg-info projets-membre-badge">Chef de projet</span>
+                                                                                    {% else %}
+                                                                                        <span class="badge text-bg-secondary projets-membre-badge">Membre</span>
+                                                                                    {% endif %}
+                                                                                </td>
+                                                                                <td class="text-center">
+                                                                                    <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+                                                                                        <form action="{{ path('app_gestion_projets') }}" method="post" class="d-flex align-items-center gap-2 m-0 projets-membre-role-form" id="projet-{{ id }}-membre-{{ idUtilisateur }}-role">
+                                                                                            {{ form_widget(forms[id]['membre_'~idUtilisateur~'_role']._csrf_token) }}
+                                                                                            <select class="form-select form-select-sm projets-membre-role-select" name="projet_{{ id }}_membre_{{ idUtilisateur }}_role[role]" aria-label="Rôle de {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}">
+                                                                                                {% for choix in forms[id]['membre_'~idUtilisateur~'_role'].role.vars.choices %}
+                                                                                                    <option value="{{ choix.value }}" {{ forms[id]['membre_'~idUtilisateur~'_role'].role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                                                                                {% endfor %}
+                                                                                            </select>
+                                                                                            <button type="submit" class="btn btn-icone btn-sm btn-primary projets-membre-role-submit" title="Changer le rôle" aria-label="Changer le rôle"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>
+                                                                                        </form>
+                                                                                        <button type="button" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-btn" data-bs-toggle="modal" data-bs-target="#modal-membre-{{ idUtilisateur }}-retirer-{{ id }}" title="Retirer" aria-label="Retirer"><i class="bi bi-person-slash" aria-hidden="true"></i></button>
+                                                                                    </div>
+                                                                                </td>
+                                                                            </tr>
+                                                                        {% endfor %}
+                                                                    </tbody>
+                                                                </table>
+                                                            {% endif %}
+                                                            {% if forms[id].membre_ajouter.utilisateur.vars.choices|length > 0 %}
+                                                                <p class="text-muted fw-semibold mb-2 projets-membre-add-title">Ajouter un membre</p>
+                                                                <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-membre-ajouter-form" id="projet-{{ id }}-membre-ajouter">
+                                                                    {{ form_widget(forms[id].membre_ajouter._csrf_token) }}
+                                                                    <div class="d-flex flex-wrap align-items-end justify-content-center gap-2">
+                                                                        <div>
+                                                                            <label for="projet-{{ id }}-membre-ajouter-utilisateur" class="form-label d-block">Compte</label>
+                                                                            <select class="form-select {{ forms[id].membre_ajouter.utilisateur.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-utilisateur" name="projet_{{ id }}_membre_ajouter[utilisateur]"{% if forms[id].membre_ajouter.utilisateur.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-membre-ajouter-utilisateur-erreur"{% endif %}>
+                                                                                {% for choix in forms[id].membre_ajouter.utilisateur.vars.choices %}
+                                                                                    <option value="{{ choix.value }}" {{ forms[id].membre_ajouter.utilisateur.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                                                                {% endfor %}
+                                                                            </select>
+                                                                            {% for error in forms[id].membre_ajouter.utilisateur.vars.errors %}
+                                                                                <div class="invalid-feedback d-block" id="projet-{{ id }}-membre-ajouter-utilisateur-erreur" role="alert">{{ error.message }}</div>
+                                                                            {% endfor %}
+                                                                        </div>
+                                                                        <div>
+                                                                            <label for="projet-{{ id }}-membre-ajouter-role" class="form-label d-block">Rôle</label>
+                                                                            <select class="form-select {{ forms[id].membre_ajouter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-membre-ajouter-role" name="projet_{{ id }}_membre_ajouter[role]"{% if forms[id].membre_ajouter.role.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-membre-ajouter-role-erreur"{% endif %}>
+                                                                                {% for choix in forms[id].membre_ajouter.role.vars.choices %}
+                                                                                    <option value="{{ choix.value }}" {{ forms[id].membre_ajouter.role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                                                                {% endfor %}
+                                                                            </select>
+                                                                            {% for error in forms[id].membre_ajouter.role.vars.errors %}
+                                                                                <div class="invalid-feedback d-block" id="projet-{{ id }}-membre-ajouter-role-erreur" role="alert">{{ error.message }}</div>
+                                                                            {% endfor %}
+                                                                        </div>
+                                                                        <button type="submit" class="btn btn-icone btn-primary projets-membre-ajouter-submit" title="Ajouter" aria-label="Ajouter"><i class="bi bi-person-plus" aria-hidden="true"></i><span class="btn-label">Ajouter</span></button>
+                                                                    </div>
+                                                                </form>
+                                                            {% else %}
+                                                                <p class="text-muted mb-0 projets-membres-tous">Tous les comptes sont déjà membres du projet.</p>
+                                                            {% endif %}
+
+                                                            {# Invitation par e-mail: le gestionnaire choisit l'adresse et le rôle invité. #}
+                                                            <p class="text-muted fw-semibold mt-4 mb-2 projets-inviter-title">Inviter par e-mail</p>
+                                                            <form action="{{ path('app_gestion_projets') }}" method="post" novalidate class="projets-inviter-form" id="projet-{{ id }}-inviter">
+                                                                    <p class="form-mention-obligatoire">Les champs marqués « obligatoire » doivent être renseignés.</p>
+                                                                {{ form_widget(forms[id].inviter._csrf_token) }}
+                                                                 {# Même agencement centré que le groupe "Ajouter un membre" (form flex, gap-2 sans marge). #}
+                                                                 <div class="d-flex flex-wrap align-items-end justify-content-center gap-2">
+                                                                    <div>
+                                                                        <label for="projet-{{ id }}-inviter-email" class="form-label d-block">Adresse e-mail <span class="form-label-mention">- obligatoire</span></label>
+                                                                        <input type="email" class="form-control {{ forms[id].inviter.email.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-email"
+                                                                            name="projet_{{ id }}_inviter[email]" value="{{ forms[id].inviter.email.vars.value }}" required autocomplete="off"{% if forms[id].inviter.email.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-email-erreur"{% endif %}>
+                                                                        {% for error in forms[id].inviter.email.vars.errors %}
+                                                                            <div class="invalid-feedback d-block" id="projet-{{ id }}-inviter-email-erreur" role="alert">{{ error.message }}</div>
+                                                                        {% endfor %}
+                                                                    </div>
+                                                                    <div>
+                                                                        <label for="projet-{{ id }}-inviter-role" class="form-label d-block">Rôle</label>
+                                                                        <select class="form-select {{ forms[id].inviter.role.vars.errors|length ? 'is-invalid' : '' }}" id="projet-{{ id }}-inviter-role" name="projet_{{ id }}_inviter[role]"{% if forms[id].inviter.role.vars.errors|length %} aria-invalid="true" aria-describedby="projet-{{ id }}-inviter-role-erreur"{% endif %}>
+                                                                            {% for choix in forms[id].inviter.role.vars.choices %}
+                                                                                <option value="{{ choix.value }}" {{ forms[id].inviter.role.vars.value == choix.value ? 'selected' : '' }}>{{ choix.label }}</option>
+                                                                            {% endfor %}
+                                                                        </select>
+                                                                        {% for error in forms[id].inviter.role.vars.errors %}
+                                                                            <div class="invalid-feedback d-block" id="projet-{{ id }}-inviter-role-erreur" role="alert">{{ error.message }}</div>
+                                                                        {% endfor %}
+                                                                    </div>
+                                                                    <button type="submit" class="btn btn-icone btn-primary projets-inviter-submit" title="Inviter" aria-label="Inviter"><i class="bi bi-envelope" aria-hidden="true"></i><span class="btn-label">Inviter</span></button>
+                                                                </div>
+                                                            </form>
+
+                                                            {# Invitations en attente : lecture seule, pas de
+                                                               révocation (e-mail, rôle, échéance). #}
+                                                            <p class="text-muted fw-semibold mt-4 mb-2 projets-invitations-title">Invitations en attente</p>
+                                                            {% if invitations[id]|length == 0 %}
+                                                                <p class="text-muted mb-0 projets-invitations-vide">Aucune invitation en attente.</p>
+                                                            {% else %}
+                                                                <ul class="list-group list-group-flush projets-invitations-list">
+                                                                    {% for invitation in invitations[id] %}
+                                                                        <li class="list-group-item d-flex justify-content-between align-items-center projets-invitation-ligne">
+                                                                            <span class="projets-invitation-email">{{ invitation.emailInvite }} · <em>{{ invitation.role == 'chef_projet' ? 'chef de projet' : 'membre' }}</em></span>
+                                                                            <span class="text-muted projets-invitation-duree">{{ invitation.dateExpiration|date('U') < 'now'|date('U') ? 'Expirée' : "Valide jusqu'au " ~ invitation.dateExpiration|date('d/m/Y') }}</span>
+                                                                        </li>
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {# Modales de confirmation de retrait, une par membre (sœurs de la modale membres). #}
+                                            {% for membre in membres[id] %}
+                                                {% set idUtilisateur = membre.utilisateur.id %}
+                                                <div class="modal fade projets-membre-retirer-modal" id="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}" tabindex="-1" aria-hidden="true" aria-labelledby="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}-titre">
+                                                    <div class="modal-dialog modal-dialog-centered">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h2 class="modal-title" id="modal-membre-{{ idUtilisateur }}-retirer-{{ id }}-titre">Retirer le membre ?</h2>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <p class="mb-0">Retirer <strong>{{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}</strong> du projet <strong>{{ projet.nom }}</strong> ?</p>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-membre-retirer-form m-0" id="projet-{{ id }}-membre-{{ idUtilisateur }}-retirer">
+                                                                    {{ form_widget(forms[id]['membre_'~idUtilisateur~'_retirer']._csrf_token) }}
+                                                                    <button type="submit" class="btn btn-icone btn-sm btn-danger projets-membre-retirer-confirm" title="Retirer" aria-label="Retirer"><i class="bi bi-person-slash" aria-hidden="true"></i><span class="btn-label">Retirer</span></button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+
+                                            {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
+                                               le formulaire de suppression vit dedans, le projet part avec ses tâches (décision groupe 25/09). #}
+                                            <div class="modal fade projets-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true" aria-labelledby="modal-supprimer-{{ id }}-titre">
+                                                <div class="modal-dialog modal-dialog-centered">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h2 class="modal-title" id="modal-supprimer-{{ id }}-titre">Supprimer ?</h2>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            {% if ligneStats.totalTaches == 0 %}
+                                                                <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong> ? Cette action est irréversible.</p>
+                                                            {% elseif ligneStats.totalTaches == 1 %}
+                                                                <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que sa tâche ? Cette action est irréversible.</p>
+                                                            {% else %}
+                                                                <p class="mb-0">Supprimer le projet <strong>{{ projet.nom }}</strong>, ainsi que ses {{ ligneStats.totalTaches }} tâches ? Cette action est irréversible.</p>
+                                                            {% endif %}
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <form action="{{ path('app_gestion_projets') }}" method="post" class="projets-delete-form m-0" id="projet-{{ id }}-delete">
+                                                                {{ form_widget(forms[id].supprimer._csrf_token) }}
+                                                                <button type="submit" class="btn btn-icone btn-sm btn-danger projets-delete-confirm" title="Supprimer le projet" aria-label="Supprimer le projet"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le projet</span></button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                            {% endfor %}
                         </div>
                     </div>
                 {% endif %}

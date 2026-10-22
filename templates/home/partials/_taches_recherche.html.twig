@@ -9,11 +9,11 @@
     </button>
 </div>
 
-<div class="modal fade taches-recherche-modal" id="modal-taches-recherche" tabindex="-1" aria-hidden="true" {% if recherche.active %}data-taches-recherche-ouverte{% endif %}>
+<div class="modal fade taches-recherche-modal" id="modal-taches-recherche" tabindex="-1" aria-hidden="true" aria-labelledby="modal-taches-recherche-titre" {% if recherche.active %}data-taches-recherche-ouverte{% endif %}>
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Rechercher une tâche</h5>
+                <h2 class="modal-title" id="modal-taches-recherche-titre">Rechercher une tâche</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">

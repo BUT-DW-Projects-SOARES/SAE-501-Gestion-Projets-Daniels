@@ -366,8 +366,8 @@ final class DashboardTest extends WebTestCase
 
         // Retard cumulé en heures : la tâche d'il y a 3 jours, pour 72 heures.
         $retardSection = $this->dashboardSection($crawler, 'Retard cumulé');
-        $this->assertSame('72h', $retardSection->filter('.dashboard-delay-total')->text());
-        $this->assertStringContainsString('1 tâche en retard au total', (string) $retardSection->filter('.dashboard-delay-total')->attr('aria-label'));
+        $this->assertSame('72h, 1 tâche en retard au total', $retardSection->filter('.dashboard-delay-total')->text());
+        $this->assertSame(', 1 tâche en retard au total', $retardSection->filter('.dashboard-delay-total .visually-hidden')->text());
         $ligneRetard = $retardSection->filter('tbody tr');
         $this->assertSame(1, $ligneRetard->count());
         $this->assertStringContainsString('Tache en retard '.$this->runId, $ligneRetard->text());
@@ -430,8 +430,8 @@ final class DashboardTest extends WebTestCase
 
         // Total réel sur les 11 tâches (1+2+...+11 = 66h), pas sur les 10
         // lignes affichées (55h). Le compteur est le total réel, pas 10.
-        $this->assertSame('66h', $section->filter('.dashboard-delay-total')->text());
-        $this->assertStringContainsString('11 tâches en retard au total', (string) $section->filter('.dashboard-delay-total')->attr('aria-label'));
+        $this->assertSame('66h, 11 tâches en retard au total', $section->filter('.dashboard-delay-total')->text());
+        $this->assertSame(', 11 tâches en retard au total', $section->filter('.dashboard-delay-total .visually-hidden')->text());
     }
 
     /**
@@ -492,7 +492,7 @@ final class DashboardTest extends WebTestCase
         $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--terminees .dashboard-counter-value')->text());
         $this->assertSame('1', $rangéeTaches->filter('.dashboard-counter--retard .dashboard-counter-value')->text());
         $retardSection = $this->dashboardSection($crawler, 'Retard cumulé');
-        $this->assertSame('72h', $retardSection->filter('.dashboard-delay-total')->text());
+        $this->assertSame('72h, 1 tâche en retard au total', $retardSection->filter('.dashboard-delay-total')->text());
         $lignes = $retardSection->filter('tbody tr');
         $this->assertSame(1, $lignes->count());
         $this->assertStringContainsString('Tache Retard '.$this->runId, $lignes->text());
