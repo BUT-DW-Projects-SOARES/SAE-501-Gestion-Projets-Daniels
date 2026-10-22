@@ -194,7 +194,7 @@
                                     <h2>
                                         {{ membre.utilisateur.prenom }} {{ membre.utilisateur.nom }}
                                         {% if membre.role == 'chef_projet' %}
-                                            <span class="badge text-bg-light texte-sombre db-role-chef">Chef de projet</span>
+                                            <span class="badge text-bg-light db-role-chef">Chef de projet</span>
                                         {% endif %}
                                     </h2>
                                     <span class="col-count">{{ tachesParMembre[membre.utilisateur.id]|default([])|length }}<span class="visually-hidden"> tâches</span></span>

@@ -85,11 +85,7 @@
     a {
         color: var(--panneau-texte);
         font-weight: 600;
-        text-decoration: none;
-
-        &:hover {
-            text-decoration: underline;
-        }
+        text-decoration: underline;
     }
 }
 

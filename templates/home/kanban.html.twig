@@ -102,11 +102,11 @@
 
         {# Modale d'ajout d'une colonne : nom requis, couleur optionnelle,
            ordre en fin de projet. #}
-        <div class="modal fade colonne-creer-modal" id="modal-colonne-creer" tabindex="-1" aria-hidden="true">
+        <div class="modal fade colonne-creer-modal" id="modal-colonne-creer" tabindex="-1" aria-hidden="true" aria-labelledby="modal-colonne-creer-titre">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title">Nouvelle colonne</h5>
+                        <h2 class="modal-title" id="modal-colonne-creer-titre">Nouvelle colonne</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                     </div>
                     <div class="modal-body">
@@ -176,11 +176,11 @@
             {% set idColonne = colonne.id %}
             {# Modale de création d'une tâche dans la colonne (bouton + de la
                colonne), colonne présélectionnée. #}
-            <div class="modal fade tache-creer-modal" id="modal-colonne-{{ idColonne }}-tache" tabindex="-1" aria-hidden="true">
+            <div class="modal fade tache-creer-modal" id="modal-colonne-{{ idColonne }}-tache" tabindex="-1" aria-hidden="true" aria-labelledby="modal-colonne-{{ idColonne }}-tache-titre">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Nouvelle tâche dans {{ colonne.nom }}</h5>
+                            <h2 class="modal-title" id="modal-colonne-{{ idColonne }}-tache-titre">Nouvelle tâche dans {{ colonne.nom }}</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">
@@ -204,11 +204,11 @@
             {% set idColonne = colonne.id %}
             {# Modale de modification de la colonne: nom requis, couleur
                et icône optionnelles. #}
-            <div class="modal fade colonne-modifier-modal" id="modal-colonne-{{ idColonne }}-modifier" tabindex="-1" aria-hidden="true">
+            <div class="modal fade colonne-modifier-modal" id="modal-colonne-{{ idColonne }}-modifier" tabindex="-1" aria-hidden="true" aria-labelledby="modal-colonne-{{ idColonne }}-modifier-titre">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Modifier la colonne {{ colonne.nom }}</h5>
+                            <h2 class="modal-title" id="modal-colonne-{{ idColonne }}-modifier-titre">Modifier la colonne {{ colonne.nom }}</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">
@@ -275,11 +275,11 @@
             </div>
 
             {# Modale de suppression de colonne: affiche le nombre de tâches; une colonne avec des tâches est refusée. #}
-            <div class="modal fade colonne-delete-modal" id="modal-colonne-{{ idColonne }}-supprimer" tabindex="-1" aria-hidden="true">
+            <div class="modal fade colonne-delete-modal" id="modal-colonne-{{ idColonne }}-supprimer" tabindex="-1" aria-hidden="true" aria-labelledby="modal-colonne-{{ idColonne }}-supprimer-titre">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Supprimer ?</h5>
+                            <h2 class="modal-title" id="modal-colonne-{{ idColonne }}-supprimer-titre">Supprimer ?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">
@@ -302,11 +302,11 @@
         {% for tache in taches %}
             {# Modale de modification de la tâche (pleine si habilité) ou de
                déplacement (reduite, membres sans droit d'edition). #}
-            <div class="modal fade tache-modifier-modal" id="modal-tache-{{ tache.id }}-modifier" tabindex="-1" aria-hidden="true">
+            <div class="modal fade tache-modifier-modal" id="modal-tache-{{ tache.id }}-modifier" tabindex="-1" aria-hidden="true" aria-labelledby="modal-tache-{{ tache.id }}-modifier-titre">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">{{ tache.id in peutModifier ? 'Modifier la tâche ' ~ tache.titre : 'Déplacer la tâche ' ~ tache.titre }}</h5>
+                            <h2 class="modal-title" id="modal-tache-{{ tache.id }}-modifier-titre">{{ tache.id in peutModifier ? 'Modifier la tâche ' ~ tache.titre : 'Déplacer la tâche ' ~ tache.titre }}</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">
@@ -327,11 +327,11 @@
             </div>
 
             {% if tache.id in peutSupprimer %}
-            <div class="modal fade tache-delete-modal" id="modal-tache-{{ tache.id }}-supprimer" tabindex="-1" aria-hidden="true">
+            <div class="modal fade tache-delete-modal" id="modal-tache-{{ tache.id }}-supprimer" tabindex="-1" aria-hidden="true" aria-labelledby="modal-tache-{{ tache.id }}-supprimer-titre">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Supprimer ?</h5>
+                            <h2 class="modal-title" id="modal-tache-{{ tache.id }}-supprimer-titre">Supprimer ?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">

@@ -29,11 +29,11 @@
             {% if notifications|length > 0 %}
             {# Modale de confirmation de la purge (action destructive, meme
                pattern que les modales du kanban). #}
-            <div class="modal fade" id="modal-notif-purge" tabindex="-1" aria-hidden="true">
+            <div class="modal fade" id="modal-notif-purge" tabindex="-1" aria-hidden="true" aria-labelledby="modal-notif-purge-titre">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title">Vider l'historique ?</h5>
+                            <h2 class="modal-title" id="modal-notif-purge-titre">Vider l'historique ?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                         </div>
                         <div class="modal-body">

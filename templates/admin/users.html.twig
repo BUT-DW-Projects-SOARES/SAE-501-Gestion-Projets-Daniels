@@ -99,36 +99,38 @@
                                                 {% endif %}
                                             </td>
                                         </tr>
-
-                                        {# Modale hors de la table : un lecteur d'écran ne doit pas
-                                           croiser un formulaire masqué au milieu des colonnes. #}
-                                        {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
-                                            {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
-                                               le formulaire de suppression vit dedans. #}
-                                                    <div class="modal fade admin-user-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true">
-                                                        <div class="modal-dialog modal-dialog-centered">
-                                                            <div class="modal-content">
-                                                                <div class="modal-header">
-                                                                    <h5 class="modal-title">Supprimer ?</h5>
-                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                                                                </div>
-                                                                <div class="modal-body">
-                                                                    <p class="mb-0">Supprimer le compte <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong> ? Cette action est irréversible: le compte est anonymisé (RGPD) et ne pourra plus se connecter.</p>
-                                                                </div>
-                                                                <div class="modal-footer">
-                                                                    <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-delete-form m-0" id="admin-user-{{ id }}-delete">
-                                                                        {{ form_widget(forms[id].supprimer._csrf_token) }}
-                                                                        <button type="submit" class="btn btn-icone btn-sm btn-danger admin-user-delete-confirm" title="Supprimer le compte" aria-label="Supprimer le compte"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le compte</span></button>
-                                                                    </form>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                            {% endif %}
-                                    {% endfor %}
+                        {% endfor %}
                                 </tbody>
                             </table>
                         </div>
+                        {% for utilisateur in utilisateurs %}
+                            {% set id = utilisateur.id %}
+                            {# Modale hors de la table : un lecteur d'écran ne doit pas
+                               croiser un formulaire masqué au milieu des colonnes. #}
+                            {% if (utilisateur.email|split('@')|last) is not same as('sae501.local') %}
+                                {# Modale de confirmation (Bootstrap 5 natif, data-bs-*, pas de JS maison),
+                                   le formulaire de suppression vit dedans. #}
+                                        <div class="modal fade admin-user-delete-modal" id="modal-supprimer-{{ id }}" tabindex="-1" aria-hidden="true" aria-labelledby="modal-supprimer-{{ id }}-titre">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h2 class="modal-title" id="modal-supprimer-{{ id }}-titre">Supprimer ?</h2>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <p class="mb-0">Supprimer le compte <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong> ? Cette action est irréversible: le compte est anonymisé (RGPD) et ne pourra plus se connecter.</p>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <form action="{{ path('app_admin_users') }}" method="post" class="admin-user-delete-form m-0" id="admin-user-{{ id }}-delete">
+                                                            {{ form_widget(forms[id].supprimer._csrf_token) }}
+                                                            <button type="submit" class="btn btn-icone btn-sm btn-danger admin-user-delete-confirm" title="Supprimer le compte" aria-label="Supprimer le compte"><i class="bi bi-trash" aria-hidden="true"></i><span class="btn-label">Supprimer le compte</span></button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                {% endif %}
+                        {% endfor %}
                     {% endif %}
                 </div>
             </div>

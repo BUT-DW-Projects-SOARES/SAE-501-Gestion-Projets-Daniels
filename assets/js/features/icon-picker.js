@@ -18,10 +18,12 @@ function bindIconPicker(modale) {
     const choisir = (item) => {
         champ.value = item.dataset.icone;
         apercu.className = 'bi ' + item.dataset.icone;
-        grille.querySelectorAll('.icone-picker-item.actif').forEach((el) => {
-            el.classList.remove('actif');
+        // aria-pressed suit le choix: l'etat reste annonce aux lecteurs
+        // d'ecran apres un clic (le rendu initial ne suffit pas).
+        grille.querySelectorAll('.icone-picker-item').forEach((el) => {
+            el.classList.toggle('actif', el === item);
+            el.setAttribute('aria-pressed', el === item ? 'true' : 'false');
         });
-        item.classList.add('actif');
     };
 
     grille.addEventListener('click', (event) => {

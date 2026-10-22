@@ -23,4 +23,3 @@ import '../styles/notifications.css';
 import '../styles/erreur.css';
 import '../styles/accessibilite.css';
 
-console.log('This log comes from assets/js/app.js - welcome to AssetMapper! 🎉');
