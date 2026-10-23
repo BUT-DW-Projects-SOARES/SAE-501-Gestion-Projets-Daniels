@@ -235,6 +235,10 @@ header {
 /* Le panneau occupe exactement l'espace entre le header et le footer (80vh en dur
    laissait une bande vide sous lui, et la page déborde sur les petits écrans), le contenu défile dedans. */
 .main-layout {
+    /* Ancre les position absolute sans parent positionne (span
+       visually-hidden) a ce bloc (overflow hidden) : sinon ils epousent
+       la viewport et creent un blanc scrollable sur mobile. */
+    position: relative;
     flex: 1;
     min-height: 0;
     min-width: 0;
