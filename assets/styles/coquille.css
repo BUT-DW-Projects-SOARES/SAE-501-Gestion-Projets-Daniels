@@ -287,8 +287,12 @@ header {
     /* Filet de securite: un texte ne doit jamais deborder du panneau. */
     overflow: hidden;
 
-    @media (max-width: var(--ecran-etroit)) {
+    @media (max-width: 420px) {
+        position: absolute;
+        inset: 0 auto 0 0;
         flex: 0 0 100%;
+        width: 100%;
+        z-index: 1;
     }
 }
 
@@ -297,7 +301,7 @@ header {
        le menu ne se compresse jamais, le contenu principal */
     margin-left: -260px;
 
-    @media (max-width: var(--ecran-etroit)) {
+    @media (max-width: 420px) {
         margin-left: -100%;
     }
 }
