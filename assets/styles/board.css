@@ -206,7 +206,7 @@
        remis ici dans la zone scrollable pour que le bord droit ne soit jamais coupé. */
     overflow-x: auto;
     margin-inline: -40px;
-    padding: 0 40px 8px;
+    padding: 16px 40px;
     scrollbar-width: thin;
     scrollbar-color: var(--bandeau-fond) transparent;
 
@@ -403,4 +403,3 @@
         color: var(--panneau-texte);
     }
 }
-
