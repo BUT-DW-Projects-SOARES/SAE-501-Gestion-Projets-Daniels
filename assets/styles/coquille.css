@@ -118,6 +118,7 @@ body {
 
 body {
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -236,6 +237,7 @@ header {
 .main-layout {
     flex: 1;
     min-height: 0;
+    min-width: 0;
     display: flex;
     overflow: hidden;
     min-height: 0;
@@ -248,7 +250,8 @@ header {
        "sortir" du padding et intègrent leur propre padding-inline dans leur
        zone scrollable, évitant ainsi le clip du bord droit. */
     padding: 30px 40px 50px;
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
@@ -289,9 +292,9 @@ header {
 }
 
 .app-shell.sidebar-collapsed .sidebar {
-    /* Le bloc glisse hors champ à largeur constante (260px) :
+    /* Le bloc glisse hors champ à largeur constante (250px) :
        le menu ne se compresse jamais, le contenu principal */
-    margin-left: -260px;
+    margin-left: -250px;
 
     @media (max-width: var(--ecran-etroit)) {
         margin-left: -100%;
