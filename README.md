@@ -220,7 +220,7 @@ GRANT ALL PRIVILEGES ON app_test.* TO 'app'@'127.0.0.1';
 
 Le schéma (16 tables) est porté par les migrations de `migrations/` ; une copie SQL de vérification est dans `docs/sql/schema.sql`.
 
-> En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (job CI « deploy » → `deploy.sh`) exécute `doctrine:migrations:migrate` à chaque déploiement. L'application est accessible sur <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/>.
+> En production, la base est sur le serveur Plesk : le `DATABASE_URL` du `.env` de production (hors dépôt) pointe vers `localhost:3306` côté serveur, et le déploiement (job CI « deploy » → `deploy.sh`) exécute `doctrine:migrations:migrate` à chaque déploiement. L'application est accessible sur <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/connexion>.
 
 ## Comptes de démonstration
 
@@ -365,7 +365,7 @@ php bin/phpunit
 | Ressource | Lien |
 |---|---|
 | Dépôt GitLab (groupe) | <https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1> |
-| Application en ligne (serveur Plesk) | <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/> |
+| Application en ligne (serveur Plesk) | <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/connexion> |
 | Tableau Trello | <https://trello.com/b/rvSxCZmB/sae-501-groupe-1> |
 | Maquettes Figma | <https://www.figma.com/design/btTY0XbJEY0HtzCngseaqy/SAE-501> |
 | Diagramme BDD (dbdiagram.io) | <https://dbdiagram.io/d/SAE-501-6aa947c1fe722b4a39f78d6b> |
