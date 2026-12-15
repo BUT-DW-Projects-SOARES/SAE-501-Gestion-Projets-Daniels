@@ -50,7 +50,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 │   └── styles/          # Partiels CSS par zone, importés depuis app.js
 ├── bin/             # bin/console (CLI Symfony)
 ├── config/          # Configuration (bundles, services, packages, routing ; Stimulus dans packages/stimulus.yaml)
-├── migrations/      # Migrations Doctrine (générées, non versionnées au départ)
+├── migrations/      # Migrations Doctrine versionnées
 ├── public/          # Racine web (index.php)
 ├── src/
 │   ├── Api/         # DTO de l'API (entrées)
@@ -363,15 +363,22 @@ php bin/phpunit
 ## Liens utiles
 
 | Ressource | Lien |
-|---|---|
-| Dépôt GitLab (groupe) | <https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1> |
-| Application en ligne (serveur Plesk) | <https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/connexion> |
-| Tableau Trello | <https://trello.com/b/rvSxCZmB/sae-501-groupe-1> |
-| Maquettes Figma | <https://www.figma.com/design/btTY0XbJEY0HtzCngseaqy/SAE-501> |
-| Diagramme BDD (dbdiagram.io) | <https://dbdiagram.io/d/SAE-501-6aa947c1fe722b4a39f78d6b> |
-| Moodle, page SAE 501 | <https://moodle.unistra.fr/mod/page/view.php?id=924629> |
-| Moodle, compétence Développer | <https://moodle.unistra.fr/mod/page/view.php?id=924692> |
-| Sujet (Seafile) | <https://seafile.unistra.fr/f/12f859b7410a41998445/> |
+| --- | --- |
+| Sujet de la SAÉ | [Seafile](https://seafile.unistra.fr/f/12f859b7410a41998445/) |
+| Consignes | [Moodle](https://moodle.unistra.fr/mod/page/view.php?id=924629) |
+| Compétence Développer | [Moodle](https://moodle.unistra.fr/mod/page/view.php?id=924692) |
+| Tableau du groupe | [Trello](https://trello.com/b/rvSxCZmB/sae-501-groupe-1) |
+| Maquettes | [Figma](https://www.figma.com/design/btTY0XbJEY0HtzCngseaqy/SAE-501) |
+| Personas et scénarios | [Canva](https://canva.link/9s4ph4zigrlclda) |
+| Parcours utilisateurs | [Miro](https://miro.com/app/board/uXjVHnARO1Q=/) |
+| Documents du groupe | [Google Drive](https://drive.google.com/drive/folders/1u6xIXo0MVPop1kf2Vjhb-7gQ2f5RB7kk) |
+| Cahier des charges | [Google Docs](https://docs.google.com/document/d/1Nz-hKygZUWogb7L0bw-gSiB2TXUpg1CK5swkZ9rbiVg/edit) |
+| Documentation technique | [Google Docs](https://docs.google.com/document/d/173DL7AQIPCEOXJeA089kEc1s14l__VvHqAguPhTLsxk/edit) |
+| Application en ligne | [Plesk](https://soares.etu.mmi-unistra.fr/SAE-501-Groupe-1/connexion) |
+| Dépôts du groupe | [GitLab](https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1) |
+| Diagramme BDD | [dbdiagram.io](https://dbdiagram.io/d/SAE-501-6aa947c1fe722b4a39f78d6b) |
+| Schéma versionné | [SQL](docs/sql/schema.sql) |
+| Documentation livrée | [PDF](docs/SAE501_Doc_Groupe_1.pdf) |
 
 ## Contributeurs
 
