@@ -49,6 +49,7 @@ security:
             # Persistance de la connexion après fermeture du navigateur
             # (case "Se souvenir de moi"): cookie signé, sans table en base.
             remember_me:
+                name: GESTION_REMEMBERME
                 lifetime: 31536000
 
             # Déconnexion (token CSRF stateless "logout").

@@ -75,11 +75,11 @@ final class RememberMeTest extends WebTestCase
     }
 
     /**
-     * Simuler un navigateur neuf: seul le cookie REMEMBERME survit.
+     * Simuler un navigateur neuf: seul le cookie GESTION_REMEMBERME survit.
      */
     private function keepOnlyRememberMeCookie(): void
     {
-        $cookie = $this->client->getCookieJar()->get('REMEMBERME');
+        $cookie = $this->client->getCookieJar()->get('GESTION_REMEMBERME');
         $this->assertNotNull($cookie);
 
         $this->client->getCookieJar()->clear();
@@ -87,12 +87,12 @@ final class RememberMeTest extends WebTestCase
     }
 
     /**
-     * Le cookie REMEMBERME posé (ou effacé) par la dernière réponse.
+     * Le cookie GESTION_REMEMBERME posé (ou effacé) par la dernière réponse.
      */
     private function rememberMeCookieOfLastResponse(): ?HttpCookie
     {
         foreach ($this->client->getResponse()->headers->getCookies() as $cookie) {
-            if ('REMEMBERME' === $cookie->getName()) {
+            if ('GESTION_REMEMBERME' === $cookie->getName()) {
                 return $cookie;
             }
         }
@@ -123,7 +123,7 @@ final class RememberMeTest extends WebTestCase
     public function testLoginWithoutTheCheckboxErasesAnyStaleRememberMeCookie(): void
     {
         // Un ancien cookie d'une session précédente doit disparaître.
-        $this->client->getCookieJar()->set(new BrowserCookie('REMEMBERME', 'ancienne-valeur', null, '/', 'localhost'));
+        $this->client->getCookieJar()->set(new BrowserCookie('GESTION_REMEMBERME', 'ancienne-valeur', null, '/', 'localhost'));
 
         $this->login(false);
 
@@ -131,13 +131,13 @@ final class RememberMeTest extends WebTestCase
         $cookie = $this->rememberMeCookieOfLastResponse();
         $this->assertNotNull($cookie);
         $this->assertTrue($cookie->isCleared());
-        $this->assertNull($this->client->getCookieJar()->get('REMEMBERME'));
+        $this->assertNull($this->client->getCookieJar()->get('GESTION_REMEMBERME'));
     }
 
     public function testAFailedLoginClearsTheRememberMeCookie(): void
     {
         // L'échec de la connexion efface aussi un ancien cookie.
-        $this->client->getCookieJar()->set(new BrowserCookie('REMEMBERME', 'ancienne-valeur', null, '/', 'localhost'));
+        $this->client->getCookieJar()->set(new BrowserCookie('GESTION_REMEMBERME', 'ancienne-valeur', null, '/', 'localhost'));
 
         $crawler = $this->client->request('GET', '/connexion');
         $this->client->submit($crawler->selectButton('Se connecter')->form(), [
@@ -151,7 +151,7 @@ final class RememberMeTest extends WebTestCase
         $cookie = $this->rememberMeCookieOfLastResponse();
         $this->assertNotNull($cookie);
         $this->assertTrue($cookie->isCleared());
-        $this->assertNull($this->client->getCookieJar()->get('REMEMBERME'));
+        $this->assertNull($this->client->getCookieJar()->get('GESTION_REMEMBERME'));
     }
 
     public function testLoginWithTheCheckboxSetsTheRememberMeCookie(): void
@@ -169,12 +169,12 @@ final class RememberMeTest extends WebTestCase
         // Durée d'un an (lifetime du bloc remember_me).
         $this->assertGreaterThan(time() + 364 * 86400, $cookie->getExpiresTime());
 
-        $this->assertNotNull($this->client->getCookieJar()->get('REMEMBERME'));
+        $this->assertNotNull($this->client->getCookieJar()->get('GESTION_REMEMBERME'));
     }
 
     public function testTheApiLoginDoesNotSetTheRememberMeCookie(): void
     {
-        // Sans _remember_me dans le corps JSON, aucun cookie REMEMBERME.
+        // Sans _remember_me dans le corps JSON, aucun cookie GESTION_REMEMBERME.
         $this->client->request(
             'POST',
             '/api/login',
@@ -189,7 +189,7 @@ final class RememberMeTest extends WebTestCase
         // L'endpoint efface toujours un cookie ancien: jamais de cookie vivant.
         $cookie = $this->rememberMeCookieOfLastResponse();
         $this->assertTrue(null === $cookie || $cookie->isCleared());
-        $this->assertNull($this->client->getCookieJar()->get('REMEMBERME'));
+        $this->assertNull($this->client->getCookieJar()->get('GESTION_REMEMBERME'));
     }
 
     public function testTheRememberMeCookieAloneKeepsTheUserConnected(): void
@@ -237,7 +237,7 @@ final class RememberMeTest extends WebTestCase
 
     public function testAForgedRememberMeCookieDoesNotAuthenticate(): void
     {
-        $this->client->getCookieJar()->set(new BrowserCookie('REMEMBERME', 'fausse-valeur', null, '/', 'localhost'));
+        $this->client->getCookieJar()->set(new BrowserCookie('GESTION_REMEMBERME', 'fausse-valeur', null, '/', 'localhost'));
 
         $this->client->request('GET', '/home/dashboard');
 
@@ -288,6 +288,13 @@ final class RememberMeTest extends WebTestCase
 
     public function testLogoutClearsTheRememberMeCookie(): void
     {
+        $options = self::getContainer()->getParameter('session.storage.options');
+        $this->assertSame('GESTIONSESSID', $options['name']);
+        $jar = $this->client->getCookieJar();
+        $otherCookies = ['PHPSESSID', 'REMEMBERME', 'UNISHARESESSID', 'UNISHARE_REMEMBERME'];
+        foreach ($otherCookies as $name) {
+            $jar->set(new BrowserCookie($name, 'other-app', domain: 'localhost'));
+        }
         $this->login(true);
 
         // Le layout porte deux formulaires de déconnexion (desktop et mobile).
@@ -303,7 +310,11 @@ final class RememberMeTest extends WebTestCase
         $cookie = $this->rememberMeCookieOfLastResponse();
         $this->assertNotNull($cookie);
         $this->assertTrue($cookie->isCleared());
-        $this->assertNull($this->client->getCookieJar()->get('REMEMBERME'));
+        $this->assertNull($this->client->getCookieJar()->get('GESTION_REMEMBERME'));
+
+        foreach ($otherCookies as $name) {
+            $this->assertSame('other-app', $jar->get($name)?->getValue());
+        }
 
         // La session est détruite: /home renvoie vers /connexion.
         $this->client->request('GET', '/home/dashboard');
