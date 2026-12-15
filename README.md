@@ -8,7 +8,7 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 
 ## Fonctionnalités
 
-### Planifiées / en cours
+### Périmètre fonctionnel
 
 - **Utilisateurs** : inscription (`/inscription`, rôle `ROLE_MEMBRE` par défaut, connexion immédiate) + authentification (connexion / déconnexion, case « Se souvenir de moi » pour une session persistante de 1 an, entité `Utilisateur`, rôles globaux `ROLE_ADMIN` / `ROLE_MEMBRE`, le chef de projet est un rôle par projet)
 - **Projets** : création, description, couleur, archivage, dates de début / fin prévue
@@ -92,12 +92,16 @@ Une plateforme permettant à une équipe de créer et suivre des projets sous fo
 
 ### 1. Cloner le dépôt
 
+Dans GitLab, ouvrir le dépôt de travail autorisé et copier son URL HTTPS depuis le menu **Code**. Remplacer `<URL_DU_DEPOT>` par cette URL.
+
 ```bash
-git clone https://git.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1/application-de-gestion-de-projets-collaboratifs-daniels.git
-cd application-de-gestion-de-projets-collaboratifs-daniels
+git clone "<URL_DU_DEPOT>" gestion-projets
+cd gestion-projets
 ```
 
-Cycle de travail du groupe : le dépôt se maintient sur `main`. Avant chaque changement, `git pull` pour mettre le dépôt à jour ; après chaque changement, commit puis push direct sur `main`. Le job CI `test` est la porte de validation, le job `deploy` déploie sur `main`.
+Synchroniser le dépôt de travail autorisé avec `git pull --ff-only`, puis publier sur sa branche `main` après validation. Seul le Main du groupe déploie sur Plesk.
+
+Pour travailler dans le [workspace SAE 501](https://gitlab.unistra.fr/BUT-DW-Projects-SOARES/sae-501-groupe-1/sae-501-workspace), suivre son organisation de dossiers. En ouverture autonome, [OpenCode](opencode.json) charge [AGENTS.md](AGENTS.md) et les [règles du dépôt](rules/). Voir aussi le [guide de contribution](CONTRIBUTING.md) et les [consignes de sécurité](SECURITY.md).
 
 ### 2. Installer les dépendances PHP
 
