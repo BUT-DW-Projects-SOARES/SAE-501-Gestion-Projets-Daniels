@@ -267,7 +267,9 @@ curl -X POST -H "Content-Type: application/json" \
 # → 401 {"erreur": "Non authentifié. Connectez-vous via POST /api/login."}
 ```
 
-Côté web, la case « Se souvenir de moi » du formulaire `/connexion` pose un cookie `REMEMBERME` signé (1 an, sans table en base) : l'utilisateur reste connecté après fermeture du navigateur. Décochée, un éventuel cookie ancien est effacé, et le cookie est effacé à la déconnexion.
+Le web et l’API de Gestion de projets partagent la session `GESTIONSESSID`. Le changement de nom des cookies nécessite une nouvelle connexion.
+
+Côté web, la case « Se souvenir de moi » du formulaire `/connexion` pose un cookie `GESTION_REMEMBERME` signé (1 an, sans table en base) : l'utilisateur reste connecté après fermeture du navigateur. Si la case est décochée ou si l’utilisateur se déconnecte, Gestion efface uniquement son cookie persistant `GESTION_REMEMBERME`. Les cookies des autres applications restent intacts.
 
 Les requêtes suivantes réutilisent la session : `-b cookies.txt`.
 
