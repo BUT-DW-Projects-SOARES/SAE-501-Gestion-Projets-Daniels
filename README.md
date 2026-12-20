@@ -212,7 +212,7 @@ L'entrée cron Plesk est installée manuellement par l’utilisateur (cette page
 L'application s'attend à une MariaDB locale (cf. `DATABASE_URL` du `.env`) :
 
 - `app` : base de développement
-- `app_test` : base de test — le suffixe `_test` est appliqué automatiquement en environnement de test (`when@test` de `config/packages/doctrine.yaml`)
+- `app_test` : base de test. Le suffixe `_test` est appliqué automatiquement en environnement de test (`when@test` de `config/packages/doctrine.yaml`)
 
 À créer une fois par machine (MariaDB XAMPP), avec le compte du `.env` :
 
@@ -241,15 +241,15 @@ Trois comptes pour tester l'application et la présentation (parcours n°1 du CD
 | `daniels.soares@sae501.fr` | `ROLE_MEMBRE` |
 | `admin@sae501.fr` | `ROLE_ADMIN` (seul rôle autorisé sur `/admin`) |
 
-Ils sont créés par la migration `migrations/Version20260923120000.php`, qui les insère uniquement si l'adresse e-mail est absente : tout environnement où le schéma est appliqué (base de développement, CI, serveur de production) dispose donc de ces comptes sans commande supplémentaire. La commande `php bin/console app:seed-users` (idempotente) recrée ou met à jour ces mêmes comptes sur une base existante (mot de passe + rôles) — pratique en développement.
+Ils sont créés par la migration `migrations/Version20260923120000.php`, qui les insère uniquement si l'adresse e-mail est absente : tout environnement où le schéma est appliqué (base de développement, CI, serveur de production) dispose donc de ces comptes sans commande supplémentaire. La commande `php bin/console app:seed-users` (idempotente) recrée ou met à jour ces mêmes comptes sur une base existante (mot de passe + rôles). Cette commande est utile en développement.
 
 Le projet de démonstration (kanban, sprints, tâches sur le parcours « Refonte du site e-commerce LUMEN ») est créé par `php bin/console app:seed-demo` sur ces mêmes comptes : ses dates sont calculées relativement au jour d'exécution (sprint en cours, sprint planifié, échéances passées, burndown sur 3 semaines). Quand les dates sont devenues obsolètes (par ex. avant une démonstration), relancer la commande avec `--reset` supprime et recrée le projet.
 
-Mot de passe commun : `demo1234` — volontairement simple pour la démonstration ; en production, il faudra le remplacer. L'inscription (`/inscription`) est en place : tout nouveau compte reçoit le rôle `ROLE_MEMBRE` (les rôles « chef de projet » et « admin » s'acquièrent ensuite dans l'application).
+Mot de passe commun : `demo1234`. Ce mot de passe est volontairement simple pour la démonstration ; en production, il faudra le remplacer. L'inscription (`/inscription`) est en place : tout nouveau compte reçoit le rôle `ROLE_MEMBRE` (les rôles « chef de projet » et « admin » s'acquièrent ensuite dans l'application).
 
 ## API
 
-API JSON couvrant projets, sprints et tâches, dans la même application que l'interface web : mêmes services et mêmes règles métier (permissions, cascades), corps en JSON UTF-8, noms de champs français des entités (`nom`, `priorite`, `dateEcheance`, ...). L'authentification est la même que le web : un `POST /api/login` en JSON (framework `json_login`) établit la **même session** que l'interface — pas de JWT, pas de token CSRF côté API.
+API JSON couvrant projets, sprints et tâches, dans la même application que l'interface web : mêmes services et mêmes règles métier (permissions, cascades), corps en JSON UTF-8, noms de champs français des entités (`nom`, `priorite`, `dateEcheance`, ...). L'authentification est la même que le web : un `POST /api/login` en JSON (framework `json_login`) établit la **même session** que l'interface. L’API n’utilise ni JWT ni jeton CSRF.
 
 ### Connexion
 
